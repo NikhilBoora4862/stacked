@@ -1,0 +1,242 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  applyPlanType,
+  applyProviderPreset,
+  MONTHLY_MAX_INSTALLMENTS,
+  MONTHLY_MIN_INSTALLMENTS,
+  PLAN_TYPE_DEFAULTS,
+  PLAN_TYPES,
+  PROVIDERS,
+  validatePlanForm,
+  type PlanFormField,
+  type PlanFormValues,
+} from "@/lib/plan-form";
+import type { Plan, PlanType, Provider } from "@/lib/types";
+import { SchedulePreview } from "./schedule-preview";
+
+export function PlanForm({
+  initialValues,
+  meta,
+  submitLabel,
+  onSubmit,
+}: {
+  initialValues: PlanFormValues;
+  /** id/createdAt for the plan being built. */
+  meta: { id: string; createdAt: string };
+  submitLabel: string;
+  onSubmit: (plan: Plan) => Promise<void>;
+}) {
+  const [values, setValues] = useState(initialValues);
+  const [showErrors, setShowErrors] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const result = validatePlanForm(values, meta);
+  const errors = showErrors && !result.ok ? result.errors : {};
+  const countLocked = PLAN_TYPE_DEFAULTS[values.planType].countLocked;
+
+  const set = <K extends PlanFormField>(field: K, value: PlanFormValues[K]) =>
+    setValues((v) => ({ ...v, [field]: value }));
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setShowErrors(true);
+    setSaveError(null);
+    if (!result.ok) return;
+    setSaving(true);
+    try {
+      await onSubmit(result.plan);
+    } catch {
+      setSaveError(
+        "Couldn't save. Your browser may be blocking storage (private browsing?).",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <Field id="provider" label="Provider">
+        <NativeSelect
+          id="provider"
+          value={values.provider}
+          onChange={(e) =>
+            setValues((v) => applyProviderPreset(v, e.target.value as Provider))
+          }
+        >
+          {PROVIDERS.map((p) => (
+            <option key={p.value} value={p.value}>
+              {p.label}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
+
+      <Field id="merchant" label="Store" error={errors.merchant}>
+        <Input
+          id="merchant"
+          className="h-11 text-base"
+          placeholder="e.g. Nike"
+          autoComplete="off"
+          value={values.merchant}
+          aria-invalid={!!errors.merchant}
+          onChange={(e) => set("merchant", e.target.value)}
+        />
+      </Field>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field id="amount" label="Purchase total" error={errors.amount}>
+          <div className="relative">
+            <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
+              $
+            </span>
+            <Input
+              id="amount"
+              className="h-11 pl-6 text-base tabular-nums"
+              inputMode="decimal"
+              placeholder="0.00"
+              value={values.amount}
+              aria-invalid={!!errors.amount}
+              onChange={(e) => set("amount", e.target.value)}
+            />
+          </div>
+        </Field>
+
+        <Field id="startDate" label="Purchase date" error={errors.startDate}>
+          <Input
+            id="startDate"
+            type="date"
+            className="h-11 text-base"
+            value={values.startDate}
+            aria-invalid={!!errors.startDate}
+            onChange={(e) => set("startDate", e.target.value)}
+          />
+        </Field>
+      </div>
+
+      <Field id="planType" label="Plan type">
+        <NativeSelect
+          id="planType"
+          value={values.planType}
+          onChange={(e) =>
+            setValues((v) => applyPlanType(v, e.target.value as PlanType))
+          }
+        >
+          {PLAN_TYPES.map((t) => (
+            <option key={t.value} value={t.value}>
+              {t.label}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
+
+      {values.planType === "monthly" && (
+        <div className="grid grid-cols-2 gap-3">
+          <Field
+            id="installmentCount"
+            label="Months"
+            error={errors.installmentCount}
+          >
+            <Input
+              id="installmentCount"
+              className="h-11 text-base tabular-nums"
+              inputMode="numeric"
+              disabled={countLocked}
+              value={values.installmentCount}
+              aria-invalid={!!errors.installmentCount}
+              aria-describedby="installmentCount-hint"
+              onChange={(e) => set("installmentCount", e.target.value)}
+            />
+            <p id="installmentCount-hint" className="text-xs text-muted-foreground">
+              {MONTHLY_MIN_INSTALLMENTS}–{MONTHLY_MAX_INSTALLMENTS}
+            </p>
+          </Field>
+
+          <Field id="apr" label="APR %" error={errors.apr}>
+            <Input
+              id="apr"
+              className="h-11 text-base tabular-nums"
+              inputMode="decimal"
+              placeholder="0"
+              value={values.apr}
+              aria-invalid={!!errors.apr}
+              onChange={(e) => set("apr", e.target.value)}
+            />
+          </Field>
+        </div>
+      )}
+
+      {values.planType === "pay_in_4" && (
+        <div className="flex min-h-11 items-center justify-between gap-4">
+          <Label htmlFor="firstPaymentAtPurchase" className="text-base font-normal">
+            First payment at checkout
+          </Label>
+          <Switch
+            id="firstPaymentAtPurchase"
+            checked={values.firstPaymentAtPurchase}
+            onCheckedChange={(checked) => set("firstPaymentAtPurchase", checked)}
+          />
+        </div>
+      )}
+
+      <Field id="notes" label="Notes (optional)" error={errors.notes}>
+        <Textarea
+          id="notes"
+          className="text-base"
+          rows={2}
+          value={values.notes}
+          onChange={(e) => set("notes", e.target.value)}
+        />
+      </Field>
+
+      {result.ok && <SchedulePreview plan={result.plan} />}
+
+      {saveError && (
+        <p role="alert" className="text-sm text-destructive">
+          {saveError}
+        </p>
+      )}
+
+      <Button
+        type="submit"
+        disabled={saving}
+        className="h-12 w-full text-base"
+      >
+        {saving ? "Saving…" : submitLabel}
+      </Button>
+    </form>
+  );
+}
+
+function Field({
+  id,
+  label,
+  error,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

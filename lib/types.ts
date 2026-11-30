@@ -51,3 +51,17 @@ export interface PaySchedule {
   /** Take-home pay per paycheck, integer cents. */
   netPayCents: number;
 }
+
+/**
+ * A stored paid/missed status for one installment. Payments themselves are
+ * never stored: they're regenerated from the Plan and these are merged in by
+ * index. No record means the payment is "upcoming".
+ */
+export interface PaymentStatusOverride {
+  planId: string;
+  /** Installment index, matching generatePayments() order. */
+  index: number;
+  status: "paid" | "missed";
+  /** YYYY-MM-DD, set when marked paid. */
+  paidAt?: ISODate;
+}

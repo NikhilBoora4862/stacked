@@ -1,0 +1,136 @@
+import "fake-indexeddb/auto";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { StackedDB } from "@/lib/db";
+import { paymentsForPlan } from "@/lib/plan-payments";
+import {
+  addPlan,
+  deletePlan,
+  setPaymentStatus,
+  updatePlan,
+} from "@/lib/repo";
+import type { Plan } from "@/lib/types";
+
+let db: StackedDB;
+let n = 0;
+
+beforeEach(async () => {
+  db = new StackedDB(`test-${n++}`);
+  await db.open();
+});
+
+afterEach(async () => {
+  await db.delete();
+});
+
+function plan(overrides: Partial<Plan> = {}): Plan {
+  return {
+    id: "a",
+    provider: "afterpay",
+    merchant: "Nike",
+    purchaseCents: 10000,
+    planType: "pay_in_4",
+    startDate: "2026-03-06",
+    installmentCount: 4,
+    firstPaymentAtPurchase: true,
+    createdAt: "2026-03-06T12:00:00.000Z",
+    ...overrides,
+  };
+}
+
+const statusesFor = (planId: string) =>
+  db.paymentStatuses.where("planId").equals(planId).toArray();
+
+describe("repo", () => {
+  it("adds and reads plans", async () => {
+    await addPlan(plan(), db);
+    await addPlan(plan({ id: "b", merchant: "Target" }), db);
+    expect((await db.plans.toArray()).map((p) => p.merchant).sort()).toEqual([
+      "Nike",
+      "Target",
+    ]);
+  });
+
+  it("sets paid (with paidAt), missed, and back to upcoming", async () => {
+    await addPlan(plan(), db);
+    await setPaymentStatus("a", 0, "paid", db, "2026-03-06");
+    await setPaymentStatus("a", 1, "missed", db);
+
+    const merged = paymentsForPlan(plan(), await statusesFor("a"));
+    expect(merged.map((p) => p.status)).toEqual([
+      "paid",
+      "missed",
+      "upcoming",
+      "upcoming",
+    ]);
+    expect(merged[0].paidAt).toBe("2026-03-06");
+
+    await setPaymentStatus("a", 0, "upcoming", db);
+    expect(await statusesFor("a")).toEqual([
+      { planId: "a", index: 1, status: "missed" },
+    ]);
+  });
+
+  it("switching paid → missed drops paidAt", async () => {
+    await setPaymentStatus("a", 0, "paid", db, "2026-03-06");
+    await setPaymentStatus("a", 0, "missed", db);
+    expect(await statusesFor("a")).toEqual([
+      { planId: "a", index: 0, status: "missed" },
+    ]);
+  });
+
+  it("updatePlan keeps statuses when clearStatuses is false", async () => {
+    await addPlan(plan(), db);
+    await setPaymentStatus("a", 0, "paid", db, "2026-03-06");
+    await updatePlan(plan({ purchaseCents: 20000 }), { clearStatuses: false }, db);
+
+    expect((await db.plans.get("a"))?.purchaseCents).toBe(20000);
+    expect(await statusesFor("a")).toHaveLength(1);
+  });
+
+  it("updatePlan clears only this plan's statuses when asked", async () => {
+    await addPlan(plan(), db);
+    await addPlan(plan({ id: "b" }), db);
+    await setPaymentStatus("a", 0, "paid", db);
+    await setPaymentStatus("a", 1, "missed", db);
+    await setPaymentStatus("b", 0, "paid", db);
+
+    await updatePlan(
+      plan({ planType: "monthly", installmentCount: 6, aprPercent: 0 }),
+      { clearStatuses: true },
+      db,
+    );
+
+    expect((await db.plans.get("a"))?.installmentCount).toBe(6);
+    expect(await statusesFor("a")).toEqual([]);
+    expect(await statusesFor("b")).toHaveLength(1);
+  });
+
+  it("deletePlan removes the plan and its overrides, leaving other plans alone", async () => {
+    await addPlan(plan(), db);
+    await addPlan(plan({ id: "b" }), db);
+    await setPaymentStatus("a", 0, "paid", db);
+    await setPaymentStatus("a", 2, "missed", db);
+    await setPaymentStatus("b", 1, "paid", db);
+
+    await deletePlan("a", db);
+
+    expect(await db.plans.get("a")).toBeUndefined();
+    expect(await statusesFor("a")).toEqual([]);
+    expect(await db.plans.get("b")).toBeDefined();
+    expect(await statusesFor("b")).toHaveLength(1);
+  });
+
+  it("deletePlan is atomic: a failure rolls back the override deletes", async () => {
+    await addPlan(plan(), db);
+    await setPaymentStatus("a", 0, "paid", db);
+
+    // Make the plan delete fail inside the transaction.
+    db.plans.hook("deleting", () => {
+      throw new Error("boom");
+    });
+
+    await expect(deletePlan("a", db)).rejects.toThrow("boom");
+    expect(await db.plans.get("a")).toBeDefined();
+    expect(await statusesFor("a")).toHaveLength(1);
+  });
+});

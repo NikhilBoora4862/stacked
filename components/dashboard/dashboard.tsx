@@ -1,0 +1,42 @@
+"use client";
+
+import Link from "next/link";
+import { AddPlanFab } from "@/components/add-plan-fab";
+import { LoadingSkeleton } from "@/components/browser-only";
+import { buildDashboard } from "@/lib/dashboard";
+import { todayISO } from "@/lib/format";
+import { usePlans } from "@/lib/hooks";
+import { DueSoonList } from "./due-soon-list";
+import { EmptyState } from "./empty-state";
+import { OverdueList } from "./overdue-list";
+import { StackedWeeks } from "./stacked-weeks";
+import { TotalCard } from "./total-card";
+
+export function Dashboard() {
+  const plans = usePlans();
+  if (plans === undefined) return <LoadingSkeleton />;
+  if (plans.length === 0) return <EmptyState />;
+
+  // The one place the dashboard reads the clock; everything below gets it as a prop.
+  const today = todayISO();
+  const data = buildDashboard(plans, today);
+
+  return (
+    <>
+      <h1 className="sr-only">Dashboard</h1>
+      <div className="space-y-6">
+        <TotalCard data={data} today={today} />
+        <OverdueList items={data.overdue} today={today} />
+        <DueSoonList items={data.dueSoon} today={today} />
+        <StackedWeeks weeks={data.stackedWeeks} />
+        <Link
+          href="/plans"
+          className="block py-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          See all plans →
+        </Link>
+      </div>
+      <AddPlanFab />
+    </>
+  );
+}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { PlusIcon } from "lucide-react";
+import { AddPlanFab } from "@/components/add-plan-fab";
 import { LoadingSkeleton } from "@/components/browser-only";
 import { buttonVariants } from "@/components/ui/button";
 import { usePlans } from "@/lib/hooks";
@@ -44,22 +45,7 @@ export function PlanList() {
         ))}
       </ul>
 
-      <div
-        data-fab
-        className="pointer-events-none fixed inset-x-0 bottom-0 pb-[max(1rem,env(safe-area-inset-bottom))]"
-      >
-        <div className="mx-auto flex max-w-md justify-end px-4">
-          <Link
-            href="/plans/new"
-            className={cn(
-              buttonVariants(),
-              "pointer-events-auto h-12 rounded-full px-5 text-base shadow-lg",
-            )}
-          >
-            <PlusIcon /> Add plan
-          </Link>
-        </div>
-      </div>
+      <AddPlanFab />
     </>
   );
 }

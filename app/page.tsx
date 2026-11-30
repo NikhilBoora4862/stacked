@@ -1,6 +1,13 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { BrowserOnly } from "@/components/browser-only";
+import { Dashboard } from "@/components/dashboard/dashboard";
 
-// Temporary: Milestone 3 turns this into the dashboard.
+export const metadata: Metadata = { title: "Dashboard — Stacked" };
+
 export default function Home() {
-  redirect("/plans");
+  return (
+    <BrowserOnly>
+      <Dashboard />
+    </BrowserOnly>
+  );
 }

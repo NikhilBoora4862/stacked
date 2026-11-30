@@ -35,14 +35,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           3rem button + 1rem offset + 1rem gap + the iPhone home-bar inset. */}
       <body className="flex min-h-full flex-col has-[[data-fab]]:pb-[calc(5rem+env(safe-area-inset-bottom))]">
         <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
-          <div className="mx-auto flex h-14 w-full max-w-md items-center px-4">
-            <Link
-              href="/plans"
-              className="text-lg font-semibold tracking-tight"
-            >
+          <nav className="mx-auto flex h-14 w-full max-w-md items-center justify-between px-4">
+            <Link href="/" className="text-lg font-semibold tracking-tight">
               Stacked
             </Link>
-          </div>
+            <Link
+              href="/plans"
+              className="-mr-3 flex h-11 items-center px-3 text-sm font-medium text-muted-foreground hover:text-foreground"
+            >
+              Plans
+            </Link>
+          </nav>
         </header>
 
         <main className="mx-auto w-full max-w-md flex-1 px-4 pt-4 pb-8">

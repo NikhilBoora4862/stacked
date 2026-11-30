@@ -1,5 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { formatCents, formatDueDate, todayISO } from "@/lib/format";
+import {
+  formatCents,
+  formatCentsCompact,
+  formatDueDate,
+  todayISO,
+} from "@/lib/format";
+
+describe("formatCentsCompact", () => {
+  it.each([
+    [0, "$0"],
+    [40, "<$1"],
+    [6250, "$63"],
+    [6249, "$62"],
+    [99949, "$999"],
+    [99950, "$1k"],
+    [123456, "$1.2k"],
+    [1250000, "$12.5k"],
+  ])("%i → %s", (cents, out) => {
+    expect(formatCentsCompact(cents)).toBe(out);
+  });
+});
 
 describe("formatCents", () => {
   it.each([

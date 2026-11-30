@@ -1,0 +1,156 @@
+import { format } from "date-fns";
+import {
+  addDaysISO,
+  addMonthsISO,
+  compareISO,
+  lastDayOfMonthISO,
+  startOfWeekISO,
+  toDate,
+} from "./dates";
+import {
+  stackedWeekLabel,
+  type DuePayment,
+  type StackedWeekSummary,
+} from "./dashboard";
+import { isOverdue } from "./plan-payments";
+import { stackedWeeks } from "./schedule";
+import type { ISODate, Payment, Plan } from "./types";
+
+/*
+ * Calendar view model. Pure: builds a Sunday-start month grid and drops each
+ * payment on its due date. Stacked weeks come straight from stackedWeeks() in
+ * lib/schedule.ts, the same function the dashboard uses, with no horizon.
+ */
+
+/** overdue = missed, or still upcoming after its due date. */
+export type CalendarTone = "upcoming" | "overdue" | "paid";
+
+export interface CalendarPayment extends DuePayment {
+  tone: CalendarTone;
+}
+
+export interface CalendarDay {
+  date: ISODate;
+  /** False for leading/trailing days from the neighbouring months. */
+  inMonth: boolean;
+  isToday: boolean;
+  /** Sorted by merchant. */
+  payments: CalendarPayment[];
+  /** Sum of the day's unpaid (upcoming or missed) payments. */
+  unpaidCents: number;
+}
+
+export interface CalendarWeek {
+  /** The row's Sunday. */
+  weekStart: ISODate;
+  days: CalendarDay[];
+  /** Set when this week triggers a stacked-week warning. */
+  stacked?: StackedWeekSummary;
+}
+
+export interface CalendarMonth {
+  /** YYYY-MM */
+  month: string;
+  /** "December 2026" */
+  label: string;
+  weeks: CalendarWeek[];
+}
+
+/** First of the month containing `iso`. */
+export function startOfMonthISO(iso: ISODate): ISODate {
+  toDate(iso); // validate
+  return `${iso.slice(0, 7)}-01`;
+}
+
+/** The 1st of the month `delta` months from the one containing `anchor`. */
+export function shiftMonth(anchor: ISODate, delta: number): ISODate {
+  return addMonthsISO(startOfMonthISO(anchor), delta);
+}
+
+/**
+ * Sunday-start rows covering the month that contains `anchor`, including the
+ * leading days of the previous month and trailing days of the next. 4–6 rows.
+ */
+export function monthGrid(anchor: ISODate): ISODate[][] {
+  const first = startOfMonthISO(anchor);
+  const last = lastDayOfMonthISO(first);
+  const rows: ISODate[][] = [];
+  for (
+    let weekStart = startOfWeekISO(first);
+    compareISO(weekStart, last) <= 0;
+    weekStart = addDaysISO(weekStart, 7)
+  ) {
+    rows.push(Array.from({ length: 7 }, (_, i) => addDaysISO(weekStart, i)));
+  }
+  return rows;
+}
+
+/** Payments keyed by due date; within a day, sorted by merchant. */
+export function groupByDate<T extends DuePayment>(
+  items: T[],
+): Map<ISODate, T[]> {
+  const byDate = new Map<ISODate, T[]>();
+  for (const item of items) {
+    const bucket = byDate.get(item.payment.dueDate);
+    if (bucket) bucket.push(item);
+    else byDate.set(item.payment.dueDate, [item]);
+  }
+  for (const bucket of byDate.values()) {
+    bucket.sort((a, b) => a.merchant.localeCompare(b.merchant));
+  }
+  return byDate;
+}
+
+export function paymentTone(payment: Payment, today: ISODate): CalendarTone {
+  if (payment.status === "paid") return "paid";
+  if (payment.status === "missed" || isOverdue(payment, today))
+    return "overdue";
+  return "upcoming";
+}
+
+export function buildCalendarMonth(
+  items: { plan: Plan; payments: Payment[] }[],
+  anchor: ISODate,
+  today: ISODate,
+): CalendarMonth {
+  const first = startOfMonthISO(anchor);
+  const month = first.slice(0, 7);
+
+  const joined: CalendarPayment[] = items.flatMap(({ plan, payments }) =>
+    payments.map((payment) => ({
+      payment,
+      planId: plan.id,
+      merchant: plan.merchant,
+      provider: plan.provider,
+      tone: paymentTone(payment, today),
+    })),
+  );
+  const byDate = groupByDate(joined);
+
+  const stacked = new Map(
+    stackedWeeks(items.flatMap((i) => i.payments)).map((w) => [
+      w.weekStart,
+      { ...w, label: stackedWeekLabel(w, today) },
+    ]),
+  );
+
+  const weeks = monthGrid(first).map((dates): CalendarWeek => {
+    const weekStart = dates[0];
+    const days = dates.map((date): CalendarDay => {
+      const payments = byDate.get(date) ?? [];
+      return {
+        date,
+        inMonth: date.startsWith(month),
+        isToday: date === today,
+        payments,
+        unpaidCents: payments
+          .filter((p) => p.tone !== "paid")
+          .reduce((sum, p) => sum + p.payment.amountCents, 0),
+      };
+    });
+    const week = stacked.get(weekStart);
+    return week ? { weekStart, days, stacked: week } : { weekStart, days };
+  });
+
+  return { month, label: format(toDate(first), "MMMM yyyy"), weeks };
+}

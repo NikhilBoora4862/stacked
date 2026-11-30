@@ -1,3 +1,4 @@
+import { CheckIcon } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import type { DuePayment } from "@/lib/dashboard";
@@ -9,13 +10,16 @@ export function PaymentListRow({
   item,
   today,
   tone = "default",
+  showDate = true,
 }: {
   item: DuePayment;
   today: string;
-  tone?: "default" | "danger";
+  tone?: "default" | "danger" | "paid";
+  showDate?: boolean;
 }) {
   const { payment, merchant, provider, planId } = item;
   const danger = tone === "danger";
+  const paid = tone === "paid";
 
   return (
     <li>
@@ -23,7 +27,7 @@ export function PaymentListRow({
         href={`/plans/view?id=${encodeURIComponent(planId)}`}
         className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
-        <div className="min-w-0">
+        <div className={cn("min-w-0", paid && "text-muted-foreground")}>
           <p className="truncate font-medium">{merchant}</p>
           <p className="text-sm text-muted-foreground">
             {providerLabel(provider)}
@@ -34,6 +38,7 @@ export function PaymentListRow({
             className={cn(
               "font-semibold tabular-nums",
               danger && "text-destructive",
+              paid && "text-muted-foreground",
             )}
           >
             {formatCents(payment.amountCents)}
@@ -49,7 +54,14 @@ export function PaymentListRow({
                 {payment.status === "missed" ? "Missed" : "Past due"}
               </Badge>
             )}
-            {formatDueDate(payment.dueDate, today)}
+            {paid && (
+              <>
+                <CheckIcon aria-hidden className="size-4" /> Paid
+              </>
+            )}
+            {showDate
+              ? formatDueDate(payment.dueDate, today)
+              : tone === "default" && "Upcoming"}
           </p>
         </div>
       </Link>

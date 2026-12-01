@@ -5,14 +5,33 @@ import type { ReactNode } from "react";
 export const metadata: Metadata = { title: "Why I built this — Stacked" };
 
 /*
- * Every claim about the research is a placeholder for the author to fill in
- * from the paper. Don't replace these with invented findings or numbers.
+ * Wording on this page comes from the author's paper and is kept verbatim.
+ * Don't reword the findings or add new claims or numbers.
  */
-function Placeholder({ children }: { children: ReactNode }) {
+const FED_REPORT_URL =
+  "https://www.federalreserve.gov/publications/2026-economic-well-being-of-us-households-in-2025-credit.htm";
+const FED_REPORT_TITLE =
+  "Federal Reserve, Economic Well-Being of U.S. Households in 2025 (May 2026)";
+
+const PAPER_TITLE =
+  "Decoupling Pain of Paying: Behavioral Biases, Mental Accounting, and Default Risks in Buy Now, Pay Later (BNPL) Adoption Among Gen Z Consumers";
+
+function Finding({ children }: { children: ReactNode }) {
   return (
-    <mark className="rounded bg-amber-500/20 px-1 font-mono text-sm text-foreground">
-      {children}
-    </mark>
+    <li>
+      {children}{" "}
+      <span className="text-sm text-muted-foreground">
+        Source:{" "}
+        <a
+          href={FED_REPORT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-primary underline underline-offset-4"
+        >
+          {FED_REPORT_TITLE}
+        </a>
+      </span>
+    </li>
   );
 }
 
@@ -24,10 +43,12 @@ export default function AboutPage() {
           Why I built this
         </h1>
         <p className="leading-relaxed">
-          <Placeholder>
-            [INTRO — 2–3 sentences about your research on BNPL adoption among
-            Gen Z]
-          </Placeholder>
+          I&apos;m a high school student in Lexington, South Carolina. I wrote a
+          working paper on why Buy Now, Pay Later is so popular with young
+          adults, and why so many of them fall behind on payments. My argument
+          is that splitting a purchase into four small payments makes it feel
+          cheaper than it is, and that several small plans running at once are
+          easy to lose track of.
         </p>
       </header>
 
@@ -36,15 +57,18 @@ export default function AboutPage() {
           Key findings
         </h2>
         <ul className="list-disc space-y-3 pl-5 leading-relaxed">
-          <li>
-            <Placeholder>[FINDING 1 — from paper, with source]</Placeholder>
-          </li>
-          <li>
-            <Placeholder>[FINDING 2 — from paper, with source]</Placeholder>
-          </li>
-          <li>
-            <Placeholder>[FINDING 3 — from paper, with source]</Placeholder>
-          </li>
+          <Finding>
+            22% of U.S. adults aged 18 to 29 used BNPL in the past year,
+            compared with 9% of adults 60 and older.
+          </Finding>
+          <Finding>
+            32% of BNPL users aged 18 to 29 paid late at least once in the past
+            year, compared with 26% of all BNPL users.
+          </Finding>
+          <Finding>
+            11% of all BNPL users had a BNPL payment trigger an overdraft or
+            non-sufficient-funds fee.
+          </Finding>
         </ul>
       </section>
 
@@ -53,11 +77,13 @@ export default function AboutPage() {
           What Stacked does about it
         </h2>
         <p className="leading-relaxed">
-          Buy Now, Pay Later debt is easy to lose track of because it&apos;s
-          split across separate apps and never shows up in one place. Stacked
-          puts every plan side by side: your total owed, a calendar of due
-          dates, the weeks where payments stack up, and how much of your next
-          paycheck is already spoken for.
+          Section 6.3 of my paper proposes an aggregate view: one place that
+          shows the total owed across every active plan, because each payment
+          is small enough that people don&apos;t add overlapping plans
+          together. No single provider can see the plans you have with the
+          others, so Stacked lets you enter them yourself and shows the total,
+          the weeks where payments pile up, and how much of your next paycheck
+          is already spoken for.
         </p>
         <p className="leading-relaxed">
           Everything stays in your browser. There&apos;s no account and no
@@ -73,8 +99,7 @@ export default function AboutPage() {
           href="/bnpl-paper.pdf"
           className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
         >
-          <Placeholder>[PAPER TITLE]</Placeholder>
-          <span className="ml-1">(PDF)</span>
+          {PAPER_TITLE} (PDF)
         </a>
       </section>
 
@@ -84,6 +109,11 @@ export default function AboutPage() {
       >
         ← Back to Stacked
       </Link>
+
+      <p className="text-sm text-muted-foreground">
+        Built with Claude Code. The paper was written with AI assistance,
+        disclosed in the paper itself.
+      </p>
     </article>
   );
 }

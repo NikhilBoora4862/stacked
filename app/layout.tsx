@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { Analytics } from "@/components/analytics";
 import { DemoBanner } from "@/components/demo-banner";
+import { LogoMark } from "@/components/logo-mark";
 import { NavLink } from "@/components/nav-link";
 import "./globals.css";
 
@@ -78,7 +79,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             aria-label="Main"
             className="mx-auto flex h-14 w-full max-w-md items-center justify-between px-4"
           >
-            <Link href="/" className="text-lg font-semibold tracking-tight">
+            <Link
+              href="/"
+              className="flex items-center gap-2 text-lg font-semibold tracking-tight"
+            >
+              <LogoMark />
               Stacked
             </Link>
             <div className="-mr-2.5 flex">

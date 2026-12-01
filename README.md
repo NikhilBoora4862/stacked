@@ -1,3 +1,5 @@
+![Stacked: all your Buy Now, Pay Later plans in one place](public/readme-banner.png)
+
 # Stacked
 
 Stacked is a free web app that shows all of your Buy Now, Pay Later (BNPL) plans in one place. You add your plans from Afterpay, Klarna, Affirm, PayPal Pay in 4, Sezzle, Zip, or any other provider. Stacked then works out every upcoming payment and shows what you owe in total, when each payment is due, and how much of your next paycheck is already committed.

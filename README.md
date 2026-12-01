@@ -2,6 +2,8 @@
 
 # Stacked
 
+**Live: [stacked-three-topaz.vercel.app](https://stacked-three-topaz.vercel.app)** · no sign-up. Tap "Try with sample data" to look around first.
+
 Stacked is a free web app that shows all of your Buy Now, Pay Later (BNPL) plans in one place. You add your plans from Afterpay, Klarna, Affirm, PayPal Pay in 4, Sezzle, Zip, or any other provider. Stacked then works out every upcoming payment and shows what you owe in total, when each payment is due, and how much of your next paycheck is already committed.
 
 Everything runs in your browser. There's no account and no server, and your financial data never leaves your device.
@@ -15,7 +17,7 @@ The paper argues that splitting a purchase into small payments makes it feel che
 
 ## Features
 
-- **Dashboard:** total owed across every plan, what's due in the next 14 days, your next payment, overdue payments, and the number of active plans.
+- **Dashboard:** total owed across every plan with a breakdown by provider, what's due in the next 14 days, your next payment, overdue payments, and how much of your next paycheck is already committed.
 - **Stacked-week warnings:** flags weeks where two or more payments land at once.
 - **Calendar:** a month view with each payment on its due date, color-coded by provider. Tap a day for details. The viewed month is kept in the URL, so refresh and the back button work.
 - **Paycheck view:** enter your pay schedule (weekly, biweekly, semimonthly, or monthly) to see what percentage of each upcoming paycheck is already committed to BNPL.
@@ -23,14 +25,20 @@ The paper argues that splitting a purchase into small payments makes it feel che
 - **Supported plan types:** Pay in 4, pay in 30 days, and monthly installments with APR, using standard amortization.
 - **Demo mode:** "Try with sample data" loads realistic example plans without touching your own data.
 - **Export and import:** back up or restore everything as a JSON file.
+- **Light and dark mode** that follow your system setting, and layouts for phone, tablet, and desktop.
+- **Accessible:** keyboard navigation (arrow keys move around the calendar), screen-reader labels, and WCAG AA text contrast in both themes.
 
 ## Screenshots
 
-<!-- TODO: add screenshots -->
+All screenshots use the built-in sample data.
 
-| Dashboard | Calendar | Paycheck |
-| --- | --- | --- |
-| _Screenshot coming soon_ | _Screenshot coming soon_ | _Screenshot coming soon_ |
+![Dashboard in light mode: $1,740.15 owed across five plans, the next paycheck 29% committed, one overdue payment and a busy week ahead](docs/screenshots/dashboard-light.png)
+
+| Calendar (dark mode) | Paycheck view |
+| --- | --- |
+| ![Calendar for December 2026 with two busy weeks shaded amber and December 9 selected](docs/screenshots/calendar-dark.png) | ![Six upcoming paychecks, each showing the share already committed to Buy Now, Pay Later](docs/screenshots/paycheck-light.png) |
+
+<p align="center"><img src="docs/screenshots/phone-dark.png" alt="The dashboard on a phone in dark mode" width="300"></p>
 
 ## Tech stack
 
@@ -43,7 +51,7 @@ The paper argues that splitting a purchase into small payments makes it feel che
 
 ## How it's tested
 
-The test suite has **658 tests across 13 files**, run with Vitest.
+The test suite has **672 tests across 14 files**, run with Vitest.
 
 - All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
 - The UI never does its own date or money math.
@@ -55,7 +63,7 @@ The test suite has **658 tests across 13 files**, run with Vitest.
   - fully paid plans and payments marked missed
   - paycheck windows across every pay frequency
 - The pieces built on that logic have their own tests:
-  - dashboard totals
+  - dashboard totals and the plans-list order
   - the calendar grid and its URL handling
   - date and money formatting
   - form validation
@@ -78,7 +86,7 @@ npm test
 Requires Node.js 20.9 or later.
 
 ```bash
-git clone <this-repo-url>
+git clone https://github.com/NikhilBoora4862/stacked.git
 cd stacked
 npm install
 npm run dev     # http://localhost:3000

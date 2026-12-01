@@ -97,9 +97,6 @@ export function Sidebar() {
             </li>
           </ul>
         </nav>
-        <p className="mt-4 px-4 text-xs leading-relaxed text-muted-foreground">
-          Your plans stay in this browser.
-        </p>
       </div>
     </aside>
   );

@@ -106,11 +106,15 @@ export function Landing({ today }: { today: string }) {
       </div>
 
       <div className="mt-10 flex flex-col items-center gap-6 md:mt-4 md:grid md:grid-cols-2 md:items-stretch md:gap-4 xl:mt-16">
-        <p className="surface flex max-w-xs items-start gap-3 p-4 text-left text-sm text-muted-foreground md:max-w-none md:p-5">
-          <LockIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-sage-ink" />
-          Your plans never leave this device. No account, no server. We only
-          count anonymous page views.
-        </p>
+        <div className="surface flex max-w-xs flex-col justify-center p-4 md:max-w-none md:p-5">
+          <p className="flex items-start gap-3 text-left text-sm text-muted-foreground">
+            <LockIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-sage-ink" />
+            <span>
+              Your plans never leave this device. No account, no server. We
+              only count anonymous page views.
+            </span>
+          </p>
+        </div>
 
         <div className="md:surface md:flex md:flex-col md:items-start md:justify-between md:gap-2 md:p-5">
           <p className="hidden text-sm text-muted-foreground md:block">

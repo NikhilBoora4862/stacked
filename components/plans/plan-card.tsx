@@ -3,7 +3,7 @@ import { ProviderDot } from "@/components/provider-colors";
 import { Badge } from "@/components/ui/badge";
 import { formatCents, formatDueDate } from "@/lib/format";
 import { providerLabel } from "@/lib/plan-form";
-import { isOverdue, summarizePlan } from "@/lib/plan-payments";
+import { needsAttention, summarizePlan } from "@/lib/plan-payments";
 import type { PlanWithPayments } from "@/lib/hooks";
 
 export function PlanCard({
@@ -16,9 +16,7 @@ export function PlanCard({
   const { plan, payments } = item;
   const s = summarizePlan(payments);
   const done = s.paidCount === s.totalCount;
-  const overdue = payments.some(
-    (p) => isOverdue(p, today) || p.status === "missed",
-  );
+  const overdue = needsAttention(payments, today);
 
   return (
     <Link

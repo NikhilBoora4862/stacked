@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { formatCents, formatDueDate } from "@/lib/format";
 import { isOverdue } from "@/lib/plan-payments";
 import type { Payment, PaymentStatus } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export function PaymentRow({
   payment,
@@ -16,11 +17,14 @@ export function PaymentRow({
   onSetStatus: (status: PaymentStatus) => void;
 }) {
   const overdue = isOverdue(payment, today);
+  const paid = payment.status === "paid";
 
+  // A paid payment needs no actions, just a compact Undo beside its badge.
+  // Unpaid ones get Mark paid plus Missed (or Undo, once marked missed).
   return (
     <li className="py-4">
       <div className="flex items-center justify-between gap-3">
-        <div>
+        <div className={cn(paid && "text-muted-foreground")}>
           <p className="font-display text-2xl leading-tight tabular-nums">
             {formatCents(payment.amountCents)}
           </p>
@@ -28,37 +32,49 @@ export function PaymentRow({
             Payment {number} · due {formatDueDate(payment.dueDate, today)}
           </p>
         </div>
-        <StatusBadge payment={payment} overdue={overdue} today={today} />
+        <div className="flex items-center gap-1">
+          <StatusBadge payment={payment} overdue={overdue} today={today} />
+          {paid && (
+            <Button
+              variant="ghost"
+              className="-mr-3 h-11 px-3 text-sm"
+              aria-label={`Undo: mark payment ${number} as not paid`}
+              onClick={() => onSetStatus("upcoming")}
+            >
+              Undo
+            </Button>
+          )}
+        </div>
       </div>
 
-      <div className="mt-2 flex gap-2">
-        {payment.status !== "paid" && (
+      {!paid && (
+        <div className="mt-2 flex gap-2">
           <Button
             className="h-11 flex-1 text-base"
             onClick={() => onSetStatus("paid")}
           >
             Mark paid
           </Button>
-        )}
-        {payment.status === "upcoming" && (
-          <Button
-            variant="outline"
-            className="h-11 flex-1 text-base"
-            onClick={() => onSetStatus("missed")}
-          >
-            Missed
-          </Button>
-        )}
-        {payment.status !== "upcoming" && (
-          <Button
-            variant="ghost"
-            className="h-11 flex-1 text-base"
-            onClick={() => onSetStatus("upcoming")}
-          >
-            Undo
-          </Button>
-        )}
-      </div>
+          {payment.status === "upcoming" ? (
+            <Button
+              variant="outline"
+              className="h-11 flex-1 text-base"
+              onClick={() => onSetStatus("missed")}
+            >
+              Missed
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              className="h-11 flex-1 text-base"
+              aria-label={`Undo: mark payment ${number} as not missed`}
+              onClick={() => onSetStatus("upcoming")}
+            >
+              Undo
+            </Button>
+          )}
+        </div>
+      )}
     </li>
   );
 }

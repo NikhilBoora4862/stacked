@@ -7,6 +7,7 @@ import { LoadingSkeleton } from "@/components/browser-only";
 import { buttonVariants } from "@/components/ui/button";
 import { usePlans } from "@/lib/hooks";
 import { todayISO } from "@/lib/format";
+import { sortPlansForList } from "@/lib/plan-payments";
 import { cn } from "@/lib/utils";
 import { PlanCard } from "./plan-card";
 
@@ -33,15 +34,17 @@ export function PlanList() {
   }
 
   const today = todayISO();
+  const sorted = sortPlansForList(plans, today);
 
   return (
     <>
       <h1 className="mb-5 font-display text-4xl leading-tight lg:mb-8 lg:text-5xl">
         Your plans
       </h1>
-      {/* Phone: a list. Tablet: 2 columns. Laptop and up: 3. */}
+      {/* Phone: a list. Tablet: 2 columns. Laptop and up: 3. Past-due plans
+          first, then soonest next payment, paid-off plans last. */}
       <ul className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3 lg:gap-5">
-        {plans.map((item) => (
+        {sorted.map((item) => (
           <li key={item.plan.id} className="min-w-0">
             <PlanCard item={item} today={today} />
           </li>

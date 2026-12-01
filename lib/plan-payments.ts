@@ -87,3 +87,33 @@ export function summarizePlan(payments: Payment[]): PlanSummary {
 export function isOverdue(payment: Payment, today: string): boolean {
   return payment.status === "upcoming" && payment.dueDate < today;
 }
+
+/** True when any payment is overdue or marked missed. */
+export function needsAttention(payments: Payment[], today: string): boolean {
+  return payments.some((p) => isOverdue(p, today) || p.status === "missed");
+}
+
+/**
+ * Order for the plans list: plans that need attention first, then by the
+ * next unpaid due date (soonest first), with paid-off plans last. Ties keep
+ * the incoming order (newest first). Returns a new array.
+ */
+export function sortPlansForList<T extends { payments: Payment[] }>(
+  items: T[],
+  today: string,
+): T[] {
+  const rank = (item: T) => {
+    const next = item.payments.find((p) => p.status !== "paid");
+    if (!next) return { group: 2, date: "" };
+    return { group: needsAttention(item.payments, today) ? 0 : 1, date: next.dueDate };
+  };
+  return items
+    .map((item, i) => ({ item, i, r: rank(item) }))
+    .sort(
+      (a, b) =>
+        a.r.group - b.r.group ||
+        (a.r.date < b.r.date ? -1 : a.r.date > b.r.date ? 1 : 0) ||
+        a.i - b.i,
+    )
+    .map(({ item }) => item);
+}

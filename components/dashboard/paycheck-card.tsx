@@ -61,7 +61,10 @@ export function PaycheckHeadline({
         <CommitmentRing percent={next.percentOfPay} level={level} />
         <div className="min-w-0 flex-1">
           <p className="text-sm text-muted-foreground">
-            Your next paycheck, {formatPayDate(next.payDate, today)}
+            Your next paycheck,{" "}
+            <span className="whitespace-nowrap">
+              {formatPayDate(next.payDate, today)}
+            </span>
           </p>
           <p className="mt-1 leading-snug tabular-nums">
             {next.remainingCents >= 0 ? (

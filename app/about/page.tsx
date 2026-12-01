@@ -21,22 +21,7 @@ const PAPER_TITLE =
   "Decoupling Pain of Paying: Behavioral Biases, Mental Accounting, and Default Risks in Buy Now, Pay Later (BNPL) Adoption Among Gen Z Consumers";
 
 function Finding({ children }: { children: ReactNode }) {
-  return (
-    <li>
-      {children}{" "}
-      <span className="text-sm text-muted-foreground">
-        Source:{" "}
-        <a
-          href={FED_REPORT_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-sage-ink underline underline-offset-4"
-        >
-          {FED_REPORT_TITLE}
-        </a>
-      </span>
-    </li>
-  );
+  return <li>{children}</li>;
 }
 
 export default function AboutPage() {
@@ -79,6 +64,18 @@ export default function AboutPage() {
             non-sufficient-funds fee.
           </Finding>
         </ul>
+        {/* All three findings come from the same report: cite it once. */}
+        <p className="border-t pt-3 text-sm text-muted-foreground">
+          Source for all three:{" "}
+          <a
+            href={FED_REPORT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sage-ink underline underline-offset-4"
+          >
+            {FED_REPORT_TITLE}
+          </a>
+        </p>
       </section>
 
       <section

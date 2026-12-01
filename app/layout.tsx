@@ -99,7 +99,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             >
               <Link
                 href="/"
-                className="-ml-1 flex h-11 items-center gap-2 px-1 font-display text-2xl"
+                className="-ml-1 flex h-11 items-center gap-2 rounded-lg px-1 font-display text-2xl"
               >
                 <LogoMark />
                 Stacked

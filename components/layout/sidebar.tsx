@@ -43,7 +43,7 @@ export function Sidebar() {
     <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col overflow-y-auto border-r bg-card px-4 py-6 lg:flex xl:w-64">
       <Link
         href="/"
-        className="flex h-11 items-center gap-2 px-3 font-display text-3xl"
+        className="flex h-11 items-center gap-2 rounded-xl px-3 font-display text-3xl"
       >
         <LogoMark className="h-6" />
         Stacked

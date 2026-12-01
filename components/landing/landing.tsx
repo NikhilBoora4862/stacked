@@ -36,7 +36,8 @@ export function Landing({ today }: { today: string }) {
   }
 
   /*
-   * Phone: one centered column (headline, buttons, privacy note, about link).
+   * Phone: one centered column (headline, buttons, what Stacked shows,
+   * privacy note, about link).
    * Tablet: the same hero, then what Stacked shows as three cards, then the
    * privacy note and the story side by side. 1280px and up: a two-column
    * hero with the three cards stacked beside it (at 1024–1279 the space
@@ -45,16 +46,16 @@ export function Landing({ today }: { today: string }) {
   return (
     <div className="pt-10 pb-12 lg:pt-16 lg:pb-20">
       <div className="xl:grid xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:items-center xl:gap-16">
-        <div className="flex flex-col items-center px-2 text-center xl:items-start xl:px-0 xl:text-left">
-          <h1 className="font-display text-5xl leading-[1.05] md:max-w-2xl md:text-6xl lg:text-7xl">
+        <div className="flex flex-col items-center text-center xl:items-start xl:text-left">
+          <h1 className="px-2 font-display text-5xl leading-[1.05] md:max-w-2xl md:text-6xl lg:text-7xl xl:px-0">
             All your Buy Now, Pay Later plans in <em>one place</em>.
           </h1>
-          <p className="mt-4 max-w-sm text-lg text-muted-foreground md:max-w-xl lg:mt-6 lg:text-xl">
+          <p className="mt-4 max-w-sm px-2 text-lg text-muted-foreground md:max-w-xl lg:mt-6 lg:text-xl xl:px-0">
             See what you owe, when it&apos;s due, and how much of your next
             paycheck it takes.
           </p>
 
-          <div className="mt-8 flex w-full max-w-xs flex-col gap-3 md:w-auto md:max-w-none md:flex-row md:flex-wrap md:justify-center xl:justify-start">
+          <div className="mt-8 flex w-full max-w-sm flex-col gap-3 md:w-auto md:max-w-none md:flex-row md:flex-wrap md:justify-center xl:justify-start">
             <Button
               className="h-12 text-base md:px-6"
               onClick={tryDemo}
@@ -82,10 +83,13 @@ export function Landing({ today }: { today: string }) {
 
         <ul
           aria-label="What Stacked shows you"
-          className="mt-12 hidden gap-4 md:grid md:grid-cols-3 xl:mt-0 xl:grid-cols-1"
+          className="mx-auto mt-10 grid max-w-sm gap-3 md:mx-0 md:mt-12 md:max-w-none md:grid-cols-3 md:gap-4 xl:mt-0 xl:grid-cols-1"
         >
           {FEATURES.map(({ icon: Icon, title, body }) => (
-            <li key={title} className="surface flex gap-4 p-5 md:flex-col xl:flex-row">
+            <li
+              key={title}
+              className="surface flex gap-4 p-4 md:flex-col md:p-5 xl:flex-row"
+            >
               <span
                 aria-hidden
                 className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted"
@@ -93,7 +97,7 @@ export function Landing({ today }: { today: string }) {
                 <Icon className="size-5 text-sage-ink" />
               </span>
               <span>
-                <span className="block font-display text-2xl leading-tight">
+                <span className="block font-display text-xl leading-tight md:text-2xl">
                   {title}
                 </span>
                 <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">
@@ -105,8 +109,8 @@ export function Landing({ today }: { today: string }) {
         </ul>
       </div>
 
-      <div className="mt-10 flex flex-col items-center gap-6 md:mt-4 md:grid md:grid-cols-2 md:items-stretch md:gap-4 xl:mt-16">
-        <div className="surface flex max-w-xs flex-col justify-center p-4 md:max-w-none md:p-5">
+      <div className="mt-6 flex flex-col items-center gap-6 md:mt-4 md:grid md:grid-cols-2 md:items-stretch md:gap-4 xl:mt-16">
+        <div className="surface flex w-full max-w-sm flex-col justify-center p-4 md:max-w-none md:p-5">
           <p className="flex items-start gap-3 text-left text-sm text-muted-foreground">
             <LockIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-sage-ink" />
             <span>

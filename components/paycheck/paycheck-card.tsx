@@ -47,6 +47,14 @@ export function PaycheckCard({
         className="mt-3 mb-4"
       />
 
+      {/* Above the stats (not below) so the stats rows line up across a row
+          of cards whether or not a card has this note. */}
+      {check.overdueCents > 0 && (
+        <p className="-mt-1 mb-4 text-sm font-medium text-destructive tabular-nums">
+          Includes {formatCents(check.overdueCents)} overdue
+        </p>
+      )}
+
       <dl className="mt-auto grid grid-cols-3 gap-2 border-t pt-3 text-sm">
         <div>
           <dt className="text-muted-foreground">Take-home</dt>
@@ -72,12 +80,6 @@ export function PaycheckCard({
           </dd>
         </div>
       </dl>
-
-      {check.overdueCents > 0 && (
-        <p className="mt-3 text-sm font-medium text-destructive tabular-nums">
-          Includes {formatCents(check.overdueCents)} overdue
-        </p>
-      )}
     </li>
   );
 }

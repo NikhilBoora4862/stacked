@@ -60,7 +60,12 @@ export function DayCell({
             <ProviderDot
               key={p.payment.id}
               provider={p.provider}
-              className={cn("md:size-2", p.tone === "paid" && "opacity-40")}
+              // A hairline in the card colour keeps tan and gold dots from
+              // blending into the amber stacked-week band.
+              className={cn(
+                "ring-1 ring-card md:size-2",
+                p.tone === "paid" && "opacity-40",
+              )}
             />
           ))}
           {extra > 0 && (

@@ -60,7 +60,7 @@ export function Dashboard() {
         next={data.nextPaycheck}
         schedule={schedule}
         today={today}
-        className={cardSpan}
+        className={cardCount === 3 ? PAYCHECK_SPAN_OF_3 : cardSpan}
       />
       <OverdueList
         items={data.overdue}
@@ -76,7 +76,7 @@ export function Dashboard() {
       <StackedWeeks
         weeks={data.stackedWeeks}
         today={today}
-        className={cn(cardSpan, cardCount === 3 && "md:col-span-2")}
+        className={cardSpan}
       />
       {/* The sidebar has this button on laptop and up. */}
       <Link
@@ -92,9 +92,15 @@ export function Dashboard() {
   );
 }
 
-/** Column spans for the status cards, by how many there are. */
+/**
+ * Column spans for the status cards, by how many there are. With three, a
+ * 1024–1279px laptop gives the paycheck card its own row (three columns
+ * there are too narrow for the ring and its sentence) and the other two
+ * share the next row; from 1280px all three sit in one row.
+ */
 const CARD_SPAN: Record<number, string> = {
   1: "md:col-span-2 lg:col-span-6",
   2: "lg:col-span-3",
-  3: "lg:col-span-2",
+  3: "lg:col-span-3 xl:col-span-2",
 };
+const PAYCHECK_SPAN_OF_3 = "md:col-span-2 lg:col-span-6 xl:col-span-2";

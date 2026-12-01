@@ -59,11 +59,12 @@ export function TotalCard({
           </div>
           <ul
             aria-label="Owed by provider"
-            className="mt-4 grid grid-cols-3 gap-x-3 gap-y-3 md:col-span-2 md:flex md:flex-wrap md:gap-x-10"
+            className="mt-4 flex flex-wrap gap-x-6 gap-y-3 md:col-span-2 md:gap-x-10"
           >
             {owed.map((p) => (
               <li key={p.provider} className="min-w-0">
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                {/* nowrap: "PayPal Pay in 4" must not break before the 4. */}
+                <span className="flex items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
                   <span
                     aria-hidden
                     className={cn(

@@ -18,8 +18,8 @@ export function DayDetail({
         {format(toDate(day.date), "EEEE, MMMM d")}
       </h2>
       {week?.stacked && (
-        <p className="rounded-2xl bg-stacked px-5 py-3 text-sm text-stacked-ink tabular-nums">
-          <span className="font-semibold">A busy week.</span>{" "}
+        <p className="rounded-2xl border border-stacked-border bg-stacked-surface px-5 py-3 text-sm text-stacked-body tabular-nums">
+          <span className="font-semibold text-stacked-heading">A busy week.</span>{" "}
           {week.stacked.label}
         </p>
       )}

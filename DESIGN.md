@@ -51,12 +51,21 @@ text there. Text and links use sage ink `#446F50` (5.06:1 on the background,
 | Overdue border | none | `#5C2A1E` | `border-overdue-border` |
 | Overdue heading / amounts | `#8A2F1A` | `#FCA5A5` | `text-overdue-ink`, `text-destructive` |
 | Overdue body text | `#6E3324` | `#E8C4B8` | `text-overdue-ink-2` |
-| Stacked-week block | `#D97706` | `#F59E0B` | `bg-stacked` |
-| Stacked-week text | `#1C1003` | `#1A1207` | `text-stacked-ink` |
+| Busy-week card | `#FEF3E2` | `#211F11` | `bg-stacked-surface` |
+| Busy-week border | none | `#423210` | `border-stacked-border` |
+| Busy-week heading | `#965A00` | `#F59E0B` | `text-stacked-heading` |
+| Busy-week body text | `#654716` | `#E5D2B0` | `text-stacked-body` |
+| Amber fill (calendar band, commitment bars) | `#D97706` | `#F59E0B` | `bg-stacked` |
 | Logo top bar | `#D97706` | `#F59E0B` | `fill-logo-bar` |
 
 **Amber is reserved.** It means "stacked week" (plus the logo bar). Don't use it
 for banners, warnings or decoration.
+
+**Overdue outranks busy week.** The two cards share one recipe (tinted
+surface, border in dark mode, coloured serif heading), but the busy-week card
+is a step quieter: heading 5.1:1 (light) / 7.7:1 (dark) against overdue's
+7.3:1 / 9.0:1, and a fainter dark border (1.5:1 against the background, vs
+1.6:1). Keep it that way when changing either card.
 
 **Commitment levels** (paycheck ring and bars): under 50% is sage
 (`bg-primary`), 50% to under 100% is amber (`bg-stacked`), and 100% or more is
@@ -96,9 +105,13 @@ In light mode the neighbours are at least 0.05 L apart; in dark mode, at least
 - **Overdue card:** `bg-overdue`, `rounded-2xl`, serif heading in
   `text-overdue-ink`, and one plain-English sentence in `text-overdue-ink-2`
   naming each payment, with each store linked to its plan.
-- **Stacked-week block:** a solid `bg-stacked` with `text-stacked-ink`,
-  `rounded-2xl`, a serif headline, then a line of facts. On the calendar,
-  stacked weeks get a light `bg-stacked/15` band.
+- **Busy-week card:** built like the overdue card. `bg-stacked-surface`
+  (amber at low opacity), `border-stacked-border`, `rounded-2xl`, serif
+  headline in `text-stacked-heading`, then a line of facts in
+  `text-stacked-body`. The calendar's day panel uses the same tokens for its
+  "A busy week." note (lead phrase in `text-stacked-heading`), and stacked
+  weeks in the month grid get a light `bg-stacked/15` band. Nothing puts text
+  on solid amber.
 - **Provider bar:** a row of rounded segments with 2px gaps, widths set by
   amount owed. Decorative (`aria-hidden`), always paired with a text legend.
 

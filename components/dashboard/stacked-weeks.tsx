@@ -24,9 +24,15 @@ export function StackedWeeks({
   return (
     <section
       aria-labelledby="stacked-weeks"
-      className={cn("rounded-2xl bg-stacked p-5 text-stacked-ink", className)}
+      className={cn(
+        "rounded-2xl border border-stacked-border bg-stacked-surface p-5 text-stacked-body",
+        className,
+      )}
     >
-      <h2 id="stacked-weeks" className="font-display text-3xl leading-tight">
+      <h2
+        id="stacked-weeks"
+        className="font-display text-3xl leading-tight text-stacked-heading"
+      >
         A busy week is coming.
       </h2>
       <p className="mt-1 tabular-nums">

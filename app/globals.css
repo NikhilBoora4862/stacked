@@ -21,7 +21,10 @@
   --color-overdue-ink: var(--overdue-ink);
   --color-overdue-ink-2: var(--overdue-ink-2);
   --color-stacked: var(--stacked);
-  --color-stacked-ink: var(--stacked-ink);
+  --color-stacked-surface: var(--stacked-surface);
+  --color-stacked-border: var(--stacked-border);
+  --color-stacked-heading: var(--stacked-heading);
+  --color-stacked-body: var(--stacked-body);
   --color-logo-bar: var(--logo-bar);
   --color-provider-afterpay: var(--provider-afterpay);
   --color-provider-klarna: var(--provider-klarna);
@@ -102,7 +105,12 @@
   --overdue-ink-2: #6e3324;
   /* Amber is reserved for stacked weeks and the logo. */
   --stacked: #d97706;
-  --stacked-ink: #1c1003;
+  /* Busy-week card: built like the overdue card but a step quieter, so
+     overdue stays the loudest card. Amber #F59E0B at 12% over white. */
+  --stacked-surface: #fef3e2;
+  --stacked-border: transparent;
+  --stacked-heading: #965a00;
+  --stacked-body: #654716;
   --logo-bar: #d97706;
 
   /* Providers, light to dark so they differ by lightness, not only hue. */
@@ -159,7 +167,11 @@
     --overdue-ink: #fca5a5;
     --overdue-ink-2: #e8c4b8;
     --stacked: #f59e0b;
-    --stacked-ink: #1a1207;
+    /* Amber at 8% (surface) and 22% (border) over the background. */
+    --stacked-surface: #211f11;
+    --stacked-border: #423210;
+    --stacked-heading: #f59e0b;
+    --stacked-body: #e5d2b0;
     --logo-bar: #f59e0b;
 
     --provider-sezzle: #ebc9e1;

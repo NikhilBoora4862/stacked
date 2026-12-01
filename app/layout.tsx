@@ -47,6 +47,14 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Tells the browser both themes are supported before any CSS loads, so the
+  // first paint and native controls already match the OS setting.
+  colorScheme: "light dark",
+  // Mobile browser toolbar matches the page background in each theme.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

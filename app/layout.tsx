@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
+import { DemoBanner } from "@/components/demo-banner";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -61,13 +62,31 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           </nav>
         </header>
+        <DemoBanner />
 
         <main className="mx-auto w-full max-w-md flex-1 px-4 pt-4 pb-8">
           {children}
         </main>
 
         <footer className="border-t">
-          <p className="mx-auto max-w-md px-4 py-6 text-xs leading-relaxed text-muted-foreground">
+          <nav
+            aria-label="Footer"
+            className="mx-auto flex max-w-md gap-1 px-4 pt-3 text-sm"
+          >
+            <Link
+              href="/about"
+              className="-ml-2 flex h-11 items-center px-2 font-medium text-muted-foreground hover:text-foreground"
+            >
+              About
+            </Link>
+            <Link
+              href="/data"
+              className="flex h-11 items-center px-2 font-medium text-muted-foreground hover:text-foreground"
+            >
+              Your data
+            </Link>
+          </nav>
+          <p className="mx-auto max-w-md px-4 pt-1 pb-6 text-xs leading-relaxed text-muted-foreground">
             Not financial advice. Stacked is not affiliated with any Buy Now,
             Pay Later provider. Your data is stored only in this browser.
           </p>

@@ -9,7 +9,14 @@ import type { PaymentStatusOverride, PaySchedule, Plan } from "./types";
  * Stored: plans, paid/missed overrides, and the single pay schedule.
  * Payments are never stored; they're regenerated from the plan (see
  * lib/plan-payments.ts).
+ *
+ * Demo mode uses a separate database (DEMO_DB_NAME), never the real one, so
+ * sample plans can't mix with a user's own. getDb() picks between them.
  */
+
+export const REAL_DB_NAME = "stacked";
+export const DEMO_DB_NAME = "stacked-demo";
+const DEMO_FLAG_KEY = "stacked:demo-mode";
 
 /** The pay schedule is a single record under this id. */
 export const PAY_SCHEDULE_ID = "default";
@@ -23,7 +30,7 @@ export class StackedDB extends Dexie {
   paymentStatuses!: Dexie.Table<PaymentStatusOverride, [string, number]>;
   paySchedule!: Dexie.Table<StoredPaySchedule, string>;
 
-  constructor(name = "stacked") {
+  constructor(name = REAL_DB_NAME) {
     super(name);
     this.version(1).stores({
       plans: "id, createdAt",
@@ -34,4 +41,43 @@ export class StackedDB extends Dexie {
   }
 }
 
-export const db = new StackedDB();
+/** Where the demo-mode flag lives. localStorage in the browser. */
+export interface FlagStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export function browserStorage(): FlagStorage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null; // storage blocked
+  }
+}
+
+export function isDemoMode(storage = browserStorage()): boolean {
+  return storage?.getItem(DEMO_FLAG_KEY) === "1";
+}
+
+export function setDemoFlag(on: boolean, storage = browserStorage()): void {
+  if (!storage) throw new Error("Browser storage is unavailable.");
+  if (on) storage.setItem(DEMO_FLAG_KEY, "1");
+  else storage.removeItem(DEMO_FLAG_KEY);
+}
+
+let realDb: StackedDB | undefined;
+let demoDb: StackedDB | undefined;
+
+export function realDatabase(): StackedDB {
+  return (realDb ??= new StackedDB(REAL_DB_NAME));
+}
+
+export function demoDatabase(): StackedDB {
+  return (demoDb ??= new StackedDB(DEMO_DB_NAME));
+}
+
+/** The database the app should read and write right now. */
+export function getDb(): StackedDB {
+  return isDemoMode() ? demoDatabase() : realDatabase();
+}

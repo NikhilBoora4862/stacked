@@ -1,0 +1,276 @@
+import { isISODate } from "./dates";
+import { PAY_FREQUENCIES } from "./pay-schedule-form";
+import { PLAN_TYPES, PROVIDERS } from "./plan-form";
+import { generatePayments } from "./schedule";
+import type {
+  PaymentStatusOverride,
+  PaySchedule,
+  Plan,
+  PlanType,
+  Provider,
+  PayFrequency,
+} from "./types";
+
+/*
+ * Export/import of everything stored on this device. Pure: building the file
+ * and validating an imported one. Reading/writing the database is in repo.ts.
+ */
+
+export const BACKUP_APP = "stacked";
+export const BACKUP_VERSION = 1;
+export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+const MAX_PLANS = 1000;
+const MAX_TEXT = 500;
+
+export interface BackupData {
+  plans: Plan[];
+  paymentStatuses: PaymentStatusOverride[];
+  paySchedule: PaySchedule | null;
+}
+
+export interface BackupFile extends BackupData {
+  app: typeof BACKUP_APP;
+  version: typeof BACKUP_VERSION;
+  /** ISO timestamp. */
+  exportedAt: string;
+}
+
+export interface BackupSummary {
+  planCount: number;
+  hasPaySchedule: boolean;
+  /** YYYY-MM-DD the file was made, if the file says. */
+  exportedOn: string | null;
+}
+
+export type ParseBackupResult =
+  | { ok: true; data: BackupData; summary: BackupSummary }
+  | { ok: false; error: string };
+
+export function buildBackupFile(
+  data: BackupData,
+  exportedAt: string,
+): BackupFile {
+  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, ...data };
+}
+
+export function serializeBackup(file: BackupFile): string {
+  return JSON.stringify(file, null, 2);
+}
+
+export function backupFileName(today: string): string {
+  return `stacked-backup-${today}.json`;
+}
+
+/** A short description of what's stored, for the import confirmation. */
+export function summarize(data: BackupData): string {
+  const n = data.plans.length;
+  const plans = `${n} ${n === 1 ? "plan" : "plans"}`;
+  return data.paySchedule ? `${plans} and a pay schedule` : plans;
+}
+
+class BackupError extends Error {}
+
+function fail(message: string): never {
+  throw new BackupError(message);
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+const PROVIDER_VALUES = new Set<string>(PROVIDERS.map((p) => p.value));
+const PLAN_TYPE_VALUES = new Set<string>(PLAN_TYPES.map((t) => t.value));
+const FREQUENCY_VALUES = new Set<string>(PAY_FREQUENCIES.map((f) => f.value));
+
+function text(
+  v: unknown,
+  field: string,
+  where: string,
+  max = MAX_TEXT,
+): string {
+  if (typeof v !== "string" || v.trim() === "" || v.length > max) {
+    fail(`${where} has a missing or invalid ${field}.`);
+  }
+  return v;
+}
+
+function positiveInt(v: unknown, field: string, where: string): number {
+  if (typeof v !== "number" || !Number.isSafeInteger(v) || v <= 0) {
+    fail(`${where} has an invalid ${field}.`);
+  }
+  return v;
+}
+
+function isoDate(v: unknown, field: string, where: string): string {
+  if (typeof v !== "string" || !isISODate(v)) {
+    fail(`${where} has an invalid ${field}.`);
+  }
+  return v;
+}
+
+function parsePlan(v: unknown, i: number): Plan {
+  const where = `Plan ${i + 1}`;
+  if (!isObject(v)) fail(`${where} isn't a valid plan.`);
+  const provider = v.provider;
+  if (typeof provider !== "string" || !PROVIDER_VALUES.has(provider)) {
+    fail(`${where} has an unknown provider.`);
+  }
+  const planType = v.planType;
+  if (typeof planType !== "string" || !PLAN_TYPE_VALUES.has(planType)) {
+    fail(`${where} has an unknown plan type.`);
+  }
+  if (typeof v.firstPaymentAtPurchase !== "boolean") {
+    fail(`${where} has an invalid firstPaymentAtPurchase.`);
+  }
+
+  // Rebuild field by field so unknown properties are dropped.
+  const plan: Plan = {
+    id: text(v.id, "id", where, 100),
+    provider: provider as Provider,
+    merchant: text(v.merchant, "store name", where, 100),
+    purchaseCents: positiveInt(v.purchaseCents, "purchase amount", where),
+    planType: planType as PlanType,
+    startDate: isoDate(v.startDate, "start date", where),
+    installmentCount: positiveInt(
+      v.installmentCount,
+      "installment count",
+      where,
+    ),
+    firstPaymentAtPurchase: v.firstPaymentAtPurchase,
+    createdAt: text(v.createdAt, "createdAt", where, 100),
+  };
+  if (v.aprPercent !== undefined) {
+    if (
+      typeof v.aprPercent !== "number" ||
+      !Number.isFinite(v.aprPercent) ||
+      v.aprPercent < 0 ||
+      v.aprPercent > 100
+    ) {
+      fail(`${where} has an invalid APR.`);
+    }
+    plan.aprPercent = v.aprPercent;
+  }
+  if (v.notes !== undefined) {
+    if (typeof v.notes !== "string" || v.notes.length > MAX_TEXT) {
+      fail(`${where} has invalid notes.`);
+    }
+    if (v.notes) plan.notes = v.notes;
+  }
+
+  // The schedule engine's own checks (e.g. pay in 4 has 4 installments).
+  try {
+    generatePayments(plan);
+  } catch {
+    fail(`${where} (${plan.merchant}) can't produce a payment schedule.`);
+  }
+  return plan;
+}
+
+function parseStatus(
+  v: unknown,
+  i: number,
+  plansById: Map<string, Plan>,
+): PaymentStatusOverride {
+  const where = `Payment status ${i + 1}`;
+  if (!isObject(v)) fail(`${where} isn't valid.`);
+  const plan =
+    typeof v.planId === "string" ? plansById.get(v.planId) : undefined;
+  if (!plan) fail(`${where} refers to a plan that isn't in the file.`);
+  const index = v.index;
+  if (
+    typeof index !== "number" ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= plan.installmentCount
+  ) {
+    fail(`${where} refers to a payment that doesn't exist.`);
+  }
+  if (v.status !== "paid" && v.status !== "missed") {
+    fail(`${where} has an unknown status.`);
+  }
+  const status: PaymentStatusOverride = {
+    planId: plan.id,
+    index,
+    status: v.status,
+  };
+  if (v.paidAt !== undefined) {
+    status.paidAt = isoDate(v.paidAt, "paid date", where);
+  }
+  return status;
+}
+
+function parsePaySchedule(v: unknown): PaySchedule | null {
+  if (v === null || v === undefined) return null;
+  const where = "The pay schedule";
+  if (!isObject(v)) fail(`${where} isn't valid.`);
+  if (typeof v.frequency !== "string" || !FREQUENCY_VALUES.has(v.frequency)) {
+    fail(`${where} has an unknown frequency.`);
+  }
+  return {
+    frequency: v.frequency as PayFrequency,
+    nextPayDate: isoDate(v.nextPayDate, "next payday", where),
+    netPayCents: positiveInt(v.netPayCents, "take-home pay", where),
+  };
+}
+
+/** Validates an imported file. Never throws. */
+export function parseBackup(raw: string): ParseBackupResult {
+  if (raw.length > MAX_BACKUP_BYTES) {
+    return {
+      ok: false,
+      error: "That file is too large to be a Stacked backup.",
+    };
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: "That file isn't valid JSON." };
+  }
+
+  try {
+    if (!isObject(json) || json.app !== BACKUP_APP) {
+      fail("That file isn't a Stacked backup.");
+    }
+    if (json.version !== BACKUP_VERSION) {
+      fail("That backup was made by a different version of Stacked.");
+    }
+    if (!Array.isArray(json.plans) || !Array.isArray(json.paymentStatuses)) {
+      fail("That backup is missing its plans.");
+    }
+    if (json.plans.length > MAX_PLANS) fail("That backup has too many plans.");
+
+    const plans = json.plans.map(parsePlan);
+    const plansById = new Map(plans.map((p) => [p.id, p]));
+    if (plansById.size !== plans.length) {
+      fail("That backup has two plans with the same id.");
+    }
+
+    const paymentStatuses = json.paymentStatuses.map((s, i) =>
+      parseStatus(s, i, plansById),
+    );
+    const keys = new Set(paymentStatuses.map((s) => `${s.planId}#${s.index}`));
+    if (keys.size !== paymentStatuses.length) {
+      fail("That backup lists the same payment twice.");
+    }
+
+    const paySchedule = parsePaySchedule(json.paySchedule);
+    const exportedOn =
+      typeof json.exportedAt === "string" &&
+      isISODate(json.exportedAt.slice(0, 10))
+        ? json.exportedAt.slice(0, 10)
+        : null;
+
+    return {
+      ok: true,
+      data: { plans, paymentStatuses, paySchedule },
+      summary: {
+        planCount: plans.length,
+        hasPaySchedule: paySchedule !== null,
+        exportedOn,
+      },
+    };
+  } catch (e) {
+    if (e instanceof BackupError) return { ok: false, error: e.message };
+    throw e;
+  }
+}

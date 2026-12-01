@@ -1,0 +1,33 @@
+import { buildDemoData } from "./demo";
+import {
+  browserStorage,
+  demoDatabase,
+  setDemoFlag,
+  type FlagStorage,
+  type StackedDB,
+} from "./db";
+import { replaceAllData } from "./repo";
+
+/*
+ * Entering and leaving demo mode. Only ever touches the demo database; the
+ * real one isn't opened. Callers reload the page afterwards so every live
+ * query reconnects to the right database.
+ */
+
+export async function enterDemo(
+  today: string,
+  db: StackedDB = demoDatabase(),
+  storage: FlagStorage | null = browserStorage(),
+) {
+  await replaceAllData(buildDemoData(today), db);
+  setDemoFlag(true, storage);
+}
+
+export async function exitDemo(
+  db: StackedDB = demoDatabase(),
+  storage: FlagStorage | null = browserStorage(),
+) {
+  // Flag first: even if the delete fails, the app goes back to real data.
+  setDemoFlag(false, storage);
+  await db.delete();
+}

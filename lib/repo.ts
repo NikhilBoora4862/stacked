@@ -1,20 +1,22 @@
-import { db as defaultDb, PAY_SCHEDULE_ID, type StackedDB } from "./db";
+import type { BackupData } from "./backup";
+import { getDb, PAY_SCHEDULE_ID, type StackedDB } from "./db";
 import { todayISO } from "./format";
 import type { PaymentStatus, PaySchedule, Plan } from "./types";
 
 /*
  * All writes go through here. Each function takes an optional db so tests can
- * use an isolated fake-indexeddb instance.
+ * use an isolated fake-indexeddb instance; by default it's getDb(), the real
+ * or the demo database depending on mode.
  */
 
-export async function addPlan(plan: Plan, db: StackedDB = defaultDb) {
+export async function addPlan(plan: Plan, db: StackedDB = getDb()) {
   await db.plans.add(plan);
 }
 
 export async function updatePlan(
   plan: Plan,
   { clearStatuses }: { clearStatuses: boolean },
-  db: StackedDB = defaultDb,
+  db: StackedDB = getDb(),
 ) {
   await db.transaction("rw", db.plans, db.paymentStatuses, async () => {
     await db.plans.put(plan);
@@ -25,7 +27,7 @@ export async function updatePlan(
 }
 
 /** Deletes the plan and all its status overrides atomically. */
-export async function deletePlan(id: string, db: StackedDB = defaultDb) {
+export async function deletePlan(id: string, db: StackedDB = getDb()) {
   await db.transaction("rw", db.plans, db.paymentStatuses, async () => {
     await db.paymentStatuses.where("planId").equals(id).delete();
     await db.plans.delete(id);
@@ -37,7 +39,7 @@ export async function setPaymentStatus(
   planId: string,
   index: number,
   status: PaymentStatus,
-  db: StackedDB = defaultDb,
+  db: StackedDB = getDb(),
   today: string = todayISO(),
 ) {
   if (status === "upcoming") {
@@ -52,7 +54,7 @@ export async function setPaymentStatus(
 /** Saves the one pay schedule, replacing any earlier one. */
 export async function savePaySchedule(
   schedule: PaySchedule,
-  db: StackedDB = defaultDb,
+  db: StackedDB = getDb(),
 ) {
   const { frequency, nextPayDate, netPayCents } = schedule;
   await db.paySchedule.put({
@@ -61,4 +63,49 @@ export async function savePaySchedule(
     nextPayDate,
     netPayCents,
   });
+}
+
+/** Everything the user has stored, for export. */
+export async function readAllData(
+  db: StackedDB = getDb(),
+): Promise<BackupData> {
+  const [plans, paymentStatuses, stored] = await Promise.all([
+    db.plans.orderBy("createdAt").toArray(),
+    db.paymentStatuses.toArray(),
+    db.paySchedule.get(PAY_SCHEDULE_ID),
+  ]);
+  const paySchedule = stored
+    ? {
+        frequency: stored.frequency,
+        nextPayDate: stored.nextPayDate,
+        netPayCents: stored.netPayCents,
+      }
+    : null;
+  return { plans, paymentStatuses, paySchedule };
+}
+
+/**
+ * Replaces all plans, statuses and the pay schedule in one transaction: on
+ * any failure nothing changes.
+ */
+export async function replaceAllData(
+  data: BackupData,
+  db: StackedDB = getDb(),
+) {
+  await db.transaction(
+    "rw",
+    db.plans,
+    db.paymentStatuses,
+    db.paySchedule,
+    async () => {
+      await Promise.all([
+        db.plans.clear(),
+        db.paymentStatuses.clear(),
+        db.paySchedule.clear(),
+      ]);
+      await db.plans.bulkAdd(data.plans);
+      await db.paymentStatuses.bulkAdd(data.paymentStatuses);
+      if (data.paySchedule) await savePaySchedule(data.paySchedule, db);
+    },
+  );
 }

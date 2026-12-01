@@ -6,6 +6,8 @@ import { paymentsForPlan } from "@/lib/plan-payments";
 import {
   addPlan,
   deletePlan,
+  readAllData,
+  replaceAllData,
   savePaySchedule,
   setPaymentStatus,
   updatePlan,
@@ -186,5 +188,50 @@ describe("pay schedule", () => {
     } finally {
       await upgraded.delete();
     }
+  });
+});
+
+describe("replaceAllData", () => {
+  const incoming = {
+    plans: [plan({ id: "new", merchant: "Target" })],
+    paymentStatuses: [{ planId: "new", index: 1, status: "missed" as const }],
+    paySchedule: {
+      frequency: "monthly" as const,
+      nextPayDate: "2026-12-31",
+      netPayCents: 300000,
+    },
+  };
+
+  it("replaces plans, statuses and the pay schedule", async () => {
+    await addPlan(plan(), db);
+    await setPaymentStatus("a", 0, "paid", db, "2026-03-06");
+    await savePaySchedule(
+      { frequency: "weekly", nextPayDate: "2026-12-04", netPayCents: 50000 },
+      db,
+    );
+
+    await replaceAllData(incoming, db);
+    expect(await readAllData(db)).toEqual(incoming);
+  });
+
+  it("clears the pay schedule when the import has none", async () => {
+    await savePaySchedule(
+      { frequency: "weekly", nextPayDate: "2026-12-04", netPayCents: 50000 },
+      db,
+    );
+    await replaceAllData({ ...incoming, paySchedule: null }, db);
+    expect((await readAllData(db)).paySchedule).toBeNull();
+  });
+
+  it("is atomic: a failed write leaves the old data in place", async () => {
+    await addPlan(plan(), db);
+    await setPaymentStatus("a", 0, "paid", db, "2026-03-06");
+    const before = await readAllData(db);
+
+    db.paymentStatuses.hook("creating", () => {
+      throw new Error("boom");
+    });
+    await expect(replaceAllData(incoming, db)).rejects.toThrow();
+    expect(await readAllData(db)).toEqual(before);
   });
 });

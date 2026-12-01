@@ -1,7 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, PAY_SCHEDULE_ID } from "./db";
+import { getDb, PAY_SCHEDULE_ID } from "./db";
 import { paymentsForPlan } from "./plan-payments";
 import type {
   Payment,
@@ -23,6 +23,7 @@ export interface PlanWithPayments {
 
 export function usePlans(): PlanWithPayments[] | undefined {
   return useLiveQuery(async () => {
+    const db = getDb();
     const [plans, overrides] = await Promise.all([
       db.plans.orderBy("createdAt").reverse().toArray(),
       db.paymentStatuses.toArray(),
@@ -38,6 +39,7 @@ export function usePlans(): PlanWithPayments[] | undefined {
 export function usePlan(id: string | null): PlanWithPayments | null | undefined {
   return useLiveQuery(async () => {
     if (!id) return null;
+    const db = getDb();
     const plan = await db.plans.get(id);
     if (!plan) return null;
     const overrides = await db.paymentStatuses
@@ -51,7 +53,7 @@ export function usePlan(id: string | null): PlanWithPayments | null | undefined 
 /** `null` = no pay schedule saved yet; `undefined` = loading. */
 export function usePaySchedule(): PaySchedule | null | undefined {
   return useLiveQuery(async () => {
-    const stored = await db.paySchedule.get(PAY_SCHEDULE_ID);
+    const stored = await getDb().paySchedule.get(PAY_SCHEDULE_ID);
     if (!stored) return null;
     const { frequency, nextPayDate, netPayCents } = stored;
     return { frequency, nextPayDate, netPayCents };

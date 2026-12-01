@@ -6,7 +6,7 @@ import { toDate } from "@/lib/dates";
 import { formatCents, formatCentsCompact } from "@/lib/format";
 import { providerLabel } from "@/lib/plan-form";
 import { cn } from "@/lib/utils";
-import { ProviderDot } from "./provider-colors";
+import { ProviderDot } from "@/components/provider-colors";
 
 const MAX_DOTS = 3;
 
@@ -40,27 +40,27 @@ export function DayCell({
       aria-current={day.isToday ? "date" : undefined}
       aria-label={dayLabel(day)}
       className={cn(
-        "flex h-16 w-full flex-col items-center gap-0.5 rounded-lg pt-1 transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
+        "flex h-16 w-full flex-col items-center gap-0.5 rounded-xl pt-1 transition-colors md:h-20 md:gap-1 md:pt-2 xl:h-24 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
         // Muted text (not opacity) so neighbouring-month dates keep 4.5:1.
         !day.inMonth && "text-muted-foreground",
-        selected && "bg-muted ring-2 ring-primary",
+        selected && "bg-muted ring-2 ring-ring",
       )}
     >
       <span
         className={cn(
-          "flex size-6 items-center justify-center rounded-full text-sm tabular-nums",
+          "flex size-6 items-center justify-center rounded-full text-sm tabular-nums md:size-8 md:text-base",
           day.isToday && "bg-primary font-semibold text-primary-foreground",
         )}
       >
         {Number(day.date.slice(8))}
       </span>
       {hasPayments && (
-        <span aria-hidden className="flex h-2 items-center gap-0.5">
+        <span aria-hidden className="flex h-2 items-center gap-0.5 md:gap-1">
           {payments.slice(0, MAX_DOTS).map((p) => (
             <ProviderDot
               key={p.payment.id}
               provider={p.provider}
-              className={cn(p.tone === "paid" && "opacity-40")}
+              className={cn("md:size-2", p.tone === "paid" && "opacity-40")}
             />
           ))}
           {extra > 0 && (
@@ -74,7 +74,7 @@ export function DayCell({
         <span
           aria-hidden
           className={cn(
-            "text-[10px] leading-tight font-medium tabular-nums",
+            "text-[10px] leading-tight font-medium tabular-nums md:text-xs",
             overdue ? "text-destructive" : "text-foreground",
             allPaid && "text-muted-foreground",
           )}

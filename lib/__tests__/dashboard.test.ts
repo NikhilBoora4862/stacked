@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildDashboard,
+  owedByProvider,
   STACKED_WEEKS_HORIZON,
   stackedWeekLabel,
 } from "@/lib/dashboard";
@@ -282,5 +283,85 @@ describe("stackedWeekLabel", () => {
     expect(stackedWeekLabel(week("2027-01-10", [1000, 1000]), TODAY)).toBe(
       "Week of Jan 10, 2027: 2 payments, $20.00",
     );
+  });
+});
+
+describe("owedByProvider", () => {
+  it("is empty with no plans", () => {
+    expect(owedByProvider([])).toEqual([]);
+  });
+
+  it("sums unpaid payments per provider across plans, largest first", () => {
+    const result = owedByProvider([
+      item(plan("a", { provider: "afterpay" }), [
+        pay("a", 0, "2026-12-01", 2500),
+        pay("a", 1, "2026-12-15", 2500),
+      ]),
+      item(plan("b", { provider: "klarna" }), [
+        pay("b", 0, "2026-12-03", 10000),
+      ]),
+      item(plan("c", { provider: "afterpay" }), [
+        pay("c", 0, "2026-12-05", 1001),
+      ]),
+    ]);
+    expect(result.map((r) => [r.provider, r.cents])).toEqual([
+      ["klarna", 10000],
+      ["afterpay", 6001],
+    ]);
+  });
+
+  it("excludes paid payments and includes missed ones", () => {
+    const result = owedByProvider([
+      item(plan("a", { provider: "zip" }), [
+        pay("a", 0, "2026-11-01", 2500, "paid"),
+        pay("a", 1, "2026-11-15", 2500, "missed"),
+        pay("a", 2, "2026-12-15", 2500),
+      ]),
+    ]);
+    expect(result).toEqual([{ provider: "zip", cents: 5000, percent: 100 }]);
+  });
+
+  it("leaves out a provider whose plans are fully paid off", () => {
+    const result = owedByProvider([
+      item(plan("a", { provider: "affirm" }), [
+        pay("a", 0, "2026-11-01", 5000, "paid"),
+        pay("a", 1, "2026-12-01", 5000, "paid"),
+      ]),
+      item(plan("b", { provider: "sezzle" }), [
+        pay("b", 0, "2026-12-01", 4000),
+      ]),
+    ]);
+    expect(result.map((r) => r.provider)).toEqual(["sezzle"]);
+  });
+
+  it("is empty when everything is paid", () => {
+    expect(
+      owedByProvider([
+        item(plan("a"), [pay("a", 0, "2026-11-01", 2500, "paid")]),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("gives unrounded percents that sum to 100", () => {
+    const result = owedByProvider([
+      item(plan("a", { provider: "afterpay" }), [pay("a", 0, "2026-12-01", 1)]),
+      item(plan("b", { provider: "klarna" }), [pay("b", 0, "2026-12-01", 1)]),
+      item(plan("c", { provider: "paypal" }), [pay("c", 0, "2026-12-01", 1)]),
+    ]);
+    for (const r of result) expect(r.percent).toBeCloseTo(100 / 3, 10);
+    expect(result.reduce((sum, r) => sum + r.percent, 0)).toBeCloseTo(100, 10);
+  });
+
+  it("breaks ties in provider list order", () => {
+    const result = owedByProvider([
+      item(plan("a", { provider: "other" }), [pay("a", 0, "2026-12-01", 500)]),
+      item(plan("b", { provider: "klarna" }), [pay("b", 0, "2026-12-01", 500)]),
+      item(plan("c", { provider: "afterpay" }), [pay("c", 0, "2026-12-01", 500)]),
+    ]);
+    expect(result.map((r) => r.provider)).toEqual([
+      "afterpay",
+      "klarna",
+      "other",
+    ]);
   });
 });

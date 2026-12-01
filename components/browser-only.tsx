@@ -22,10 +22,10 @@ export function BrowserOnly({
 
 export function LoadingSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading" className="space-y-3">
-      <div className="h-7 w-32 animate-pulse rounded-md bg-muted" />
-      <div className="h-24 animate-pulse rounded-xl bg-muted" />
-      <div className="h-24 animate-pulse rounded-xl bg-muted" />
+    <div aria-busy="true" aria-label="Loading" className="space-y-4">
+      <div className="h-10 w-56 animate-pulse rounded-full bg-muted" />
+      <div className="h-40 animate-pulse rounded-2xl bg-card" />
+      <div className="h-28 animate-pulse rounded-2xl bg-card" />
     </div>
   );
 }

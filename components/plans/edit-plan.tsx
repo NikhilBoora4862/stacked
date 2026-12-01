@@ -46,7 +46,7 @@ export function EditPlan() {
   return (
     <>
       <BackLink href={viewHref} label={plan.merchant} />
-      <h1 className="mt-2 mb-4 text-xl font-semibold">Edit plan</h1>
+      <h1 className="mt-2 mb-5 font-display text-4xl leading-tight lg:mb-8 lg:text-5xl">Edit plan</h1>
       <PlanForm
         key={plan.id}
         initialValues={planToFormValues(plan)}

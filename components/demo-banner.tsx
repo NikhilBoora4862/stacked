@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { PAGE_CONTAINER } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { isDemoMode } from "@/lib/db";
 import { exitDemo } from "@/lib/demo-mode";
+import { cn } from "@/lib/utils";
 
 const subscribe = () => () => {};
 
@@ -34,9 +36,14 @@ export function DemoBanner() {
     <div
       role="region"
       aria-label="Demo mode"
-      className="border-b border-amber-500/40 bg-amber-500/10"
+      className="border-b bg-primary/10"
     >
-      <div className="mx-auto flex w-full max-w-md items-center justify-between gap-3 px-4 py-2">
+      <div
+        className={cn(
+          PAGE_CONTAINER,
+          "flex items-center justify-between gap-3 py-2",
+        )}
+      >
         <p className="text-sm">
           <span className="font-semibold">Demo mode</span>: sample data.
           Anything you add here is deleted when you exit.

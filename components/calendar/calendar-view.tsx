@@ -17,7 +17,7 @@ import type { ISODate } from "@/lib/types";
 import { DayDetail } from "./day-detail";
 import { MonthGrid } from "./month-grid";
 import { MonthHeader } from "./month-header";
-import { ProviderLegend } from "./provider-colors";
+import { ProviderLegend } from "@/components/provider-colors";
 
 export function CalendarView() {
   // The one place the calendar reads the clock; everything below gets it as a prop.
@@ -57,31 +57,46 @@ export function CalendarView() {
     else router.push(href, { scroll: false });
   };
 
+  /*
+   * Phone and tablet: the selected day's details sit below the month.
+   * 1280px and up: they move to a sticky side panel. (At 1024–1279 the space
+   * beside the sidebar is tablet-sized, so a panel would shrink the grid.)
+   */
   return (
-    <div className="space-y-4">
-      <MonthHeader
-        label={month.label}
-        onPrev={() => goToMonth(shiftMonth(anchor, -1))}
-        onNext={() => goToMonth(shiftMonth(anchor, 1))}
-        onToday={() => goToMonth(startOfMonthISO(today))}
-        todayDisabled={anchor === startOfMonthISO(today) && selected === today}
-      />
-      <MonthGrid month={month} selected={selected} onSelect={setSelected} />
-      <ProviderLegend
-        providers={[...new Set(plans.map((p) => p.plan.provider))]}
-      />
-      {plans.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          <Link
-            href="/plans/new"
-            className="font-medium text-primary underline-offset-4 hover:underline"
-          >
-            Add a plan
-          </Link>{" "}
-          to see payments here.
-        </p>
+    <div className="space-y-4 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-x-8 xl:space-y-0">
+      <div className="space-y-4">
+        <MonthHeader
+          label={month.label}
+          onPrev={() => goToMonth(shiftMonth(anchor, -1))}
+          onNext={() => goToMonth(shiftMonth(anchor, 1))}
+          onToday={() => goToMonth(startOfMonthISO(today))}
+          todayDisabled={anchor === startOfMonthISO(today) && selected === today}
+        />
+        <div className="surface space-y-3 px-2 pt-2 pb-4 md:px-4 md:pt-4 md:pb-5">
+          <MonthGrid month={month} selected={selected} onSelect={setSelected} />
+          <div className="px-2">
+            <ProviderLegend
+              providers={[...new Set(plans.map((p) => p.plan.provider))]}
+            />
+          </div>
+        </div>
+        {plans.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            <Link
+              href="/plans/new"
+              className="font-medium text-sage-ink underline underline-offset-4"
+            >
+              Add a plan
+            </Link>{" "}
+            to see payments here.
+          </p>
+        )}
+      </div>
+      {day && (
+        <div className="xl:sticky xl:top-10 xl:pt-[3.75rem]">
+          <DayDetail day={day} week={week} today={today} />
+        </div>
       )}
-      {day && <DayDetail day={day} week={week} today={today} />}
     </div>
   );
 }

@@ -10,17 +10,31 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="py-16 text-center">
-      <h1 className="text-xl font-semibold">Page not found</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
+    <div className="py-16 text-center lg:py-28">
+      <h1 className="font-display text-4xl leading-tight md:text-5xl lg:text-6xl">
+        Page not found
+      </h1>
+      <p className="mt-3 text-muted-foreground lg:text-lg">
         The link may be broken, or the page may have moved.
       </p>
-      <Link
-        href="/"
-        className={cn(buttonVariants(), "mt-6 h-11 px-5 text-base")}
-      >
-        Back to the dashboard
-      </Link>
+      <div className="mt-8 flex justify-center gap-3">
+        <Link
+          href="/"
+          className={cn(buttonVariants(), "h-12 px-6 text-base")}
+        >
+          Back to the dashboard
+        </Link>
+        {/* Tablet and up: room for a second way back in. */}
+        <Link
+          href="/plans"
+          className={cn(
+            buttonVariants({ variant: "outline" }),
+            "hidden h-12 px-6 text-base md:inline-flex",
+          )}
+        >
+          See your plans
+        </Link>
+      </div>
     </div>
   );
 }

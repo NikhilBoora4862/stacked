@@ -30,7 +30,7 @@ function Finding({ children }: { children: ReactNode }) {
           href={FED_REPORT_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary underline underline-offset-4"
+          className="text-sage-ink underline underline-offset-4"
         >
           {FED_REPORT_TITLE}
         </a>
@@ -41,10 +41,12 @@ function Finding({ children }: { children: ReactNode }) {
 
 export default function AboutPage() {
   return (
-    <article className="space-y-8 py-2">
-      <header className="space-y-3">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Why I built this
+    // Laptop and up: the story on the left, the findings in a sticky column
+    // on the right (grid placement; the DOM keeps the phone order).
+    <article className="grid gap-8 py-2 lg:max-w-6xl lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_auto_1fr] lg:gap-x-12 xl:gap-x-16">
+      <header className="space-y-4 lg:col-start-1">
+        <h1 className="font-display text-5xl leading-none lg:text-6xl">
+          Why I <em>built</em> this
         </h1>
         <p className="leading-relaxed">
           I&apos;m a high school student in Lexington, South Carolina. I wrote a
@@ -56,11 +58,14 @@ export default function AboutPage() {
         </p>
       </header>
 
-      <section aria-labelledby="key-findings" className="space-y-3">
-        <h2 id="key-findings" className="text-lg font-semibold">
+      <section
+        aria-labelledby="key-findings"
+        className="surface space-y-3 self-start p-5 lg:sticky lg:top-10 lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:p-6"
+      >
+        <h2 id="key-findings" className="font-display text-3xl leading-tight">
           Key findings
         </h2>
-        <ul className="list-disc space-y-3 pl-5 leading-relaxed">
+        <ul className="list-disc space-y-4 pl-5 leading-relaxed marker:text-muted-foreground">
           <Finding>
             22% of U.S. adults aged 18 to 29 used BNPL in the past year,
             compared with 9% of adults 60 and older.
@@ -76,8 +81,11 @@ export default function AboutPage() {
         </ul>
       </section>
 
-      <section aria-labelledby="what-stacked-does" className="space-y-3">
-        <h2 id="what-stacked-does" className="text-lg font-semibold">
+      <section
+        aria-labelledby="what-stacked-does"
+        className="space-y-3 lg:col-start-1"
+      >
+        <h2 id="what-stacked-does" className="font-display text-3xl leading-tight">
           What Stacked does about it
         </h2>
         <p className="leading-relaxed">
@@ -95,13 +103,13 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <section aria-labelledby="paper" className="space-y-3">
-        <h2 id="paper" className="text-lg font-semibold">
+      <section aria-labelledby="paper" className="space-y-3 lg:col-start-1">
+        <h2 id="paper" className="font-display text-3xl leading-tight">
           Read the paper
         </h2>
         <a
           href="/bnpl-paper.pdf"
-          className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+          className="inline-flex min-h-11 items-center font-medium text-sage-ink underline underline-offset-4"
         >
           {PAPER_TITLE} (PDF)
         </a>
@@ -109,12 +117,12 @@ export default function AboutPage() {
 
       <Link
         href="/"
-        className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+        className="inline-flex min-h-11 items-center justify-self-start text-sm font-medium text-sage-ink underline underline-offset-4 lg:col-start-1"
       >
         <span aria-hidden>←</span>&nbsp;Back to Stacked
       </Link>
 
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-muted-foreground lg:col-start-1">
         Built with Claude Code. The paper was written with AI assistance,
         disclosed in the paper itself.
       </p>

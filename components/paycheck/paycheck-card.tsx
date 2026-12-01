@@ -18,10 +18,10 @@ export function PaycheckCard({
   const over = check.level === "over";
 
   return (
-    <li className="rounded-xl border bg-card p-4">
+    <li className="surface flex flex-col p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold">
+          <h2 className="font-display text-2xl leading-tight">
             {formatPayDate(check.payDate, today)}
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -31,7 +31,7 @@ export function PaycheckCard({
         <p className="text-right">
           <span
             className={cn(
-              "block text-2xl font-semibold tabular-nums",
+              "block font-display text-4xl leading-none tabular-nums",
               over && "text-destructive",
             )}
           >
@@ -44,10 +44,10 @@ export function PaycheckCard({
       <CommitmentBar
         percent={check.percentOfPay}
         level={check.level}
-        className="mt-3"
+        className="mt-3 mb-4"
       />
 
-      <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+      <dl className="mt-auto grid grid-cols-3 gap-2 border-t pt-3 text-sm">
         <div>
           <dt className="text-muted-foreground">Take-home</dt>
           <dd className="font-medium tabular-nums">
@@ -74,7 +74,7 @@ export function PaycheckCard({
       </dl>
 
       {check.overdueCents > 0 && (
-        <p className="mt-2 text-sm font-medium text-destructive tabular-nums">
+        <p className="mt-3 text-sm font-medium text-destructive tabular-nums">
           Includes {formatCents(check.overdueCents)} overdue
         </p>
       )}

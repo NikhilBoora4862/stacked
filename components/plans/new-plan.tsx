@@ -18,7 +18,7 @@ export function NewPlan() {
   return (
     <>
       <BackLink href="/plans" label="All plans" />
-      <h1 className="mt-2 mb-4 text-xl font-semibold">Add a plan</h1>
+      <h1 className="mt-2 mb-5 font-display text-4xl leading-tight lg:mb-8 lg:text-5xl">Add a plan</h1>
       <PlanForm
         initialValues={defaultFormValues(todayISO())}
         meta={meta}

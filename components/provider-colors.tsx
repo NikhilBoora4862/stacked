@@ -3,17 +3,19 @@ import type { Provider } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /*
- * Dot colors per provider. Color is only ever a hint: the day detail always
- * names the provider. Amber is left out because it means "stacked week".
+ * Swatch colour per provider (tokens in globals.css, table in DESIGN.md).
+ * Light mode runs light to dark, so providers differ by lightness as well as
+ * hue. Colour is only ever a hint: the provider's name is always shown or
+ * announced next to it. Amber is left out because it means "stacked week".
  */
-export const PROVIDER_DOT: Record<Provider, string> = {
-  afterpay: "bg-emerald-500",
-  klarna: "bg-pink-500",
-  affirm: "bg-sky-500",
-  paypal: "bg-indigo-500",
-  sezzle: "bg-violet-500",
-  zip: "bg-orange-500",
-  other: "bg-slate-400",
+export const PROVIDER_BG: Record<Provider, string> = {
+  afterpay: "bg-provider-afterpay",
+  klarna: "bg-provider-klarna",
+  affirm: "bg-provider-affirm",
+  paypal: "bg-provider-paypal",
+  sezzle: "bg-provider-sezzle",
+  zip: "bg-provider-zip",
+  other: "bg-provider-other",
 };
 
 export function ProviderDot({
@@ -27,8 +29,8 @@ export function ProviderDot({
     <span
       aria-hidden
       className={cn(
-        "inline-block size-1.5 rounded-full",
-        PROVIDER_DOT[provider],
+        "inline-block size-1.5 shrink-0 rounded-full",
+        PROVIDER_BG[provider],
         className,
       )}
     />

@@ -95,8 +95,8 @@ export function MonthGrid({
                 key={day.date}
                 className={cn(
                   "p-0",
-                  // Subtle amber band, same tone as the dashboard's stacked-week warning.
-                  week.stacked && "bg-amber-500/10",
+                  // Light amber band: amber always means "stacked week".
+                  week.stacked && "bg-stacked/15",
                   week.stacked && i === 0 && "rounded-l-lg",
                   week.stacked && i === 6 && "rounded-r-lg",
                 )}

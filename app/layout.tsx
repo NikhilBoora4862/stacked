@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import Link from "next/link";
 import { Analytics } from "@/components/analytics";
 import { DemoBanner } from "@/components/demo-banner";
+import { PAGE_CONTAINER } from "@/components/layout/container";
+import { Sidebar } from "@/components/layout/sidebar";
 import { LogoMark } from "@/components/logo-mark";
 import { NavLink } from "@/components/nav-link";
+import { cn } from "@/lib/utils";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,6 +17,14 @@ const geistSans = Geist({
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+// Display face: wordmark, headings, big numbers, store names. See DESIGN.md.
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  weight: "400",
+  style: ["normal", "italic"],
   subsets: ["latin"],
 });
 
@@ -53,8 +64,8 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
   // Mobile browser toolbar matches the page background in each theme.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#eef1ea" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1412" },
   ],
 };
 
@@ -62,84 +73,101 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       {/* When a page shows a floating action button (marked data-fab), reserve
           room below the footer so it can scroll clear of the button:
           3rem button + 1rem offset + 1rem gap + the iPhone home-bar inset. */}
-      <body className="flex min-h-full flex-col has-[[data-fab]]:pb-[calc(5rem+env(safe-area-inset-bottom))]">
+      <body className="flex min-h-full flex-col has-[[data-fab]]:pb-[calc(5rem+env(safe-area-inset-bottom))] lg:has-[[data-fab]]:pb-0">
         <a
           href="#main"
-          className="sr-only rounded-md bg-background px-3 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
+          className="sr-only rounded-full bg-card px-4 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
         >
           Skip to content
         </a>
-        <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
-          <nav
-            aria-label="Main"
-            className="mx-auto flex h-14 w-full max-w-md items-center justify-between px-4"
-          >
-            <Link
-              href="/"
-              className="flex items-center gap-2 text-lg font-semibold tracking-tight"
-            >
-              <LogoMark />
-              Stacked
-            </Link>
-            <div className="-mr-2.5 flex">
-              <NavLink
-                href="/plans"
-                className="flex h-11 items-center px-2.5 text-sm"
-              >
-                Plans
-              </NavLink>
-              <NavLink
-                href="/calendar"
-                className="flex h-11 items-center px-2.5 text-sm"
-              >
-                Calendar
-              </NavLink>
-              <NavLink
-                href="/paycheck"
-                className="flex h-11 items-center px-2.5 text-sm"
-              >
-                Paycheck
-              </NavLink>
-            </div>
-          </nav>
-        </header>
-        <DemoBanner />
+        {/* Laptop and up: persistent sidebar. Phones and tablets: the header below. */}
+        <Sidebar />
 
-        <main
-          id="main"
-          tabIndex={-1}
-          className="mx-auto w-full max-w-md flex-1 px-4 pt-4 pb-8 focus:outline-none"
-        >
-          {children}
-        </main>
-
-        <footer className="border-t">
-          <nav
-            aria-label="Footer"
-            className="mx-auto flex max-w-md gap-1 px-4 pt-3 text-sm"
-          >
-            <NavLink
-              href="/about"
-              className="-ml-2 flex h-11 items-center px-2"
+        <div className="flex flex-1 flex-col lg:pl-60 xl:pl-64">
+          <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur lg:hidden">
+            <nav
+              aria-label="Main"
+              className={cn(
+                PAGE_CONTAINER,
+                "flex h-14 items-center justify-between",
+              )}
             >
-              About
-            </NavLink>
-            <NavLink href="/data" className="flex h-11 items-center px-2">
-              Your data
-            </NavLink>
-          </nav>
-          <p className="mx-auto max-w-md px-4 pt-1 pb-6 text-xs leading-relaxed text-muted-foreground">
-            Not financial advice. Stacked is not affiliated with any Buy Now,
-            Pay Later provider. Your data is stored only in this browser.
-            Anonymous page-view counts via Vercel Analytics; no plan data is
-            ever sent.
-          </p>
-        </footer>
+              <Link
+                href="/"
+                className="-ml-1 flex h-11 items-center gap-2 px-1 font-display text-2xl"
+              >
+                <LogoMark />
+                Stacked
+              </Link>
+              <div className="-mr-2.5 flex">
+                <NavLink
+                  href="/plans"
+                  className="flex h-11 items-center px-2.5 text-sm"
+                >
+                  Plans
+                </NavLink>
+                <NavLink
+                  href="/calendar"
+                  className="flex h-11 items-center px-2.5 text-sm"
+                >
+                  Calendar
+                </NavLink>
+                <NavLink
+                  href="/paycheck"
+                  className="flex h-11 items-center px-2.5 text-sm"
+                >
+                  Paycheck
+                </NavLink>
+              </div>
+            </nav>
+          </header>
+          <DemoBanner />
+
+          <main
+            id="main"
+            tabIndex={-1}
+            className={cn(
+              PAGE_CONTAINER,
+              "flex-1 pt-6 pb-10 focus:outline-none lg:pt-10 lg:pb-16",
+            )}
+          >
+            {children}
+          </main>
+
+          <footer className="border-t">
+            {/* The sidebar has these links on laptop and up. */}
+            <nav
+              aria-label="Footer"
+              className={cn(PAGE_CONTAINER, "flex gap-1 pt-3 text-sm lg:hidden")}
+            >
+              <NavLink
+                href="/about"
+                className="-ml-2 flex h-11 items-center px-2"
+              >
+                About
+              </NavLink>
+              <NavLink href="/data" className="flex h-11 items-center px-2">
+                Your data
+              </NavLink>
+            </nav>
+            <p
+              className={cn(
+                PAGE_CONTAINER,
+                "pt-1 pb-6 text-xs leading-relaxed text-muted-foreground lg:pt-6",
+              )}
+            >
+              Not financial advice. Stacked is not affiliated with any Buy Now,
+              Pay Later provider. Your data is stored only in this browser.
+              Anonymous page-view counts via Vercel Analytics; no plan data is
+              ever sent.
+            </p>
+          </footer>
+        </div>
         <Analytics />
       </body>
     </html>

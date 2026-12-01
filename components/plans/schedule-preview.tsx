@@ -10,7 +10,7 @@ export function SchedulePreview({ plan }: { plan: Plan }) {
   const hidden = payments.length - shown.length;
 
   return (
-    <section aria-label="Payment schedule preview" className="rounded-xl bg-muted/60 p-4">
+    <section aria-label="Payment schedule preview" className="rounded-2xl bg-muted p-4">
       <p className="text-sm font-medium">
         {payments.length} {payments.length === 1 ? "payment" : "payments"}
         {totalInterestCents > 0 &&

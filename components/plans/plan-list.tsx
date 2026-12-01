@@ -17,14 +17,14 @@ export function PlanList() {
   if (plans.length === 0) {
     return (
       <div className="flex flex-col items-center px-4 py-16 text-center">
-        <h1 className="text-xl font-semibold">No plans yet</h1>
-        <p className="mt-2 max-w-xs text-sm text-muted-foreground">
+        <h1 className="font-display text-4xl leading-tight lg:text-5xl">No plans yet</h1>
+        <p className="mt-3 max-w-xs text-muted-foreground">
           Add your Afterpay, Klarna, Affirm, or other Buy Now, Pay Later plans
           to see every payment in one place.
         </p>
         <Link
           href="/plans/new"
-          className={cn(buttonVariants(), "mt-6 h-11 px-5 text-base")}
+          className={cn(buttonVariants(), "mt-8 h-12 px-6 text-base")}
         >
           <PlusIcon /> Add your first plan
         </Link>
@@ -36,10 +36,13 @@ export function PlanList() {
 
   return (
     <>
-      <h1 className="mb-4 text-xl font-semibold">Your plans</h1>
-      <ul className="space-y-3">
+      <h1 className="mb-5 font-display text-4xl leading-tight lg:mb-8 lg:text-5xl">
+        Your plans
+      </h1>
+      {/* Phone: a list. Tablet: 2 columns. Laptop and up: 3. */}
+      <ul className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3 lg:gap-5">
         {plans.map((item) => (
-          <li key={item.plan.id}>
+          <li key={item.plan.id} className="min-w-0">
             <PlanCard item={item} today={today} />
           </li>
         ))}

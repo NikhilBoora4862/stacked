@@ -18,10 +18,10 @@ export function PaymentRow({
   const overdue = isOverdue(payment, today);
 
   return (
-    <li className="py-3">
+    <li className="py-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="font-medium tabular-nums">
+          <p className="font-display text-2xl leading-tight tabular-nums">
             {formatCents(payment.amountCents)}
           </p>
           <p className="text-sm text-muted-foreground">

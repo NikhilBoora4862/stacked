@@ -21,6 +21,7 @@ import {
   type PlanFormValues,
 } from "@/lib/plan-form";
 import type { Plan, PlanType, Provider } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { SchedulePreview } from "./schedule-preview";
 
 const installmentHint = `${MONTHLY_MIN_INSTALLMENTS}–${MONTHLY_MAX_INSTALLMENTS} months`;
@@ -67,162 +68,191 @@ export function PlanForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      <Field id="provider" label="Provider">
-        <NativeSelect
-          id="provider"
-          value={values.provider}
-          onChange={(e) =>
-            setValues((v) => applyProviderPreset(v, e.target.value as Provider))
-          }
-        >
-          {PROVIDERS.map((p) => (
-            <option key={p.value} value={p.value}>
-              {p.label}
-            </option>
-          ))}
-        </NativeSelect>
-      </Field>
+    // Phone and tablet: one column, with the schedule preview just above the
+    // save button. Laptop and up: fields on the left (kept to a readable
+    // width), the schedule in a sticky column on the right.
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="grid max-w-xl gap-5 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-x-12"
+    >
+      <div className="space-y-5 lg:col-start-1">
+        <Field id="provider" label="Provider">
+          <NativeSelect
+            id="provider"
+            value={values.provider}
+            onChange={(e) =>
+              setValues((v) => applyProviderPreset(v, e.target.value as Provider))
+            }
+          >
+            {PROVIDERS.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
 
-      <Field id="merchant" label="Store" error={errors.merchant}>
-        <Input
-          id="merchant"
-          className="h-11 text-base"
-          placeholder="e.g. Nike"
-          autoComplete="off"
-          value={values.merchant}
-          aria-invalid={!!errors.merchant}
-              aria-describedby={describedBy("merchant", { error: errors.merchant })}
-          onChange={(e) => set("merchant", e.target.value)}
-        />
-      </Field>
+        <Field id="merchant" label="Store" error={errors.merchant}>
+          <Input
+            id="merchant"
+            className="h-11 text-base"
+            placeholder="e.g. Nike"
+            autoComplete="off"
+            value={values.merchant}
+            aria-invalid={!!errors.merchant}
+                aria-describedby={describedBy("merchant", { error: errors.merchant })}
+            onChange={(e) => set("merchant", e.target.value)}
+          />
+        </Field>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field id="amount" label="Purchase total" error={errors.amount}>
-          <div className="relative">
-            <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
-              $
-            </span>
+        <div className="grid grid-cols-2 gap-3">
+          <Field id="amount" label="Purchase total" error={errors.amount}>
+            <div className="relative">
+              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
+                $
+              </span>
+              <Input
+                id="amount"
+                className="h-11 pl-6 text-base tabular-nums"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={values.amount}
+                aria-invalid={!!errors.amount}
+                aria-describedby={describedBy("amount", { error: errors.amount })}
+                onChange={(e) => set("amount", e.target.value)}
+              />
+            </div>
+          </Field>
+
+          <Field id="startDate" label="Purchase date" error={errors.startDate}>
             <Input
-              id="amount"
-              className="h-11 pl-6 text-base tabular-nums"
-              inputMode="decimal"
-              placeholder="0.00"
-              value={values.amount}
-              aria-invalid={!!errors.amount}
-              aria-describedby={describedBy("amount", { error: errors.amount })}
-              onChange={(e) => set("amount", e.target.value)}
+              id="startDate"
+              type="date"
+              className="h-11 text-base"
+              value={values.startDate}
+              aria-invalid={!!errors.startDate}
+                aria-describedby={describedBy("startDate", { error: errors.startDate })}
+              onChange={(e) => set("startDate", e.target.value)}
+            />
+          </Field>
+        </div>
+
+        <Field id="planType" label="Plan type">
+          <NativeSelect
+            id="planType"
+            value={values.planType}
+            onChange={(e) =>
+              setValues((v) => applyPlanType(v, e.target.value as PlanType))
+            }
+          >
+            {PLAN_TYPES.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+
+        {values.planType === "monthly" && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field
+              id="installmentCount"
+              label="Months"
+              error={errors.installmentCount}
+              hint={installmentHint}
+            >
+              <Input
+                id="installmentCount"
+                className="h-11 text-base tabular-nums"
+                inputMode="numeric"
+                disabled={countLocked}
+                value={values.installmentCount}
+                aria-invalid={!!errors.installmentCount}
+                aria-describedby={describedBy("installmentCount", {
+                  error: errors.installmentCount,
+                  hint: installmentHint,
+                })}
+                onChange={(e) => set("installmentCount", e.target.value)}
+              />
+            </Field>
+
+            <Field id="apr" label="APR %" error={errors.apr}>
+              <Input
+                id="apr"
+                className="h-11 text-base tabular-nums"
+                inputMode="decimal"
+                placeholder="0"
+                value={values.apr}
+                aria-invalid={!!errors.apr}
+                aria-describedby={describedBy("apr", { error: errors.apr })}
+                onChange={(e) => set("apr", e.target.value)}
+              />
+            </Field>
+          </div>
+        )}
+
+        {values.planType === "pay_in_4" && (
+          <div className="flex min-h-11 items-center justify-between gap-4">
+            <Label htmlFor="firstPaymentAtPurchase" className="text-base font-normal">
+              First payment at checkout
+            </Label>
+            <Switch
+              id="firstPaymentAtPurchase"
+              checked={values.firstPaymentAtPurchase}
+              onCheckedChange={(checked) => set("firstPaymentAtPurchase", checked)}
             />
           </div>
-        </Field>
+        )}
 
-        <Field id="startDate" label="Purchase date" error={errors.startDate}>
-          <Input
-            id="startDate"
-            type="date"
-            className="h-11 text-base"
-            value={values.startDate}
-            aria-invalid={!!errors.startDate}
-              aria-describedby={describedBy("startDate", { error: errors.startDate })}
-            onChange={(e) => set("startDate", e.target.value)}
+        <Field id="notes" label="Notes (optional)" error={errors.notes}>
+          <Textarea
+            id="notes"
+            className="text-base"
+            rows={2}
+            value={values.notes}
+            aria-invalid={!!errors.notes}
+            aria-describedby={describedBy("notes", { error: errors.notes })}
+            onChange={(e) => set("notes", e.target.value)}
           />
         </Field>
+
       </div>
 
-      <Field id="planType" label="Plan type">
-        <NativeSelect
-          id="planType"
-          value={values.planType}
-          onChange={(e) =>
-            setValues((v) => applyPlanType(v, e.target.value as PlanType))
-          }
-        >
-          {PLAN_TYPES.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </NativeSelect>
-      </Field>
-
-      {values.planType === "monthly" && (
-        <div className="grid grid-cols-2 gap-3">
-          <Field
-            id="installmentCount"
-            label="Months"
-            error={errors.installmentCount}
-            hint={installmentHint}
-          >
-            <Input
-              id="installmentCount"
-              className="h-11 text-base tabular-nums"
-              inputMode="numeric"
-              disabled={countLocked}
-              value={values.installmentCount}
-              aria-invalid={!!errors.installmentCount}
-              aria-describedby={describedBy("installmentCount", {
-                error: errors.installmentCount,
-                hint: installmentHint,
-              })}
-              onChange={(e) => set("installmentCount", e.target.value)}
-            />
-          </Field>
-
-          <Field id="apr" label="APR %" error={errors.apr}>
-            <Input
-              id="apr"
-              className="h-11 text-base tabular-nums"
-              inputMode="decimal"
-              placeholder="0"
-              value={values.apr}
-              aria-invalid={!!errors.apr}
-              aria-describedby={describedBy("apr", { error: errors.apr })}
-              onChange={(e) => set("apr", e.target.value)}
-            />
-          </Field>
-        </div>
-      )}
-
-      {values.planType === "pay_in_4" && (
-        <div className="flex min-h-11 items-center justify-between gap-4">
-          <Label htmlFor="firstPaymentAtPurchase" className="text-base font-normal">
-            First payment at checkout
-          </Label>
-          <Switch
-            id="firstPaymentAtPurchase"
-            checked={values.firstPaymentAtPurchase}
-            onCheckedChange={(checked) => set("firstPaymentAtPurchase", checked)}
-          />
-        </div>
-      )}
-
-      <Field id="notes" label="Notes (optional)" error={errors.notes}>
-        <Textarea
-          id="notes"
-          className="text-base"
-          rows={2}
-          value={values.notes}
-          aria-invalid={!!errors.notes}
-          aria-describedby={describedBy("notes", { error: errors.notes })}
-          onChange={(e) => set("notes", e.target.value)}
-        />
-      </Field>
-
-      {result.ok && <SchedulePreview plan={result.plan} />}
-
-      {saveError && (
-        <p role="alert" className="text-sm text-destructive">
-          {saveError}
-        </p>
-      )}
-
-      <Button
-        type="submit"
-        disabled={saving}
-        className="h-12 w-full text-base"
+      <div
+        className={cn(
+          "lg:sticky lg:top-10 lg:col-start-2 lg:row-span-2 lg:row-start-1",
+          // Nothing to show yet on phone and tablet: no empty grid row.
+          !result.ok && "hidden lg:block",
+        )}
       >
-        {saving ? "Saving…" : submitLabel}
-      </Button>
+        <h2 className="mb-3 hidden font-display text-2xl leading-tight lg:block">
+          Payment schedule
+        </h2>
+        {result.ok ? (
+          <SchedulePreview plan={result.plan} />
+        ) : (
+          <p className="hidden rounded-2xl bg-muted p-4 text-sm text-muted-foreground lg:block">
+            Fill in the store and purchase total to see every payment here.
+          </p>
+        )}
+      </div>
+
+      <div className="space-y-5 lg:col-start-1">
+        {saveError && (
+          <p role="alert" className="text-sm text-destructive">
+            {saveError}
+          </p>
+        )}
+
+        <Button
+          type="submit"
+          disabled={saving}
+          className="h-12 w-full text-base"
+        >
+          {saving ? "Saving…" : submitLabel}
+        </Button>
+      </div>
     </form>
   );
 }

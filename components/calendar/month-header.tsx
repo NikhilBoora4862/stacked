@@ -28,7 +28,7 @@ export function MonthHeader({
         </Button>
         <h1
           aria-live="polite"
-          className="min-w-36 text-center text-lg font-semibold"
+          className="min-w-40 text-center font-display text-3xl leading-tight lg:min-w-52 lg:text-4xl"
         >
           {label}
         </h1>

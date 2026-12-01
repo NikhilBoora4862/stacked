@@ -1,28 +1,44 @@
-import { TriangleAlertIcon } from "lucide-react";
 import type { StackedWeekSummary } from "@/lib/dashboard";
+import { formatCents, formatDueDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-export function StackedWeeks({ weeks }: { weeks: StackedWeekSummary[] }) {
+const list = new Intl.ListFormat("en-US", {
+  style: "long",
+  type: "conjunction",
+});
+
+export function StackedWeeks({
+  weeks,
+  today,
+  className,
+}: {
+  weeks: StackedWeekSummary[];
+  today: string;
+  className?: string;
+}) {
   if (weeks.length === 0) return null;
 
+  const [first, ...rest] = weeks;
+  const n = first.payments.length;
+
   return (
-    <section aria-labelledby="stacked-weeks">
-      <h2 id="stacked-weeks" className="mb-2 font-semibold">
-        Weeks where payments stack up
+    <section
+      aria-labelledby="stacked-weeks"
+      className={cn("rounded-2xl bg-stacked p-5 text-stacked-ink", className)}
+    >
+      <h2 id="stacked-weeks" className="font-display text-3xl leading-tight">
+        A busy week is coming.
       </h2>
-      <ul className="space-y-2">
-        {weeks.map((week) => (
-          <li
-            key={week.weekStart}
-            className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm"
-          >
-            <TriangleAlertIcon
-              aria-hidden
-              className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400"
-            />
-            <span className="tabular-nums">{week.label}</span>
-          </li>
-        ))}
-      </ul>
+      <p className="mt-1 tabular-nums">
+        {n} {n === 1 ? "payment" : "payments"}, {formatCents(first.totalCents)},
+        the week of {formatDueDate(first.weekStart, today)}.
+      </p>
+      {rest.length > 0 && (
+        <p className="mt-2 text-sm tabular-nums">
+          Also busy: the {rest.length === 1 ? "week" : "weeks"} of{" "}
+          {list.format(rest.map((w) => formatDueDate(w.weekStart, today)))}.
+        </p>
+      )}
     </section>
   );
 }

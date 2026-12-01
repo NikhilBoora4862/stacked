@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { PencilIcon, Trash2Icon } from "lucide-react";
+import { ProviderDot } from "@/components/provider-colors";
 import { LoadingSkeleton } from "@/components/browser-only";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { usePlan } from "@/lib/hooks";
@@ -57,69 +58,96 @@ export function PlanDetail() {
     <>
       <BackLink href="/plans" label="All plans" />
 
-      <section className="mt-2 rounded-xl border bg-card p-4">
-        <h1 className="text-xl font-semibold">{plan.merchant}</h1>
-        <p className="text-sm text-muted-foreground">
-          {providerLabel(plan.provider)} · {planTypeLabel}
-          {plan.planType === "monthly" && ` · ${plan.aprPercent ?? 0}% APR`}
-        </p>
+      {/*
+       * Phone and tablet: summary, payments, then actions. Laptop and up: the
+       * summary and actions on the left, the payment schedule on the right
+       * (grid placement; the DOM keeps the phone order).
+       */}
+      <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8 xl:gap-x-10">
+        <section className="surface mt-2 p-5 lg:col-start-1 lg:row-start-1 lg:mt-0 lg:p-6">
+          <h1 className="font-display text-4xl leading-tight lg:text-5xl">
+            {plan.merchant}
+          </h1>
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+            <ProviderDot provider={plan.provider} className="size-2" />
+            {providerLabel(plan.provider)} · {planTypeLabel}
+            {plan.planType === "monthly" && ` · ${plan.aprPercent ?? 0}% APR`}
+          </p>
 
-        <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-          <Stat label="Remaining" value={formatCents(s.remainingCents)} />
-          <Stat label="Paid" value={`${s.paidCount} of ${s.totalCount}`} />
-          <Stat label="Purchase" value={formatCents(plan.purchaseCents)} />
-          <Stat
-            label={interest > 0 ? "Interest" : "Bought on"}
-            value={
-              interest > 0
-                ? formatCents(interest)
-                : formatDueDate(plan.startDate, today)
-            }
-          />
-        </dl>
-        {plan.notes && (
-          <p className="mt-3 text-sm whitespace-pre-wrap text-muted-foreground">
-            {plan.notes}
+          <p className="mt-5 text-sm text-muted-foreground">Still to pay</p>
+          <p className="font-display text-5xl leading-none tabular-nums">
+            {formatCents(s.remainingCents)}
+          </p>
+
+          <dl className="mt-5 grid grid-cols-3 gap-3 border-t pt-4 text-sm">
+            <Stat label="Paid" value={`${s.paidCount} of ${s.totalCount}`} />
+            <Stat label="Purchase" value={formatCents(plan.purchaseCents)} />
+            <Stat
+              label={interest > 0 ? "Interest" : "Bought on"}
+              value={
+                interest > 0
+                  ? formatCents(interest)
+                  : formatDueDate(plan.startDate, today)
+              }
+            />
+          </dl>
+          {plan.notes && (
+            <p className="mt-3 text-sm whitespace-pre-wrap text-muted-foreground">
+              {plan.notes}
+            </p>
+          )}
+        </section>
+
+        {error && (
+          <p
+            role="alert"
+            className="mt-3 text-sm text-destructive lg:col-start-1 lg:row-start-2"
+          >
+            {error}
           </p>
         )}
-      </section>
 
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
-          {error}
-        </p>
-      )}
-
-      <h2 className="mt-6 text-base font-semibold">Payments</h2>
-      <ul className="divide-y">
-        {payments.map((payment, index) => (
-          <PaymentRow
-            key={payment.id}
-            payment={payment}
-            number={index + 1}
-            today={today}
-            onSetStatus={(status) => handleSetStatus(index, status)}
-          />
-        ))}
-      </ul>
-
-      <div className="mt-6 flex gap-2">
-        <Link
-          href={`/plans/edit?id=${encodeURIComponent(plan.id)}`}
-          className={cn(
-            buttonVariants({ variant: "outline" }),
-            "h-11 flex-1 text-base",
-          )}
+        <section
+          aria-labelledby="payments"
+          className="lg:col-start-2 lg:row-span-3 lg:row-start-1"
         >
-          <PencilIcon /> Edit
-        </Link>
-        <Button
-          variant="destructive"
-          className="h-11 flex-1 text-base"
-          onClick={() => setConfirmDelete(true)}
-        >
-          <Trash2Icon /> Delete
-        </Button>
+          <h2
+            id="payments"
+            className="mt-8 mb-3 font-display text-3xl leading-tight lg:mt-0"
+          >
+            Payments
+          </h2>
+          <ul className="surface divide-y px-5">
+            {payments.map((payment, index) => (
+              <PaymentRow
+                key={payment.id}
+                payment={payment}
+                number={index + 1}
+                today={today}
+                onSetStatus={(status) => handleSetStatus(index, status)}
+              />
+            ))}
+          </ul>
+        </section>
+
+        <div className="mt-8 flex gap-2 lg:col-start-1 lg:row-start-3 lg:mt-4">
+          <Link
+            href={`/plans/edit?id=${encodeURIComponent(plan.id)}`}
+            className={cn(
+              buttonVariants({ variant: "outline" }),
+              "h-11 flex-1 text-base",
+            )}
+          >
+            <PencilIcon /> Edit
+          </Link>
+          <Button
+            variant="destructive"
+            className="h-11 flex-1 text-base"
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Trash2Icon /> Delete
+          </Button>
+        </div>
       </div>
 
       <ConfirmDialog

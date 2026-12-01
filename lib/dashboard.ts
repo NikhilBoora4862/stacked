@@ -1,5 +1,6 @@
 import { addDaysISO, compareISO, startOfWeekISO } from "./dates";
 import { formatCents, formatDueDate } from "./format";
+import { PROVIDERS } from "./plan-form";
 import {
   overdueCents,
   paycheckCommitment,
@@ -26,6 +27,13 @@ export interface DuePayment {
 export interface StackedWeekSummary extends StackedWeek {
   /** "Week of Dec 13: 3 payments, $112.50" */
   label: string;
+}
+
+export interface ProviderOwed {
+  provider: Provider;
+  cents: number;
+  /** Unrounded share of everything owed, 0–100. Display-only. */
+  percent: number;
 }
 
 export interface DashboardData {
@@ -106,6 +114,27 @@ export function buildDashboard(
       ? paycheckCommitment(all, paySchedule, today, 1)[0]
       : undefined,
   };
+}
+
+/**
+ * Everything still owed (upcoming and missed), split by provider. Largest
+ * first; ties keep the PROVIDERS order. Empty when nothing is owed.
+ */
+export function owedByProvider(
+  items: { plan: Plan; payments: Payment[] }[],
+): ProviderOwed[] {
+  const total = totalOutstanding(items.flatMap((i) => i.payments));
+  if (total === 0) return [];
+  return PROVIDERS.map(({ value: provider }) => {
+    const cents = totalOutstanding(
+      items
+        .filter((i) => i.plan.provider === provider)
+        .flatMap((i) => i.payments),
+    );
+    return { provider, cents, percent: (cents / total) * 100 };
+  })
+    .filter((p) => p.cents > 0)
+    .sort((a, b) => b.cents - a.cents);
 }
 
 export function stackedWeekLabel(week: StackedWeek, today: ISODate): string {

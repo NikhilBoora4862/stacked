@@ -101,71 +101,74 @@ export function DataView() {
     pending &&
     (pending.current.plans.length > 0 || pending.current.paySchedule);
 
+  // Tablet and up: export and import side by side, buttons lined up.
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold">Your data</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+    <div className="space-y-6 lg:max-w-5xl lg:space-y-8">
+      <div className="max-w-2xl">
+        <h1 className="font-display text-4xl leading-tight lg:text-5xl">
+          Your data
+        </h1>
+        <p className="mt-2 text-muted-foreground">
           Everything is stored only in this browser. Export a backup to move it
           to another device or keep a copy.
         </p>
       </div>
 
       {demo && (
-        <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
+        <p className="rounded-2xl bg-muted px-5 py-3 text-sm">
           Exit demo mode to export or import your data.
         </p>
       )}
 
-      <section
-        aria-labelledby="export"
-        className="space-y-2 rounded-xl border bg-card p-4"
-      >
-        <h2 id="export" className="font-semibold">
-          Export
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Downloads a JSON file of your plans, payment statuses and pay
-          schedule.
-        </p>
-        <Button
-          className="h-11 w-full text-base"
-          onClick={handleExport}
-          disabled={demo}
-        >
-          <DownloadIcon /> Export my data
-        </Button>
-      </section>
+      <div className="grid gap-6 md:grid-cols-2">
+        <section aria-labelledby="export" className="surface flex flex-col p-5 lg:p-6">
+          <h2 id="export" className="font-display text-2xl leading-tight">
+            Export
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Downloads a JSON file of your plans, payment statuses and pay
+            schedule.
+          </p>
+          <div className="mt-auto pt-4">
+            <Button
+              className="h-11 w-full text-base"
+              onClick={handleExport}
+              disabled={demo}
+            >
+              <DownloadIcon /> Export my data
+            </Button>
+          </div>
+        </section>
 
-      <section
-        aria-labelledby="import"
-        className="space-y-2 rounded-xl border bg-card p-4"
-      >
-        <h2 id="import" className="font-semibold">
-          Import
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Restores a Stacked backup. You&apos;ll be asked before anything is
-          replaced.
-        </p>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="application/json,.json"
-          className="sr-only"
-          tabIndex={-1}
-          aria-hidden
-          onChange={handleFile}
-        />
-        <Button
-          variant="outline"
-          className="h-11 w-full text-base"
-          onClick={() => fileInput.current?.click()}
-          disabled={demo}
-        >
-          <UploadIcon /> Import a backup
-        </Button>
-      </section>
+        <section aria-labelledby="import" className="surface flex flex-col p-5 lg:p-6">
+          <h2 id="import" className="font-display text-2xl leading-tight">
+            Import
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Restores a Stacked backup. You&apos;ll be asked before anything is
+            replaced.
+          </p>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={handleFile}
+          />
+          <div className="mt-auto pt-4">
+            <Button
+              variant="outline"
+              className="h-11 w-full text-base"
+              onClick={() => fileInput.current?.click()}
+              disabled={demo}
+            >
+              <UploadIcon /> Import a backup
+            </Button>
+          </div>
+        </section>
+      </div>
 
       {message && (
         <p

@@ -1,76 +1,102 @@
 import { ChevronRightIcon, WalletIcon } from "lucide-react";
 import Link from "next/link";
-import { CommitmentBar } from "@/components/paycheck/commitment-bar";
-import { formatCents, formatPayDate, formatPercent } from "@/lib/format";
+import { CommitmentRing } from "@/components/paycheck/commitment-ring";
+import { formatCents, formatPayDate } from "@/lib/format";
 import { commitmentLevel } from "@/lib/paycheck";
 import type { PaycheckCommitment } from "@/lib/schedule";
 import type { PaySchedule } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const cardClass =
-  "block rounded-xl border bg-card p-5 transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
+  "surface block p-5 transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
 
 export function PaycheckHeadline({
   next,
   schedule,
   today,
+  className,
 }: {
   next?: PaycheckCommitment;
   schedule: PaySchedule | null;
   today: string;
+  className?: string;
 }) {
   if (!next || !schedule) {
     return (
       <Link
         href="/paycheck"
-        className={cn(cardClass, "flex items-center gap-3")}
+        className={cn(cardClass, "flex items-center gap-4", className)}
       >
-        <WalletIcon
+        <span
           aria-hidden
-          className="size-5 shrink-0 text-muted-foreground"
-        />
-        <span className="flex-1 text-sm">
-          <span className="block font-medium">
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted"
+        >
+          <WalletIcon className="size-5 text-sage-ink" />
+        </span>
+        <span className="flex-1">
+          <span className="block font-display text-xl leading-snug">
             How much of your next paycheck is already spoken for?
           </span>
-          <span className="text-muted-foreground">Add your pay schedule</span>
+          <span className="mt-1 block text-sm text-muted-foreground">
+            Add your pay schedule
+          </span>
         </span>
         <ChevronRightIcon
           aria-hidden
-          className="size-4 text-muted-foreground"
+          className="size-4 shrink-0 text-muted-foreground"
         />
       </Link>
     );
   }
 
   const level = commitmentLevel(next.percentOfPay);
+  const committed = formatCents(next.committedCents);
+  const pay = formatCents(schedule.netPayCents);
 
   return (
-    <Link href="/paycheck" className={cardClass}>
-      <p className="text-lg leading-snug">
-        <span
-          className={cn(
-            "text-3xl font-semibold tabular-nums",
-            level === "over" && "text-destructive",
+    // The card is a size container: in a narrow column the ring sits above
+    // the sentence instead of beside it.
+    <Link href="/paycheck" className={cn(cardClass, "@container", className)}>
+      <div className="flex flex-col items-start gap-4 @[18rem]:flex-row @[18rem]:items-center">
+        <CommitmentRing percent={next.percentOfPay} level={level} />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-muted-foreground">
+            Your next paycheck, {formatPayDate(next.payDate, today)}
+          </p>
+          <p className="mt-1 leading-snug tabular-nums">
+            {next.remainingCents >= 0 ? (
+              <>
+                <strong className="font-semibold">{committed}</strong> of your{" "}
+                {pay} is already planned for.{" "}
+                {next.remainingCents > 0 ? (
+                  <>
+                    <strong className="font-semibold">
+                      {formatCents(next.remainingCents)}
+                    </strong>{" "}
+                    is still yours.
+                  </>
+                ) : (
+                  "Nothing is left over."
+                )}
+              </>
+            ) : (
+              <>
+                <strong className="font-semibold">{committed}</strong> is
+                already planned against your {pay}. That&apos;s{" "}
+                <strong className="font-semibold text-destructive">
+                  {formatCents(-next.remainingCents)}
+                </strong>{" "}
+                more than this paycheck.
+              </>
+            )}
+          </p>
+          {next.overdueCents > 0 && (
+            <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+              Includes {formatCents(next.overdueCents)} overdue.
+            </p>
           )}
-        >
-          {formatPercent(next.percentOfPay)}
-        </span>{" "}
-        of your next paycheck is already committed
-      </p>
-      <CommitmentBar
-        percent={next.percentOfPay}
-        level={level}
-        className="mt-3"
-      />
-      <p className="mt-2 flex items-center justify-between text-sm text-muted-foreground tabular-nums">
-        <span>
-          {formatCents(next.committedCents)} of{" "}
-          {formatCents(schedule.netPayCents)} ·{" "}
-          {formatPayDate(next.payDate, today)}
-        </span>
-        <ChevronRightIcon aria-hidden className="size-4" />
-      </p>
+        </div>
+      </div>
     </Link>
   );
 }

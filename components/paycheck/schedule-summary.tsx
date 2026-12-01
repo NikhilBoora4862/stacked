@@ -11,7 +11,7 @@ export function ScheduleSummary({
   onEdit: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-2">
+    <div className="surface flex items-center justify-between gap-3 py-2 pr-3 pl-5">
       <p className="text-sm">
         <span className="font-medium">
           {frequencyLabel(schedule.frequency)}
@@ -22,7 +22,7 @@ export function ScheduleSummary({
         </span>
         <span className="text-muted-foreground"> take-home</span>
       </p>
-      <Button variant="ghost" className="-mr-2 h-11 px-3" onClick={onEdit}>
+      <Button variant="outline" className="h-11 px-4" onClick={onEdit}>
         Edit
       </Button>
     </div>

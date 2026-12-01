@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  dueBeforeNextPayday,
   generatePayments,
   generateSchedule,
   overdueCents,
@@ -193,11 +194,17 @@ describe("generatePayments — monthly", () => {
     // Rounding 0.5¢ up each month would overshoot: 1+1+1+1+1 then -2.
     expect(
       amounts(
-        generatePayments(monthlyPlan({ purchaseCents: 3, installmentCount: 6 })),
+        generatePayments(
+          monthlyPlan({ purchaseCents: 3, installmentCount: 6 }),
+        ),
       ),
     ).toEqual([0, 0, 0, 0, 0, 3]);
     const s = generateSchedule(
-      monthlyPlan({ purchaseCents: 99, installmentCount: 24, aprPercent: 29.99 }),
+      monthlyPlan({
+        purchaseCents: 99,
+        installmentCount: 24,
+        aprPercent: 29.99,
+      }),
     );
     expect(s.payments.every((p) => p.amountCents >= 0)).toBe(true);
     expect(sum(s.payments)).toBe(99 + s.totalInterestCents);
@@ -227,7 +234,11 @@ describe("generatePayments — monthly", () => {
 
   it("handles 36% APR on an odd amount exactly", () => {
     const s = generateSchedule(
-      monthlyPlan({ purchaseCents: 123457, aprPercent: 36, installmentCount: 6 }),
+      monthlyPlan({
+        purchaseCents: 123457,
+        aprPercent: 36,
+        installmentCount: 6,
+      }),
     );
     expect(s.totalInterestCents).toBeGreaterThan(0);
     expect(sum(s.payments)).toBe(123457 + s.totalInterestCents);
@@ -451,27 +462,33 @@ describe("upcomingPayDates", () => {
   ): PaySchedule => ({ frequency, nextPayDate, netPayCents: 100000 });
 
   it("weekly and biweekly", () => {
-    expect(upcomingPayDates(sched("weekly", "2026-03-06"), "2026-03-01", 3))
-      .toEqual(["2026-03-06", "2026-03-13", "2026-03-20"]);
-    expect(upcomingPayDates(sched("biweekly", "2026-03-06"), "2026-03-01", 3))
-      .toEqual(["2026-03-06", "2026-03-20", "2026-04-03"]);
+    expect(
+      upcomingPayDates(sched("weekly", "2026-03-06"), "2026-03-01", 3),
+    ).toEqual(["2026-03-06", "2026-03-13", "2026-03-20"]);
+    expect(
+      upcomingPayDates(sched("biweekly", "2026-03-06"), "2026-03-01", 3),
+    ).toEqual(["2026-03-06", "2026-03-20", "2026-04-03"]);
   });
 
   it("monthly from the 31st clamps per month without drifting", () => {
-    expect(upcomingPayDates(sched("monthly", "2026-01-31"), "2026-01-01", 4))
-      .toEqual(["2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30"]);
+    expect(
+      upcomingPayDates(sched("monthly", "2026-01-31"), "2026-01-01", 4),
+    ).toEqual(["2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30"]);
   });
 
   it("rolls a stale nextPayDate forward to today or later", () => {
-    expect(upcomingPayDates(sched("weekly", "2026-01-02"), "2026-03-01", 2))
-      .toEqual(["2026-03-06", "2026-03-13"]);
-    expect(upcomingPayDates(sched("biweekly", "2026-01-02"), "2026-03-01", 1))
-      .toEqual(["2026-03-13"]);
+    expect(
+      upcomingPayDates(sched("weekly", "2026-01-02"), "2026-03-01", 2),
+    ).toEqual(["2026-03-06", "2026-03-13"]);
+    expect(
+      upcomingPayDates(sched("biweekly", "2026-01-02"), "2026-03-01", 1),
+    ).toEqual(["2026-03-13"]);
   });
 
   it("includes a payday that falls on today", () => {
-    expect(upcomingPayDates(sched("weekly", "2026-03-06"), "2026-03-06", 1))
-      .toEqual(["2026-03-06"]);
+    expect(
+      upcomingPayDates(sched("weekly", "2026-03-06"), "2026-03-06", 1),
+    ).toEqual(["2026-03-06"]);
   });
 
   it("throws on an invalid nextPayDate", () => {
@@ -561,6 +578,24 @@ describe("upcomingPayDates", () => {
 // paycheckCommitment
 // ---------------------------------------------------------------------------
 
+function check(
+  payDate: string,
+  nextPayDate: string,
+  committedCents: number,
+  percentOfPay: number,
+  remainingCents: number,
+  overdueCents = 0,
+) {
+  return {
+    payDate,
+    nextPayDate,
+    committedCents,
+    overdueCents,
+    percentOfPay,
+    remainingCents,
+  };
+}
+
 describe("paycheckCommitment", () => {
   const weekly: PaySchedule = {
     frequency: "weekly",
@@ -579,9 +614,9 @@ describe("paycheckCommitment", () => {
     ];
     const result = paycheckCommitment(ps, weekly, "2026-03-01", 3);
     expect(result).toEqual([
-      { payDate: "2026-03-06", committedCents: 35000, percentOfPay: 35 },
-      { payDate: "2026-03-13", committedCents: 30000, percentOfPay: 30 },
-      { payDate: "2026-03-20", committedCents: 0, percentOfPay: 0 },
+      check("2026-03-06", "2026-03-13", 35000, 35, 65000),
+      check("2026-03-13", "2026-03-20", 30000, 30, 70000),
+      check("2026-03-20", "2026-03-27", 0, 0, 100000),
     ]);
   });
 
@@ -606,11 +641,7 @@ describe("paycheckCommitment", () => {
       "2026-03-01",
       1,
     );
-    expect(first).toEqual({
-      payDate: "2026-03-06",
-      committedCents: 1000,
-      percentOfPay: 0,
-    });
+    expect(first).toEqual(check("2026-03-06", "2026-03-13", 1000, 0, -1000));
   });
 
   it("is 0 everywhere for a fully paid plan", () => {
@@ -628,13 +659,17 @@ describe("paycheckCommitment", () => {
     const ps = [pay("2026-03-14", 4000), pay("2026-03-30", 6000)];
     const result = paycheckCommitment(
       ps,
-      { frequency: "semimonthly", nextPayDate: "2026-02-27", netPayCents: 200000 },
+      {
+        frequency: "semimonthly",
+        nextPayDate: "2026-02-27",
+        netPayCents: 200000,
+      },
       "2026-03-01",
       2,
     );
     expect(result).toEqual([
-      { payDate: "2026-03-13", committedCents: 10000, percentOfPay: 5 },
-      { payDate: "2026-03-31", committedCents: 0, percentOfPay: 0 },
+      check("2026-03-13", "2026-03-31", 10000, 5, 190000),
+      check("2026-03-31", "2026-04-15", 0, 0, 200000),
     ]);
   });
 
@@ -656,5 +691,138 @@ describe("paycheckCommitment", () => {
       ["2026-03-20", 2500],
       ["2026-04-03", 2500 + 3333],
     ]);
+  });
+});
+
+describe("paycheckCommitment: overdue payments", () => {
+  // Paydays every Friday from Mar 6. Today is Wed Mar 4.
+  const weekly: PaySchedule = {
+    frequency: "weekly",
+    nextPayDate: "2026-03-06",
+    netPayCents: 100000,
+  };
+  const TODAY = "2026-03-04";
+
+  it("carries a missed payment onto the next paycheck", () => {
+    const result = paycheckCommitment(
+      [pay("2026-02-25", 2500, "missed"), pay("2026-03-06", 1000)],
+      weekly,
+      TODAY,
+      2,
+    );
+    expect(result).toEqual([
+      check("2026-03-06", "2026-03-13", 3500, 3.5, 96500, 2500),
+      check("2026-03-13", "2026-03-20", 0, 0, 100000),
+    ]);
+  });
+
+  it("carries an unpaid upcoming payment that is past due", () => {
+    const [first] = paycheckCommitment(
+      [pay("2026-03-03", 4000)],
+      weekly,
+      TODAY,
+      1,
+    );
+    expect(first.overdueCents).toBe(4000);
+    expect(first.committedCents).toBe(4000);
+  });
+
+  it("ignores paid payments that are past due", () => {
+    const [first] = paycheckCommitment(
+      [pay("2026-03-03", 4000, "paid")],
+      weekly,
+      TODAY,
+      1,
+    );
+    expect(first).toEqual(check("2026-03-06", "2026-03-13", 0, 0, 100000));
+  });
+
+  it("puts a payment due exactly on a payday on that payday's check", () => {
+    const result = paycheckCommitment(
+      [pay("2026-03-06", 1000), pay("2026-03-13", 2000)],
+      weekly,
+      TODAY,
+      2,
+    );
+    expect(result.map((r) => r.committedCents)).toEqual([1000, 2000]);
+  });
+
+  it("on payday, counts overdue and due-today payments on today's check", () => {
+    const result = paycheckCommitment(
+      [pay("2026-03-05", 3000, "missed"), pay("2026-03-06", 1000)],
+      weekly,
+      "2026-03-06",
+      2,
+    );
+    expect(result[0]).toEqual(
+      check("2026-03-06", "2026-03-13", 4000, 4, 96000, 3000),
+    );
+    expect(result[1].committedCents).toBe(0);
+  });
+
+  it("leaves payments due before the next payday (not yet overdue) off every check", () => {
+    const result = paycheckCommitment(
+      [pay("2026-03-04", 1500), pay("2026-03-05", 2500)],
+      weekly,
+      TODAY,
+      6,
+    );
+    expect(result.every((r) => r.committedCents === 0)).toBe(true);
+  });
+
+  it("goes negative on remaining when over-committed", () => {
+    const [first] = paycheckCommitment(
+      [pay("2026-03-01", 60000, "missed"), pay("2026-03-07", 70000)],
+      weekly,
+      TODAY,
+      1,
+    );
+    expect(first.percentOfPay).toBe(130);
+    expect(first.remainingCents).toBe(-30000);
+  });
+});
+
+describe("dueBeforeNextPayday", () => {
+  const weekly: PaySchedule = {
+    frequency: "weekly",
+    nextPayDate: "2026-03-06",
+    netPayCents: 100000,
+  };
+
+  it("returns unpaid payments due from today until the next payday", () => {
+    const due = dueBeforeNextPayday(
+      [
+        pay("2026-03-05", 2500),
+        pay("2026-03-04", 1500),
+        pay("2026-03-03", 9999), // overdue: belongs to the next check instead
+        pay("2026-03-05", 7777, "paid"),
+        pay("2026-03-06", 1000), // on payday: belongs to that check
+      ],
+      weekly,
+      "2026-03-04",
+    );
+    expect(due.payments.map((p) => [p.dueDate, p.amountCents])).toEqual([
+      ["2026-03-04", 1500],
+      ["2026-03-05", 2500],
+    ]);
+    expect(due.totalCents).toBe(4000);
+  });
+
+  it("is empty on payday", () => {
+    const due = dueBeforeNextPayday(
+      [pay("2026-03-06", 1000)],
+      weekly,
+      "2026-03-06",
+    );
+    expect(due).toEqual({ payments: [], totalCents: 0 });
+  });
+
+  it("counts a missed payment that isn't due yet", () => {
+    const due = dueBeforeNextPayday(
+      [pay("2026-03-05", 1000, "missed")],
+      weekly,
+      "2026-03-04",
+    );
+    expect(due.totalCents).toBe(1000);
   });
 });

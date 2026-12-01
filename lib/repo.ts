@@ -1,6 +1,6 @@
-import { db as defaultDb, type StackedDB } from "./db";
+import { db as defaultDb, PAY_SCHEDULE_ID, type StackedDB } from "./db";
 import { todayISO } from "./format";
-import type { PaymentStatus, Plan } from "./types";
+import type { PaymentStatus, PaySchedule, Plan } from "./types";
 
 /*
  * All writes go through here. Each function takes an optional db so tests can
@@ -47,4 +47,18 @@ export async function setPaymentStatus(
   } else {
     await db.paymentStatuses.put({ planId, index, status });
   }
+}
+
+/** Saves the one pay schedule, replacing any earlier one. */
+export async function savePaySchedule(
+  schedule: PaySchedule,
+  db: StackedDB = defaultDb,
+) {
+  const { frequency, nextPayDate, netPayCents } = schedule;
+  await db.paySchedule.put({
+    id: PAY_SCHEDULE_ID,
+    frequency,
+    nextPayDate,
+    netPayCents,
+  });
 }

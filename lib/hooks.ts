@@ -1,9 +1,14 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { db } from "./db";
+import { db, PAY_SCHEDULE_ID } from "./db";
 import { paymentsForPlan } from "./plan-payments";
-import type { Payment, PaymentStatusOverride, Plan } from "./types";
+import type {
+  Payment,
+  PaymentStatusOverride,
+  PaySchedule,
+  Plan,
+} from "./types";
 
 /*
  * Reactive reads from IndexedDB. Thin wrappers: all math lives in lib/.
@@ -41,4 +46,14 @@ export function usePlan(id: string | null): PlanWithPayments | null | undefined 
       .toArray();
     return { plan, overrides, payments: paymentsForPlan(plan, overrides) };
   }, [id]);
+}
+
+/** `null` = no pay schedule saved yet; `undefined` = loading. */
+export function usePaySchedule(): PaySchedule | null | undefined {
+  return useLiveQuery(async () => {
+    const stored = await db.paySchedule.get(PAY_SCHEDULE_ID);
+    if (!stored) return null;
+    const { frequency, nextPayDate, netPayCents } = stored;
+    return { frequency, nextPayDate, netPayCents };
+  });
 }

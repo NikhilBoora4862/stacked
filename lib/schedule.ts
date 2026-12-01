@@ -27,8 +27,16 @@ export interface StackedWeek {
 
 export interface PaycheckCommitment {
   payDate: ISODate;
+  /** The following payday: this check's window ends the day before. */
+  nextPayDate: ISODate;
+  /** Unpaid BNPL due in this check's window, plus carried-over overdue. */
   committedCents: number;
+  /** Overdue payments carried onto this check (first check only). */
+  overdueCents: number;
+  /** Unrounded; can exceed 100. 0 when net pay is 0. */
   percentOfPay: number;
+  /** Net pay minus committed. Negative when the check is over-committed. */
+  remainingCents: number;
 }
 
 const PAY_IN_4_INTERVAL_DAYS = 14;
@@ -315,7 +323,9 @@ function shiftWeekendToFriday(iso: ISODate): ISODate {
 
 /**
  * For each of the next `count` paychecks, how much BNPL comes due between that
- * payday (inclusive) and the following one (exclusive).
+ * payday (inclusive) and the following one (exclusive). Unpaid payments due
+ * before `today` (overdue, including missed) count against the first check,
+ * since in practice they come out of the next paycheck.
  */
 export function paycheckCommitment(
   payments: Payment[],
@@ -325,19 +335,45 @@ export function paycheckCommitment(
 ): PaycheckCommitment[] {
   const dates = upcomingPayDates(paySchedule, today, count + 1);
   const unpaid = payments.filter(isUnpaid);
+  const overdue = sumCents(
+    unpaid.filter((p) => compareISO(p.dueDate, today) < 0),
+  );
+  const net = paySchedule.netPayCents;
 
   return dates.slice(0, count).map((payDate, i) => {
-    const windowEnd = dates[i + 1];
-    const committedCents = sumCents(
-      unpaid.filter((p) => p.dueDate >= payDate && p.dueDate < windowEnd),
-    );
+    const nextPayDate = dates[i + 1];
+    const overdueCents = i === 0 ? overdue : 0;
+    const committedCents =
+      overdueCents +
+      sumCents(
+        unpaid.filter((p) => p.dueDate >= payDate && p.dueDate < nextPayDate),
+      );
     return {
       payDate,
+      nextPayDate,
       committedCents,
-      percentOfPay:
-        paySchedule.netPayCents > 0
-          ? (committedCents / paySchedule.netPayCents) * 100
-          : 0,
+      overdueCents,
+      percentOfPay: net > 0 ? (committedCents * 100) / net : 0,
+      remainingCents: net - committedCents,
     };
   });
+}
+
+/**
+ * Unpaid payments due from `today` up to (not including) the next payday.
+ * They come out of money on hand now, so they don't count against any
+ * upcoming check; once overdue, paycheckCommitment carries them forward.
+ */
+export function dueBeforeNextPayday(
+  payments: Payment[],
+  paySchedule: PaySchedule,
+  today: ISODate,
+): { payments: Payment[]; totalCents: number } {
+  const [firstPayDate] = upcomingPayDates(paySchedule, today, 1);
+  const due = payments
+    .filter(
+      (p) => isUnpaid(p) && p.dueDate >= today && p.dueDate < firstPayDate,
+    )
+    .sort(byDueDate);
+  return { payments: due, totalCents: sumCents(due) };
 }

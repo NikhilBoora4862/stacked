@@ -39,18 +39,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="text-lg font-semibold tracking-tight">
               Stacked
             </Link>
-            <div className="-mr-3 flex">
+            <div className="-mr-2.5 flex">
               <Link
                 href="/plans"
-                className="flex h-11 items-center px-3 text-sm font-medium text-muted-foreground hover:text-foreground"
+                className="flex h-11 items-center px-2.5 text-sm font-medium text-muted-foreground hover:text-foreground"
               >
                 Plans
               </Link>
               <Link
                 href="/calendar"
-                className="flex h-11 items-center px-3 text-sm font-medium text-muted-foreground hover:text-foreground"
+                className="flex h-11 items-center px-2.5 text-sm font-medium text-muted-foreground hover:text-foreground"
               >
                 Calendar
+              </Link>
+              <Link
+                href="/paycheck"
+                className="flex h-11 items-center px-2.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+              >
+                Paycheck
               </Link>
             </div>
           </nav>

@@ -31,6 +31,20 @@ export function formatDueDate(iso: ISODate, today: ISODate): string {
   return format(toDate(iso), sameYear ? "MMM d" : "MMM d, yyyy");
 }
 
+/** "Fri, Dec 4", or "Fri, Jan 8, 2027" when not in `today`'s year. */
+export function formatPayDate(iso: ISODate, today: ISODate): string {
+  const sameYear = iso.slice(0, 4) === today.slice(0, 4);
+  return format(toDate(iso), sameYear ? "EEE, MMM d" : "EEE, MMM d, yyyy");
+}
+
+/** Whole percent for display: "0%", "<1%", "38%", "130%". */
+export function formatPercent(percent: number): string {
+  if (percent > 0 && percent < 1) return "<1%";
+  // Never round up to 100% when the check isn't fully committed.
+  if (percent < 100 && Math.round(percent) >= 100) return "99%";
+  return `${Math.round(percent)}%`;
+}
+
 /** Today's local calendar date. The one place the UI reads the clock. */
 export function todayISO(now: Date = new Date()): ISODate {
   return toISO(now);

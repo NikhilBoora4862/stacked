@@ -2,12 +2,14 @@ import { addDaysISO, compareISO, startOfWeekISO } from "./dates";
 import { formatCents, formatDueDate } from "./format";
 import {
   overdueCents,
+  paycheckCommitment,
   paymentsInRange,
   stackedWeeks,
   totalOutstanding,
+  type PaycheckCommitment,
   type StackedWeek,
 } from "./schedule";
-import type { ISODate, Payment, Plan, Provider } from "./types";
+import type { ISODate, PaySchedule, Payment, Plan, Provider } from "./types";
 
 /*
  * Dashboard view model. Pure: every number comes from lib/schedule.ts; this
@@ -39,6 +41,8 @@ export interface DashboardData {
   activePlanCount: number;
   /** Stacked weeks from this week through the next HORIZON - 1 weeks. */
   stackedWeeks: StackedWeekSummary[];
+  /** The next paycheck's commitment, when a pay schedule is set. */
+  nextPaycheck?: PaycheckCommitment;
 }
 
 export const DUE_SOON_DAYS = 14;
@@ -47,15 +51,12 @@ export const STACKED_WEEKS_HORIZON = 8;
 /** Far enough out to mean "no end" for paymentsInRange. */
 const FOREVER: ISODate = "9999-12-31";
 
-export function buildDashboard(
+/** Returns a function that attaches each payment's plan details. */
+export function joinToPlans(
   items: { plan: Plan; payments: Payment[] }[],
-  today: ISODate,
-): DashboardData {
+): (payment: Payment) => DuePayment {
   const plansById = new Map(items.map(({ plan }) => [plan.id, plan]));
-  const all = items.flatMap((i) => i.payments);
-  const unpaid = all.filter((p) => p.status !== "paid");
-
-  const join = (payment: Payment): DuePayment => {
+  return (payment) => {
     const plan = plansById.get(payment.planId);
     if (!plan) throw new Error(`No plan for payment ${payment.id}`);
     return {
@@ -65,6 +66,16 @@ export function buildDashboard(
       provider: plan.provider,
     };
   };
+}
+
+export function buildDashboard(
+  items: { plan: Plan; payments: Payment[] }[],
+  today: ISODate,
+  paySchedule?: PaySchedule | null,
+): DashboardData {
+  const all = items.flatMap((i) => i.payments);
+  const unpaid = all.filter((p) => p.status !== "paid");
+  const join = joinToPlans(items);
   const joinSorted = (payments: Payment[]) =>
     payments.map(join).sort(byDateThenMerchant);
 
@@ -91,6 +102,9 @@ export function buildDashboard(
     stackedWeeks: stackedWeeks(all)
       .filter((w) => w.weekStart >= thisWeek && w.weekStart <= lastWeek)
       .map((w) => ({ ...w, label: stackedWeekLabel(w, today) })),
+    nextPaycheck: paySchedule
+      ? paycheckCommitment(all, paySchedule, today, 1)[0]
+      : undefined,
   };
 }
 

@@ -3,6 +3,8 @@ import {
   formatCents,
   formatCentsCompact,
   formatDueDate,
+  formatPayDate,
+  formatPercent,
   todayISO,
 } from "@/lib/format";
 
@@ -46,5 +48,26 @@ describe("todayISO", () => {
   it("uses the local calendar date", () => {
     // 11:30pm local on Nov 30 is still Nov 30, even though it's Dec 1 in UTC.
     expect(todayISO(new Date(2026, 10, 30, 23, 30))).toBe("2026-11-30");
+  });
+});
+
+describe("formatPercent", () => {
+  it.each([
+    [0, "0%"],
+    [0.4, "<1%"],
+    [1, "1%"],
+    [37.5, "38%"],
+    [99.6, "99%"],
+    [100, "100%"],
+    [130.2, "130%"],
+  ])("%d → %s", (pct, out) => {
+    expect(formatPercent(pct)).toBe(out);
+  });
+});
+
+describe("formatPayDate", () => {
+  it("includes the weekday, and the year only outside today's year", () => {
+    expect(formatPayDate("2026-12-04", "2026-11-30")).toBe("Fri, Dec 4");
+    expect(formatPayDate("2027-01-08", "2026-11-30")).toBe("Fri, Jan 8, 2027");
   });
 });

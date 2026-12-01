@@ -1,10 +1,12 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { StackedDB } from "@/lib/db";
+import Dexie from "dexie";
+import { PAY_SCHEDULE_ID, StackedDB } from "@/lib/db";
 import { paymentsForPlan } from "@/lib/plan-payments";
 import {
   addPlan,
   deletePlan,
+  savePaySchedule,
   setPaymentStatus,
   updatePlan,
 } from "@/lib/repo";
@@ -81,7 +83,11 @@ describe("repo", () => {
   it("updatePlan keeps statuses when clearStatuses is false", async () => {
     await addPlan(plan(), db);
     await setPaymentStatus("a", 0, "paid", db, "2026-03-06");
-    await updatePlan(plan({ purchaseCents: 20000 }), { clearStatuses: false }, db);
+    await updatePlan(
+      plan({ purchaseCents: 20000 }),
+      { clearStatuses: false },
+      db,
+    );
 
     expect((await db.plans.get("a"))?.purchaseCents).toBe(20000);
     expect(await statusesFor("a")).toHaveLength(1);
@@ -132,5 +138,53 @@ describe("repo", () => {
     await expect(deletePlan("a", db)).rejects.toThrow("boom");
     expect(await db.plans.get("a")).toBeDefined();
     expect(await statusesFor("a")).toHaveLength(1);
+  });
+});
+
+describe("pay schedule", () => {
+  it("starts empty", async () => {
+    expect(await db.paySchedule.get(PAY_SCHEDULE_ID)).toBeUndefined();
+  });
+
+  it("saves a single record and overwrites it", async () => {
+    await savePaySchedule(
+      { frequency: "biweekly", nextPayDate: "2026-12-04", netPayCents: 110000 },
+      db,
+    );
+    await savePaySchedule(
+      { frequency: "weekly", nextPayDate: "2026-12-11", netPayCents: 55000 },
+      db,
+    );
+    expect(await db.paySchedule.toArray()).toEqual([
+      {
+        id: PAY_SCHEDULE_ID,
+        frequency: "weekly",
+        nextPayDate: "2026-12-11",
+        netPayCents: 55000,
+      },
+    ]);
+  });
+
+  it("upgrading a v1 database keeps existing plans and statuses", async () => {
+    const name = `upgrade-${n++}`;
+    const v1 = new Dexie(name);
+    v1.version(1).stores({
+      plans: "id, createdAt",
+      paymentStatuses: "[planId+index], planId",
+    });
+    await v1.table("plans").add(plan());
+    await v1
+      .table("paymentStatuses")
+      .put({ planId: "a", index: 0, status: "paid" });
+    v1.close();
+
+    const upgraded = new StackedDB(name);
+    try {
+      expect(await upgraded.plans.get("a")).toMatchObject({ merchant: "Nike" });
+      expect(await upgraded.paymentStatuses.count()).toBe(1);
+      expect(await upgraded.paySchedule.count()).toBe(0);
+    } finally {
+      await upgraded.delete();
+    }
   });
 });

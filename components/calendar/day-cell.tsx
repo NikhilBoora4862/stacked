@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from "react";
 import { CheckIcon } from "lucide-react";
 import { format } from "date-fns";
 import type { CalendarDay } from "@/lib/calendar";
@@ -13,10 +14,12 @@ export function DayCell({
   day,
   selected,
   onSelect,
+  onKeyDown,
 }: {
   day: CalendarDay;
   selected: boolean;
   onSelect: () => void;
+  onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
   const { payments, unpaidCents } = day;
   const hasPayments = payments.length > 0;
@@ -28,12 +31,18 @@ export function DayCell({
     <button
       type="button"
       onClick={onSelect}
+      onKeyDown={onKeyDown}
+      data-date={day.date}
+      // Roving tabindex: only the selected day is in the tab order; arrow
+      // keys move between days (see MonthGrid).
+      tabIndex={selected ? 0 : -1}
       aria-pressed={selected}
       aria-current={day.isToday ? "date" : undefined}
       aria-label={dayLabel(day)}
       className={cn(
-        "flex h-16 w-full flex-col items-center gap-0.5 rounded-lg pt-1 transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-        !day.inMonth && "opacity-45",
+        "flex h-16 w-full flex-col items-center gap-0.5 rounded-lg pt-1 transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
+        // Muted text (not opacity) so neighbouring-month dates keep 4.5:1.
+        !day.inMonth && "text-muted-foreground",
         selected && "bg-muted ring-2 ring-primary",
       )}
     >

@@ -2,7 +2,7 @@
 
 import { LockIcon } from "lucide-react";
 import { useState } from "react";
-import { Field } from "@/components/form-field";
+import { describedBy, Field } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -17,6 +17,9 @@ import {
 } from "@/lib/pay-schedule-form";
 import { savePaySchedule } from "@/lib/repo";
 import type { PayFrequency, PaySchedule } from "@/lib/types";
+
+const TAKE_HOME_HINT =
+  "What actually lands in your account, after taxes and deductions.";
 
 export function PayScheduleForm({
   initial,
@@ -65,6 +68,10 @@ export function PayScheduleForm({
     }
   }
 
+  const nextPayDateHint = isPastPayDate(values.nextPayDate, today)
+    ? "That date has passed. We'll count forward to your next payday."
+    : undefined;
+
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
       <Field
@@ -75,6 +82,7 @@ export function PayScheduleForm({
         <NativeSelect
           id="frequency"
           value={values.frequency}
+          aria-describedby={describedBy("frequency", { hint: frequencyHint })}
           onChange={(e) => set("frequency", e.target.value as PayFrequency)}
         >
           {PAY_FREQUENCIES.map((f) => (
@@ -89,11 +97,7 @@ export function PayScheduleForm({
         id="nextPayDate"
         label="Next payday"
         error={errors.nextPayDate}
-        hint={
-          isPastPayDate(values.nextPayDate, today)
-            ? "That date has passed. We'll count forward to your next payday."
-            : undefined
-        }
+        hint={nextPayDateHint}
       >
         <Input
           id="nextPayDate"
@@ -101,9 +105,10 @@ export function PayScheduleForm({
           className="h-11 text-base"
           value={values.nextPayDate}
           aria-invalid={!!errors.nextPayDate}
-          aria-describedby={
-            errors.nextPayDate ? "nextPayDate-error" : undefined
-          }
+          aria-describedby={describedBy("nextPayDate", {
+            error: errors.nextPayDate,
+            hint: nextPayDateHint,
+          })}
           onChange={(e) => set("nextPayDate", e.target.value)}
         />
       </Field>
@@ -112,7 +117,7 @@ export function PayScheduleForm({
         id="takeHome"
         label="Take-home pay per paycheck"
         error={errors.takeHome}
-        hint="What actually lands in your account, after taxes and deductions."
+        hint={TAKE_HOME_HINT}
       >
         <div className="relative">
           <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
@@ -125,7 +130,10 @@ export function PayScheduleForm({
             placeholder="0.00"
             value={values.takeHome}
             aria-invalid={!!errors.takeHome}
-            aria-describedby={errors.takeHome ? "takeHome-error" : undefined}
+            aria-describedby={describedBy("takeHome", {
+              error: errors.takeHome,
+              hint: TAKE_HOME_HINT,
+            })}
             onChange={(e) => set("takeHome", e.target.value)}
           />
         </div>

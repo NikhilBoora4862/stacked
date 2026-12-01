@@ -3,9 +3,11 @@ import {
   buildCalendarMonth,
   groupByDate,
   monthGrid,
+  parseMonthParam,
   paymentTone,
   shiftMonth,
   startOfMonthISO,
+  toMonthParam,
   type CalendarMonth,
 } from "@/lib/calendar";
 import { buildDashboard, type DuePayment } from "@/lib/dashboard";
@@ -152,6 +154,47 @@ describe("shiftMonth / startOfMonthISO", () => {
 
   it("rejects invalid dates", () => {
     expect(() => startOfMonthISO("2026-02-30")).toThrow();
+  });
+});
+
+describe("parseMonthParam / toMonthParam", () => {
+  const today = "2026-11-30";
+
+  it.each([
+    ["2026-12", "2026-12-01"],
+    ["2027-01", "2027-01-01"],
+    ["2024-02", "2024-02-01"],
+    ["2026-11", "2026-11-01"],
+  ])("reads %s as %s", (value, expected) => {
+    expect(parseMonthParam(value, today)).toBe(expected);
+  });
+
+  it.each([
+    [null],
+    [undefined],
+    [""],
+    ["2026-13"],
+    ["2026-00"],
+    ["2026-1"],
+    ["26-12"],
+    ["2026-12-01"],
+    ["2026-12x"],
+    [" 2026-12"],
+    ["abc"],
+    ["2026/12"],
+  ])("falls back to the current month for %j", (value) => {
+    expect(parseMonthParam(value, today)).toBe("2026-11-01");
+  });
+
+  it("formats an anchor as YYYY-MM", () => {
+    expect(toMonthParam("2026-12-01")).toBe("2026-12");
+    expect(toMonthParam("2027-01-31")).toBe("2027-01");
+  });
+
+  it("round-trips through the URL value", () => {
+    for (const anchor of ["2026-01-01", "2026-12-01", "2028-02-01"]) {
+      expect(parseMonthParam(toMonthParam(anchor), today)).toBe(anchor);
+    }
   });
 });
 

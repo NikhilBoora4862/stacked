@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { LoadingSkeleton } from "@/components/browser-only";
 import {
   buildCalendarMonth,
+  parseMonthParam,
   shiftMonth,
   startOfMonthISO,
+  toMonthParam,
 } from "@/lib/calendar";
 import { todayISO } from "@/lib/format";
 import { usePlans } from "@/lib/hooks";
@@ -19,8 +22,25 @@ import { ProviderLegend } from "./provider-colors";
 export function CalendarView() {
   // The one place the calendar reads the clock; everything below gets it as a prop.
   const [today] = useState(() => todayISO());
-  const [anchor, setAnchor] = useState(() => startOfMonthISO(today));
-  const [selected, setSelected] = useState<ISODate>(today);
+  // The viewed month lives in the URL (?month=YYYY-MM) so refresh, sharing
+  // and the back button all work. Bad or missing values show this month.
+  const router = useRouter();
+  const anchor = parseMonthParam(useSearchParams().get("month"), today);
+  const defaultSelection = (month: ISODate) =>
+    month === startOfMonthISO(today) ? today : month;
+
+  // Reset the selected day whenever the month changes, including via the
+  // back button (adjusting state during render, not in an effect).
+  const [selection, setSelection] = useState(() => ({
+    anchor,
+    date: defaultSelection(anchor),
+  }));
+  if (selection.anchor !== anchor) {
+    setSelection({ anchor, date: defaultSelection(anchor) });
+  }
+  const selected = selection.anchor === anchor ? selection.date : defaultSelection(anchor);
+  const setSelected = (date: ISODate) => setSelection({ anchor, date });
+
   const plans = usePlans();
   if (plans === undefined) return <LoadingSkeleton />;
 
@@ -29,8 +49,12 @@ export function CalendarView() {
   const day = week?.days.find((d) => d.date === selected);
 
   const goToMonth = (next: ISODate) => {
-    setAnchor(next);
-    setSelected(next.slice(0, 7) === today.slice(0, 7) ? today : next);
+    const href =
+      next === startOfMonthISO(today)
+        ? "/calendar"
+        : `/calendar?month=${toMonthParam(next)}`;
+    if (next === anchor) setSelected(defaultSelection(next));
+    else router.push(href, { scroll: false });
   };
 
   return (

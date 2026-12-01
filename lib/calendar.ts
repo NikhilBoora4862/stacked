@@ -3,6 +3,7 @@ import {
   addDaysISO,
   addMonthsISO,
   compareISO,
+  isISODate,
   lastDayOfMonthISO,
   startOfWeekISO,
   toDate,
@@ -60,6 +61,25 @@ export interface CalendarMonth {
 export function startOfMonthISO(iso: ISODate): ISODate {
   toDate(iso); // validate
   return `${iso.slice(0, 7)}-01`;
+}
+
+/**
+ * The month to show for a `?month=YYYY-MM` URL value, as the 1st of that
+ * month. Missing or malformed values fall back to `today`'s month.
+ */
+export function parseMonthParam(
+  value: string | null | undefined,
+  today: ISODate,
+): ISODate {
+  if (value && /^\d{4}-\d{2}$/.test(value) && isISODate(`${value}-01`)) {
+    return `${value}-01`;
+  }
+  return startOfMonthISO(today);
+}
+
+/** "2026-12-01" → "2026-12", the `?month=` URL value. */
+export function toMonthParam(anchor: ISODate): string {
+  return startOfMonthISO(anchor).slice(0, 7);
 }
 
 /** The 1st of the month `delta` months from the one containing `anchor`. */

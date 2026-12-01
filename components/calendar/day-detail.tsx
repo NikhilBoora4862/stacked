@@ -22,7 +22,7 @@ export function DayDetail({
         <p className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
           <TriangleAlertIcon
             aria-hidden
-            className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
+            className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400"
           />
           <span className="tabular-nums">
             Stacked week. {week.stacked.label}

@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { BrowserOnly } from "@/components/browser-only";
 import { CalendarView } from "@/components/calendar/calendar-view";
 
-export const metadata: Metadata = { title: "Calendar — Stacked" };
+export const metadata: Metadata = {
+  title: "Calendar",
+  description:
+    "A month calendar of every Buy Now, Pay Later payment, color-coded by provider.",
+};
 
 export default function CalendarPage() {
   return (

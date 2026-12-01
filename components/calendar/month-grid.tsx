@@ -1,7 +1,29 @@
+import { useRef, type KeyboardEvent } from "react";
 import type { CalendarMonth } from "@/lib/calendar";
+import { addDaysISO } from "@/lib/dates";
 import type { ISODate } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DayCell } from "./day-cell";
+
+/** Days to move for each arrow/Home/End key, given the day's column (0 = Sun). */
+function keyOffset(key: string, column: number): number | null {
+  switch (key) {
+    case "ArrowLeft":
+      return -1;
+    case "ArrowRight":
+      return 1;
+    case "ArrowUp":
+      return -7;
+    case "ArrowDown":
+      return 7;
+    case "Home":
+      return -column;
+    case "End":
+      return 6 - column;
+    default:
+      return null;
+  }
+}
 
 const WEEKDAYS = [
   ["S", "Sunday"],
@@ -22,9 +44,35 @@ export function MonthGrid({
   selected: ISODate;
   onSelect: (date: ISODate) => void;
 }) {
+  const tableRef = useRef<HTMLTableElement>(null);
+
+  const handleKeyDown = (
+    e: KeyboardEvent<HTMLButtonElement>,
+    date: ISODate,
+    column: number,
+  ) => {
+    const offset = keyOffset(e.key, column);
+    if (offset === null) return;
+    e.preventDefault();
+    const target = addDaysISO(date, offset);
+    const button = tableRef.current?.querySelector<HTMLButtonElement>(
+      `button[data-date="${target}"]`,
+    );
+    // Stay inside the visible grid; Prev/Next month buttons change months.
+    if (!button) return;
+    onSelect(target);
+    button.focus();
+  };
+
   return (
-    <table className="w-full table-fixed border-separate border-spacing-y-1">
-      <caption className="sr-only">Payments in {month.label}</caption>
+    <table
+      ref={tableRef}
+      className="w-full table-fixed border-separate border-spacing-y-1"
+    >
+      <caption className="sr-only">
+        Payments in {month.label}
+        . Use the arrow keys to move between days.
+      </caption>
       <thead>
         <tr>
           {WEEKDAYS.map(([short, full]) => (
@@ -60,6 +108,7 @@ export function MonthGrid({
                   day={day}
                   selected={day.date === selected}
                   onSelect={() => onSelect(day.date)}
+                  onKeyDown={(e) => handleKeyDown(e, day.date, i)}
                 />
               </td>
             ))}

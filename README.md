@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Stacked
 
-## Getting Started
+Stacked is a free web app that shows all of your Buy Now, Pay Later (BNPL) plans in one place. You add your plans from Afterpay, Klarna, Affirm, PayPal Pay in 4, Sezzle, Zip, or any other provider. Stacked then works out every upcoming payment and shows what you owe in total, when each payment is due, and how much of your next paycheck is already committed.
 
-First, run the development server:
+Everything runs in your browser. There's no account and no server, and your financial data never leaves your device.
+
+## Why I built it
+
+I'm a high school student, and I wrote a working paper on BNPL adoption among Gen Z:
+[*Decoupling Pain of Paying: Behavioral Biases, Mental Accounting, and Default Risks in Buy Now, Pay Later (BNPL) Adoption Among Gen Z Consumers*](public/bnpl-paper.pdf).
+
+The paper argues that splitting a purchase into small payments makes it feel cheaper than it is. It also argues that several small plans running at once, each in a different app, are easy to lose track of. No single provider can see the plans you have with the others. Section 6.3 of the paper proposes an aggregate view that adds them all up, and Stacked is that view. The app's `/about` page has more background and the key findings.
+
+## Features
+
+- **Dashboard:** total owed across every plan, what's due in the next 14 days, your next payment, overdue payments, and the number of active plans.
+- **Stacked-week warnings:** flags weeks where two or more payments land at once.
+- **Calendar:** a month view with each payment on its due date, color-coded by provider. Tap a day for details. The viewed month is kept in the URL, so refresh and the back button work.
+- **Paycheck view:** enter your pay schedule (weekly, biweekly, semimonthly, or monthly) to see what percentage of each upcoming paycheck is already committed to BNPL.
+- **Plans:** add and edit plans with provider presets, preview the full schedule before saving, and mark payments paid or missed.
+- **Supported plan types:** Pay in 4, pay in 30 days, and monthly installments with APR, using standard amortization.
+- **Demo mode:** "Try with sample data" loads realistic example plans without touching your own data.
+- **Export and import:** back up or restore everything as a JSON file.
+
+## Screenshots
+
+<!-- TODO: add screenshots -->
+
+| Dashboard | Calendar | Paycheck |
+| --- | --- | --- |
+| _Screenshot coming soon_ | _Screenshot coming soon_ | _Screenshot coming soon_ |
+
+## Tech stack
+
+- [Next.js](https://nextjs.org) (App Router) and TypeScript in strict mode
+- [Tailwind CSS](https://tailwindcss.com) and [shadcn/ui](https://ui.shadcn.com)
+- [Dexie](https://dexie.org), a wrapper around the browser's built-in IndexedDB storage, for local data
+- [date-fns](https://date-fns.org) for date math
+- [Vitest](https://vitest.dev) for tests
+- Hosted on [Vercel](https://vercel.com), with Vercel Web Analytics for page views
+
+## How it's tested
+
+The test suite has **658 tests across 13 files**, run with Vitest.
+
+- All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
+- The UI never does its own date or money math.
+- Edge cases covered by the tests:
+  - odd-cent splits, with the remainder on the first payment
+  - purchases on Jan 31 and other month-end dates, which clamp to shorter months
+  - leap years and 0% APR
+  - interest rounding, with the final payment adjusting so the total is exact
+  - fully paid plans and payments marked missed
+  - paycheck windows across every pay frequency
+- The pieces built on that logic have their own tests:
+  - dashboard totals
+  - the calendar grid and its URL handling
+  - date and money formatting
+  - form validation
+  - storage, which runs against an in-memory IndexedDB
+  - backup import and export
+- Money is always stored as integer cents, and dates as `YYYY-MM-DD` calendar dates, which avoids floating-point and timezone bugs.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm test
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Privacy: local-first by design
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **No backend:** plans, payments, and your pay schedule are stored only in your browser's IndexedDB. Nothing is uploaded, and there's no account to create.
+- **Your data, your file:** export your data as JSON at any time. Clearing your browser data removes it completely.
+- **Analytics:** the hosted site uses Vercel Web Analytics for anonymous page-view counts only. It sets no cookies, sends no custom events, and strips query strings from URLs before sending, so no plan or payment data is ever included.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Running locally
 
-## Learn More
+Requires Node.js 20.9 or later.
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+git clone <this-repo-url>
+cd stacked
+npm install
+npm run dev     # http://localhost:3000
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Other scripts:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm test        # run the test suite
+npm run lint    # ESLint
+npm run build   # production build
+```
 
-## Deploy on Vercel
+## Disclaimer
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Stacked is not financial advice. It isn't affiliated with or endorsed by any Buy Now, Pay Later provider. Provider names are used only to identify plans.

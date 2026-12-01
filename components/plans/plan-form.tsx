@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Field } from "@/components/form-field";
+import { describedBy, Field } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +22,8 @@ import {
 } from "@/lib/plan-form";
 import type { Plan, PlanType, Provider } from "@/lib/types";
 import { SchedulePreview } from "./schedule-preview";
+
+const installmentHint = `${MONTHLY_MIN_INSTALLMENTS}–${MONTHLY_MAX_INSTALLMENTS} months`;
 
 export function PlanForm({
   initialValues,
@@ -90,6 +92,7 @@ export function PlanForm({
           autoComplete="off"
           value={values.merchant}
           aria-invalid={!!errors.merchant}
+              aria-describedby={describedBy("merchant", { error: errors.merchant })}
           onChange={(e) => set("merchant", e.target.value)}
         />
       </Field>
@@ -107,6 +110,7 @@ export function PlanForm({
               placeholder="0.00"
               value={values.amount}
               aria-invalid={!!errors.amount}
+              aria-describedby={describedBy("amount", { error: errors.amount })}
               onChange={(e) => set("amount", e.target.value)}
             />
           </div>
@@ -119,6 +123,7 @@ export function PlanForm({
             className="h-11 text-base"
             value={values.startDate}
             aria-invalid={!!errors.startDate}
+              aria-describedby={describedBy("startDate", { error: errors.startDate })}
             onChange={(e) => set("startDate", e.target.value)}
           />
         </Field>
@@ -146,6 +151,7 @@ export function PlanForm({
             id="installmentCount"
             label="Months"
             error={errors.installmentCount}
+            hint={installmentHint}
           >
             <Input
               id="installmentCount"
@@ -154,12 +160,12 @@ export function PlanForm({
               disabled={countLocked}
               value={values.installmentCount}
               aria-invalid={!!errors.installmentCount}
-              aria-describedby="installmentCount-hint"
+              aria-describedby={describedBy("installmentCount", {
+                error: errors.installmentCount,
+                hint: installmentHint,
+              })}
               onChange={(e) => set("installmentCount", e.target.value)}
             />
-            <p id="installmentCount-hint" className="text-xs text-muted-foreground">
-              {MONTHLY_MIN_INSTALLMENTS}–{MONTHLY_MAX_INSTALLMENTS}
-            </p>
           </Field>
 
           <Field id="apr" label="APR %" error={errors.apr}>
@@ -170,6 +176,7 @@ export function PlanForm({
               placeholder="0"
               value={values.apr}
               aria-invalid={!!errors.apr}
+              aria-describedby={describedBy("apr", { error: errors.apr })}
               onChange={(e) => set("apr", e.target.value)}
             />
           </Field>
@@ -195,6 +202,8 @@ export function PlanForm({
           className="text-base"
           rows={2}
           value={values.notes}
+          aria-invalid={!!errors.notes}
+          aria-describedby={describedBy("notes", { error: errors.notes })}
           onChange={(e) => set("notes", e.target.value)}
         />
       </Field>

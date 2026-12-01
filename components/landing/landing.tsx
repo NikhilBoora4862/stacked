@@ -61,14 +61,15 @@ export function Landing({ today }: { today: string }) {
 
       <p className="mt-8 flex max-w-xs items-start gap-2 text-left text-sm text-muted-foreground">
         <LockIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-        Your data stays on this device. No account, no server, nothing uploaded.
+        Your plans never leave this device. No account, no server. We only
+        count anonymous page views.
       </p>
 
       <Link
         href="/about"
         className="mt-6 py-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
       >
-        Why I built this →
+        Why I built this <span aria-hidden>→</span>
       </Link>
     </div>
   );

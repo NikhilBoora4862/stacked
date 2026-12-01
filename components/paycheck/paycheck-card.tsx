@@ -1,6 +1,6 @@
 import {
   formatCents,
-  formatDueDate,
+  formatDateRange,
   formatPayDate,
   formatPercent,
 } from "@/lib/format";
@@ -25,8 +25,7 @@ export function PaycheckCard({
             {formatPayDate(check.payDate, today)}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Covers {formatDueDate(check.payDate, today)} –{" "}
-            {formatDueDate(check.windowEndDate, today)}
+            Covers {formatDateRange(check.payDate, check.windowEndDate, today)}
           </p>
         </div>
         <p className="text-right">

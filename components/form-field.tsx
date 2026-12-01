@@ -1,6 +1,18 @@
 import type { ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 
+/**
+ * The aria-describedby value for a Field's control, so screen readers read
+ * the hint and error with it. Pass the same `hint`/`error` given to Field.
+ */
+export function describedBy(
+  id: string,
+  { error, hint }: { error?: string; hint?: ReactNode },
+): string | undefined {
+  const ids = [hint ? `${id}-hint` : null, error ? `${id}-error` : null];
+  return ids.filter(Boolean).join(" ") || undefined;
+}
+
 /** Label + control + inline error, shared by the app's forms. */
 export function Field({
   id,
@@ -20,7 +32,11 @@ export function Field({
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {error && (
         <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
           {error}

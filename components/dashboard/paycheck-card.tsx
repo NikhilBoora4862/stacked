@@ -8,7 +8,7 @@ import type { PaySchedule } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const cardClass =
-  "block rounded-xl border bg-card p-5 transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+  "block rounded-xl border bg-card p-5 transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
 
 export function PaycheckHeadline({
   next,

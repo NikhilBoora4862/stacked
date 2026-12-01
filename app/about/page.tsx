@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-export const metadata: Metadata = { title: "Why I built this — Stacked" };
+export const metadata: Metadata = {
+  title: "Why I built this",
+  description:
+    "Why Stacked exists: research on Buy Now, Pay Later use among Gen Z and why split payments are easy to lose track of.",
+};
 
 /*
  * Wording on this page comes from the author's paper and is kept verbatim.
@@ -107,7 +111,7 @@ export default function AboutPage() {
         href="/"
         className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
       >
-        ← Back to Stacked
+        <span aria-hidden>←</span>&nbsp;Back to Stacked
       </Link>
 
       <p className="text-sm text-muted-foreground">

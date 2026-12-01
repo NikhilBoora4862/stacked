@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatCents,
   formatCentsCompact,
+  formatDateRange,
   formatDueDate,
   formatPayDate,
   formatPercent,
@@ -69,5 +70,36 @@ describe("formatPayDate", () => {
   it("includes the weekday, and the year only outside today's year", () => {
     expect(formatPayDate("2026-12-04", "2026-11-30")).toBe("Fri, Dec 4");
     expect(formatPayDate("2027-01-08", "2026-11-30")).toBe("Fri, Jan 8, 2027");
+  });
+});
+
+describe("formatDateRange", () => {
+  const today = "2026-11-30";
+
+  it("omits the year for a range in today's year", () => {
+    expect(formatDateRange("2026-12-04", "2026-12-17", today)).toBe(
+      "Dec 4 – Dec 17",
+    );
+  });
+
+  it("shows the year once for a range wholly in another year", () => {
+    expect(formatDateRange("2027-01-01", "2027-01-14", today)).toBe(
+      "Jan 1 – Jan 14, 2027",
+    );
+    expect(formatDateRange("2025-03-02", "2025-03-15", today)).toBe(
+      "Mar 2 – Mar 15, 2025",
+    );
+  });
+
+  it("shows both years when the range crosses into a new year", () => {
+    expect(formatDateRange("2026-12-25", "2027-01-07", today)).toBe(
+      "Dec 25, 2026 – Jan 7, 2027",
+    );
+  });
+
+  it("handles a single-day range", () => {
+    expect(formatDateRange("2026-12-04", "2026-12-04", today)).toBe(
+      "Dec 4 – Dec 4",
+    );
   });
 });

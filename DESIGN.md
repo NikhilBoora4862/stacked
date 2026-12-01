@@ -87,7 +87,9 @@ never the only signal: every swatch sits next to the provider's name.
 | Other | `#22272A` | .27 | `#666F69` | .53 | `bg-provider-other` |
 
 In light mode the neighbours are at least 0.05 L apart; in dark mode, at least
-0.046. Every dark swatch is at least 3:1 against the card.
+0.046. Every dark swatch is at least 3:1 against the card. Calendar dots carry
+a 1px ring in the card colour (`ring-1 ring-card`) so tan and gold dots stay
+distinct on the amber stacked-week band.
 
 ## Shape and layout
 
@@ -189,6 +191,17 @@ add classes with `md:`, `lg:` or `xl:`.
 - Touch targets are at least 44px (`h-11`).
 - Charts, rings and dots are `aria-hidden`; the same numbers are always in
   text.
+- Focusable elements with a background or rounded shape (logo links, cards)
+  set a matching radius so the focus outline follows their corners.
+
+## Link-preview card
+
+`app/opengraph-image.tsx` renders the 1200×630 card shown on LinkedIn, X and
+iMessage, in the dark tokens: logo and wordmark, the landing headline in
+Instrument Serif, and a slice of the dashboard with the sample numbers. Its
+fonts are WOFF files in `assets/fonts/` (the renderer can't read WOFF2). The
+README banner (`public/readme-banner.png`) is a copy of this card; re-export it
+if the card changes.
 
 ## Don'ts
 

@@ -30,17 +30,15 @@ The paper argues that splitting a purchase into small payments makes it feel che
 
 ## Screenshots
 
-All screenshots use the built-in sample data. They show the previous
-design; the app now uses the Round 5 look (see `DESIGN.md` and the banner
-above), and new screenshots are still to come.
+All screenshots use the built-in sample data.
 
-![Dashboard in light mode: $1,740.15 owed across five plans, the next paycheck 29% committed, one overdue payment and a busy week ahead](docs/screenshots/dashboard-light.png)
+![Dashboard in light mode: $1,740.15 owed across five plans, a flow chart of where the next two paychecks go, and the payments coming up](docs/screenshots/dashboard-light.png)
 
 | Calendar (dark mode) | Paycheck view |
 | --- | --- |
-| ![Calendar for December 2026 with two busy weeks shaded amber and December 9 selected](docs/screenshots/calendar-dark.png) | ![Six upcoming paychecks, each showing the share already committed to Buy Now, Pay Later](docs/screenshots/paycheck-light.png) |
+| ![Calendar for December 2026 in dark mode, busy weeks shaded amber and December 9 selected](docs/screenshots/calendar-dark.png) | ![Six upcoming paychecks, each showing the share already committed to Buy Now, Pay Later](docs/screenshots/paycheck-light.png) |
 
-<p align="center"><img src="docs/screenshots/phone-dark.png" alt="The dashboard on a phone in dark mode" width="300"></p>
+<p align="center"><img src="docs/screenshots/phone-light.png" alt="The dashboard on a phone: total owed by provider, plan progress rings and what is due before payday" width="300"></p>
 
 ## Tech stack
 

@@ -30,7 +30,9 @@ The paper argues that splitting a purchase into small payments makes it feel che
 
 ## Screenshots
 
-All screenshots use the built-in sample data.
+All screenshots use the built-in sample data. They show the previous
+design; the app now uses the Round 5 look (see `DESIGN.md` and the banner
+above), and new screenshots are still to come.
 
 ![Dashboard in light mode: $1,740.15 owed across five plans, the next paycheck 29% committed, one overdue payment and a busy week ahead](docs/screenshots/dashboard-light.png)
 
@@ -51,7 +53,7 @@ All screenshots use the built-in sample data.
 
 ## How it's tested
 
-The test suite has **672 tests across 14 files**, run with Vitest.
+The test suite has **762 tests across 16 files**, run with Vitest.
 
 - All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
 - The UI never does its own date or money math.
@@ -63,7 +65,9 @@ The test suite has **672 tests across 14 files**, run with Vitest.
   - fully paid plans and payments marked missed
   - paycheck windows across every pay frequency
 - The pieces built on that logic have their own tests:
-  - dashboard totals and the plans-list order
+  - dashboard totals, the stat tiles and the Coming up list
+  - the paycheck flow chart's numbers and layout
+  - the plans-list order and plan search
   - the calendar grid and its URL handling
   - date and money formatting
   - form validation

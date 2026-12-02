@@ -1,212 +1,279 @@
 # Stacked design system
 
-A calm, paper-like look for a money app. Sage and cream, one serif for the
-things that matter, plain English everywhere. All tokens live in
-`app/globals.css`; components use the Tailwind names in the last column, never
-raw hex values.
+Round 5: a calm, neutral app. Grey page, white cards with hairline edges,
+one typeface (Manrope), brand amber for the main action, and colour that
+always means something: red for late, amber for busy weeks and the brand,
+green for money that's still yours, and one colour per provider. Every
+number in the Round 5 mockups comes from the built-in sample data on
+Dec 1, 2026, and the app reproduces them (see the tests in `lib/__tests__/`).
+
+## Hard rules
+
+These are the brief's words, kept as written:
+
+- "No gradients of any kind. No purple. No serif fonts, no italic accent
+  words in headings."
+- "No pill-shaped buttons, no ALL-CAPS labels, no "A · B · C" middle-dot
+  strings, no monospace text, no arrows appended to link text."
+
+Lists of facts are joined with commas ("Afterpay, payment 2 of 4"), never a
+middle dot. Links say where they go in words ("See all", "Manage"), with no
+trailing arrow.
+
+**The one exception: the phone shell.** R5-Phone draws these shapes round,
+and the app matches them exactly. Nothing else is round or pill-shaped.
+
+| Phone element | Shape |
+|---|---|
+| Bell (top left) | 48px circle |
+| Search field (top row) | 48px tall, 24px corners |
+| Floating bottom nav | 72px tall, 36px corners; active tab 30px corners |
+| Add a plan button | 60px circle |
+| Store avatars and the Before payday icon chip in the phone dashboard | circles |
+| Avatars inside progress rings, the late dot | circles (desktop too: a ring is round) |
+
+Small decorative dots (provider swatches, the bell's red dot) are circles
+everywhere. They are not buttons.
 
 ## Type
 
-| Role | Font | Use |
-|---|---|---|
-| Display | **Instrument Serif** (400, normal + italic) | The "Stacked" wordmark, page and section headings, big numbers (total owed, % committed, plan remaining), store names |
-| Body | **Geist** (variable) | Body copy, labels, buttons, small amounts, dates |
+Manrope only, loaded with `next/font/google` (weights 400 to 800, Latin).
+`html` sets `font-variant-numeric: tabular-nums`, so every amount lines up.
+No other font is loaded on the site; the link-preview card bundles Manrope
+WOFF files (see below).
 
-- Both load through `next/font/google` in `app/layout.tsx`. Tailwind classes:
-  `font-display` and `font-sans` (default). `font-heading` maps to the display font.
-- Instrument Serif has a single weight. Never put `font-medium`, `font-semibold`, or
-  `font-bold` on serif text. Synthetic bold is turned off globally.
-- The serif runs small next to Geist, so size it up: page `h1` `text-4xl`,
-  section `h2` `text-2xl`, hero numbers `text-6xl`.
-- Small amounts and dates stay in Geist with `tabular-nums` so columns line up.
-- Italic is for a single accent word, such as the weekday in the greeting or a
-  word in the landing headline.
+| Use | Size and weight |
+|---|---|
+| Landing headline | 34px (46px from `md`), 800, −0.02em |
+| Page title, phone | 22px, 700 |
+| Page title, desktop top bar | 18px, 700 |
+| Phone total owed | 36px, 800, −0.02em |
+| Plan detail "Still to pay" | 34px, 800, −0.02em |
+| Stat tile and paycheck amounts | 27px, 800, −0.02em |
+| Card heading (`h2`) | 17px, 700 |
+| Phone list rows | 17px, 700 (title and amount) |
+| Desktop list rows | 15px, 600 (title and amount) |
+| Body | 14 to 15px, 400 to 500 |
+| Context lines, group headers | 13px, 500 to 600, muted |
+| Tags ("Busy week", "Past due"), ring captions | 12px, 600 |
 
-## Color
+Sentence case everywhere. No all-caps, no letter-spaced labels, no italics.
+
+## Colour
+
+Tokens live in `app/globals.css` as CSS variables and are exposed to
+Tailwind through `@theme inline` (`bg-surface`, `text-muted`,
+`border-line`...). Dark mode follows the system setting
+(`prefers-color-scheme`); there is no toggle. Contrast figures are WCAG
+ratios against the background named.
 
 ### Core
 
-| Token | Light | Dark | Tailwind |
+| Token | Light | Dark | Use |
 |---|---|---|---|
-| Background | `#EEF1EA` | `#0F1412` | `bg-background` |
-| Card | `#FFFFFF` | `#171E1B` | `bg-card` |
-| Card border | none (transparent) | `#26302B` | `border-card-border` |
-| Ink / cream text | `#1F2A24` | `#EDE6D6` | `text-foreground` |
-| Muted text | `#4B5A51` | `#A8A08F` | `text-muted-foreground` |
-| Sage (fills: buttons, focus, ring, today) | `#4D7C5A` | `#7FB08A` | `bg-primary`, `ring-ring` |
-| Sage ink (text and links) | `#446F50` | `#7FB08A` | `text-sage-ink` |
-| Muted fill (tracks, skeletons, hover) | `#E3E8DF` | `#1F2824` | `bg-muted` |
-| Hairline border | `#DCE2D7` | `#26302B` | `border-border` |
-| Input border | `#7F8C83` | `#647069` | `border-input` |
+| `page` | #F4F5F7 | #141517 | Page background |
+| `sidebar` | #FFFFFF | #191A1D | Desktop sidebar |
+| `surface` | #FFFFFF | #1D1F22 | Cards, inputs |
+| `surface-2` | #EEF0F3 | #25272B | Quiet fills, chips, the phone nav's active tab |
+| `active` | #E8EAEE | #2C2E33 | Current sidebar item, ring track (desktop) |
+| `line` | #E4E6EA | #2A2C30 | Card edges, dividers |
+| `line-2` | #D3D6DC | #3A3D43 | Outline buttons |
+| `input-line` | #868C97 | #6B717C | Form-field edges: 3.4:1 on a card |
+| `ink` | #16181D | #ECEDEF | Text: 17.8:1 / 14.1:1 on a card |
+| `muted` | #5C6270 | #9AA0AB | Secondary text: 6.1:1 / 6.3:1 on a card, 5.4:1 / 5.7:1 on surface-2 |
+| `nav` | #3D424D | #C2C6CE | Sidebar links |
+| `amber` | #F59E0B | #F59E0B | Primary button, logo top bar, today in the calendar |
+| `on-amber` | #1A1206 | #1A1206 | Text on amber: 8.6:1 |
+| `amber-text` | #B45309 | #F5A524 | Amber text and links: 5.0:1 on a card, 4.6:1 on the page (light) |
+| `amber-text-strong` | #A14A08 | #F5A524 | Amber text on a tinted fill: 5.3:1 on amber-bg and surface-2 |
+| `amber-bg` | #FEF0D3 | #3A2A0C | Busy-week tags and calendar bands, amber chips |
+| `red` | #C62D2D | #FF6B6B | Overdue text and amounts: 5.5:1 / 6.0:1 on a card, 4.7:1 / 5.5:1 on red-bg |
+| `red-bg` | #FDE8E8 | #3A1E20 | "Past due" tags, red chips |
+| `green` | #0E8A5F | #34C38F | Icons and graphics only (4.4:1 on white is short of text contrast) |
+| `green-bg` | #DDF4EA | #14352A | Green chips |
+| `badge` | #D93036 | #D93036 | The overdue count (white text 4.7:1) and red dots |
 
-Sage `#4D7C5A` on the light background is only 4.23:1, so it is never used for
-text there. Text and links use sage ink `#446F50` (5.06:1 on the background,
-5.78:1 on a card).
+Cards carry `0 1px 2px rgba(16,24,40,.05)` in light mode and no shadow in
+dark mode (`--card-shadow`).
 
-### Status
+**Additions to the brief, and why.** `amber-text-strong` exists because
+#B45309 on #FEF0D3 is 4.45:1, just under 4.5:1. `input-line` keeps form
+fields at a 3:1 boundary (line-2 is 1.4:1). The badge is darker than the
+mockup's #E5484D, which only gives white text 3.9:1.
 
-| Token | Light | Dark | Tailwind |
-|---|---|---|---|
-| Overdue card | `#FBEDE7` | `#2A1712` | `bg-overdue` |
-| Overdue border | none | `#5C2A1E` | `border-overdue-border` |
-| Overdue heading / amounts | `#8A2F1A` | `#FCA5A5` | `text-overdue-ink`, `text-destructive` |
-| Overdue body text | `#6E3324` | `#E8C4B8` | `text-overdue-ink-2` |
-| Busy-week card | `#FEF3E2` | `#211F11` | `bg-stacked-surface` |
-| Busy-week border | none | `#423210` | `border-stacked-border` |
-| Busy-week heading | `#965A00` | `#F59E0B` | `text-stacked-heading` |
-| Busy-week body text | `#654716` | `#E5D2B0` | `text-stacked-body` |
-| Amber fill (calendar band, commitment bars) | `#D97706` | `#F59E0B` | `bg-stacked` |
-| Logo top bar | `#D97706` | `#F59E0B` | `fill-logo-bar` |
+### The phone total card
 
-**Amber is reserved.** It means "stacked week" (plus the logo bar). Don't use it
-for banners, warnings or decoration.
+A charcoal card in light mode, a normal card with a hairline in dark mode.
 
-**Overdue outranks busy week.** The two cards share one recipe (tinted
-surface, border in dark mode, coloured serif heading), but the busy-week card
-is a step quieter: heading 5.1:1 (light) / 7.7:1 (dark) against overdue's
-7.3:1 / 9.0:1, and a fainter dark border (1.5:1 against the background, vs
-1.6:1). Keep it that way when changing either card.
-
-**Commitment levels** (paycheck ring and bars): under 50% is sage
-(`bg-primary`), 50% to under 100% is amber (`bg-stacked`), and 100% or more is
-overdue ink (`bg-destructive`). The percentage is always printed as text.
+| Token | Light | Dark |
+|---|---|---|
+| `hero` | #17191E | #1D1F22 |
+| `hero-border` | transparent | #2A2C30 |
+| `hero-ink` | #FFFFFF | #FFFFFF |
+| `hero-muted` | #A9AEB8 (7.9:1) | same |
+| `hero-soft` | #C9CDD4 | same |
+| `hero-chip` | #2C2F36 | same |
+| `hero-amber` | #FFC65C (11.3:1) | same |
 
 ### Providers
 
-Light mode runs light to dark so no two providers share a lightness. Colour is
-never the only signal: every swatch sits next to the provider's name.
+Each provider has a swatch colour (rings, flow-chart nodes, calendar dots)
+and a tinted pair for its store avatars. Colour is only a hint: the
+provider's name is always written or announced beside it. Sezzle and Other
+were not in the mockups; they follow the same pattern.
 
-| Provider | Light | OKLCH L | Dark | OKLCH L | Tailwind |
-|---|---|---|---|---|---|
-| Klarna | `#D9A441` | .75 | `#E5C07B` | .83 | `bg-provider-klarna` |
-| Zip | `#A88B6A` | .66 | `#8C7A5C` | .59 | `bg-provider-zip` |
-| Afterpay | `#C2410C` | .55 | `#FB923C` | .76 | `bg-provider-afterpay` |
-| Sezzle | `#7D4A6E` | .48 | `#EBC9E1` | .87 | `bg-provider-sezzle` |
-| Affirm | `#2F5A3B` | .43 | `#7FB08A` | .71 | `bg-provider-affirm` |
-| PayPal | `#243A55` | .34 | `#7393B3` | .65 | `bg-provider-paypal` |
-| Other | `#22272A` | .27 | `#666F69` | .53 | `bg-provider-other` |
+| Provider | Swatch light / dark | Avatar light (bg / letter) | Avatar dark (bg / letter) |
+|---|---|---|---|
+| Affirm | #2563EB / #5B8DEF | #E3ECFD / #1D4ED8 | #1B2B4D / #A9C3FA |
+| Zip | #64748B / #94A3B8 | #EEF1F5 / #475569 | #2A2F37 / #CBD5E1 |
+| Afterpay | #12A87A / #5EE0B5 | #D8F7EC / #0C6B4D | #173F35 / #8FF0CF |
+| Klarna | #E8609A / #FF9BBF | #FFE3EC / #A8255A | #4A2434 / #FFC2D6 |
+| PayPal Pay in 4 | #1E3A8A / #A9C6F7 | #E3E9F7 / #1E3A8A | #1B2440 / #BFD2F7 |
+| Sezzle | #0E7490 / #5FC4D8 | #DBF2F7 / #0B5F75 | #133A44 / #9BE3F2 |
+| Other | #8B6F55 / #C2AA92 | #F1ECE7 / #6B5340 | #3A3029 / #E3D2C1 |
 
-In light mode the neighbours are at least 0.05 L apart; in dark mode, at least
-0.046. Every dark swatch is at least 3:1 against the card. Calendar dots carry
-a 1px ring in the card colour (`ring-1 ring-card`) so tan and gold dots stay
-distinct on the amber stacked-week band.
+### Paycheck flow chart
 
-## Shape and layout
+| Token | Light | Dark |
+|---|---|---|
+| `flow-income` (paychecks, kept) | #12A372 | #34C38F |
+| `flow-bnpl` (Buy Now, Pay Later) | #E08A00 | #F5A524 |
+| `flow-mix` (ribbon strength) | 26% | 32% |
 
-- **Mobile-first.** A single 448px column on phones; wider screens follow
-  "Responsive layout" below.
-- **Cards** use the `surface` utility: white card, `rounded-2xl`, a transparent
-  border in light mode (it still shows in Windows high-contrast mode) and
-  `#26302B` in dark. Padding is usually `p-5`. No shadows except the floating
-  "Add plan" button.
-- **Buttons are pills** (`rounded-full`). The primary button is sage with
-  white text in light mode and `#0F1412` text in dark. The outline button is a
-  card with an input-colour border.
-- **Inputs** sit on `bg-card` with a `border-input` edge, so they read as
-  fields on the tinted background.
-- **Overdue card:** `bg-overdue`, `rounded-2xl`, serif heading in
-  `text-overdue-ink`, and one plain-English sentence in `text-overdue-ink-2`
-  naming each payment, with each store linked to its plan.
-- **Busy-week card:** built like the overdue card. `bg-stacked-surface`
-  (amber at low opacity), `border-stacked-border`, `rounded-2xl`, serif
-  headline in `text-stacked-heading`, then a line of facts in
-  `text-stacked-body`. The calendar's day panel uses the same tokens for its
-  "A busy week." note (lead phrase in `text-stacked-heading`), and stacked
-  weeks in the month grid get a light `bg-stacked/15` band. Nothing puts text
-  on solid amber.
-- **Provider bar:** a row of rounded segments with 2px gaps, widths set by
-  amount owed. Decorative (`aria-hidden`), always paired with a text legend.
+Commitment bars on the Paycheck page: green under 50%, amber from 50%, red
+at 100% and over (`components/paycheck/commitment-colors.ts`).
 
-## Responsive layout
+## Shape
 
-One codebase, Tailwind breakpoint prefixes only. The phone layout is the
-baseline and never changes when a wider layout is added: wider screens only
-add classes with `md:`, `lg:` or `xl:`.
+| Element | Radius | Tailwind |
+|---|---|---|
+| Cards (the `surface` utility) | 16px | `rounded-2xl` |
+| Stat tiles, info notes | 14px | `rounded-xl` |
+| Buttons, inputs, selects | 10px | `rounded-lg` |
+| Small buttons (Mark paid) | 9px | `rounded-[9px]` |
+| Icon chips (34px), desktop store avatars (38px) | 10 to 12px | `rounded-lg`, `rounded-xl` |
+| Tags, the overdue badge | 6px | `rounded-md` |
+| Landing preview frame | 20px | `rounded-3xl` |
 
-| Device | Width | Tailwind | Navigation | Page column (`PAGE_CONTAINER`) |
-|---|---|---|---|---|
-| Phone | < 768px | (none) | Top header | 448px max, 16px sides |
-| Tablet | 768–1023px | `md:` | Top header | 768px max, 32px sides |
-| Laptop / desktop | 1024px and up | `lg:` (`xl:` at 1280px) | Left sidebar, 240px (256px at `xl`) | Fills the space beside the sidebar, 1280px max, 32px sides (40px at `xl`) |
+Buttons: 38px tall (`h-[38px]`, 13px side padding) from `lg`; actions on
+phone pages are 44px (`h-11`). Primary is amber with `on-amber` text;
+outline is a line-2 edge on the card colour.
 
-**Rules**
+Icons are 1.8px-stroke line icons: `components/icons.tsx` (paths from the
+mockups) and lucide with `strokeWidth={1.8}`. Icons in the 34px chips are
+18px at a 2px stroke, as drawn.
 
-- **One container.** Header, main, footer, demo banner and floating button
-  all use `PAGE_CONTAINER` (`components/layout/container.ts`), so edges line
-  up at every width.
-- **Navigation.** Phones and tablets get the top header (and the floating
-  "Add a plan" pill on Plans). From `lg`, a persistent sidebar holds the
-  logo, Dashboard / Plans / Calendar / Paycheck, an "Add a plan" button, and
-  About / Your data. Only one is ever displayed, so screen readers see one
-  "Main" nav.
-- **DOM order is the phone order.** Wider layouts move things with CSS grid
-  placement (`col-start`, `row-span`, `order`), never by duplicating markup,
-  so reading and tab order stay sensible. Only non-focusable content (the
-  busy-week block) is moved out of reading order, and only on tablet and up.
-- **Fill the width with columns, not stretched content.**
-  - Dashboard: the total card spans the top. Below it, the 1–3 status cards
-    (paycheck, overdue, busy week) pair up on tablet and share one row on
-    laptop. Next 14 days is a full-width panel.
-  - Plans: a grid of cards, 2 columns on tablet and 3 on laptop.
-  - Plan detail and forms: two columns on laptop. Details or form on the left,
-    the payment schedule on the right (sticky).
-  - Calendar: bigger cells from tablet. The selected day moves to a sticky
-    side panel from `xl` (at 1024–1279px, the space beside the sidebar is
-    tablet-sized and a panel would shrink the grid).
-  - Paycheck: paychecks in 2 columns on tablet. On laptop, "due before
-    payday" is a sticky left column.
-  - Data: export and import side by side from tablet.
-  - About: the story on the left, key findings in a sticky right column on
-    laptop.
-  - Landing: feature cards and the privacy / story cards side by side from
-    tablet; a two-column hero from `xl` (at 1024–1279px the hero stays
-    centred, because two columns beside the sidebar would be too narrow).
-- **Readable measure.** Forms stop at `max-w-xl` (576px) per column, and prose
-  at roughly 65 characters. Inputs never stretch across a wide screen.
-- **Components adapt to their box, not the window.** Cards that can land in
-  narrow or wide slots use container queries (`@container` with `@xl:` or
-  `@[18rem]:`). Payment rows become one table-like line in wide lists, and
-  the paycheck card stacks its ring above the text in a narrow column.
-- **No horizontal scrolling** at any width. Long text truncates or wraps, and
-  grid tracks use `minmax(0, …)` so content can't force a column wider.
-- **Sticky side panels** use `lg:sticky lg:top-10` (or `xl:`) and
-  `self-start`, so they stay in view next to long lists.
+## Shell and breakpoints
+
+| Width | Shell | Dashboard |
+|---|---|---|
+| Under 768px | Top row (bell, search), floating bottom nav, round + button | Phone layout |
+| 768 to 1023px (`md`) | Same phone shell | Desktop layout |
+| 1024px and up (`lg`) | 232px sidebar, 64px top bar with title and toolbar | Desktop layout |
+
+- **Sidebar** (`components/layout/sidebar.tsx`): logo, a search link to
+  `/plans#search`, Dashboard / Plans / Calendar / Paycheck, then Your data
+  and About, and the sample-data note in demo mode. The red badge on Plans
+  counts overdue payments.
+- **Top bar** (`PageHeader`): the page title and the toolbar (this month,
+  linking to the calendar; Export, linking to Your data; Add plan). No view
+  tabs or toggles: the mockups' tabs had no defined meaning, so they were
+  left out.
+- **Phone shell**: the bell links to the dashboard's Coming up list and
+  shows a red dot (and the count, for screen readers) when something is
+  overdue. Search submits to `/plans?q=`.
+- **Container** (`PAGE_CONTAINER`): 448px max with 18px sides on phones,
+  768px with 24px sides on tablets, then left-aligned beside the sidebar at
+  up to 1160px with 28px sides.
+- **The dashboard renders one layout at a time** (a media-query hook), so
+  ids like `coming-up` stay unique. Other pages use one markup for every
+  width and rearrange it with grid placement; DOM order is the phone order.
+- **No sideways page scrolling.** Two things scroll inside their own box on
+  purpose: the flow chart below 760px, and the phone's row of plan rings.
+
+## Dashboard
+
+**Stat tiles** (`StatTiles`, numbers from `buildStatTiles`): Total owed,
+Due in {month} (with its share of that month's pay), Overdue (red when
+there is any), and Left from {Friday's / your Dec 18} check (red with a
+minus sign when BNPL is more than the check). Grid:
+`repeat(auto-fit, minmax(min(200px, 100%), 1fr))`, 14px gap. Each tile:
+label, a tinted 34px icon chip, the 27px amount, one line of context.
+
+**Paycheck flow chart** (`lib/paycheck-flow.ts`, `PaycheckFlowCard`): the
+next two paychecks, split into Buy Now, Pay Later and what's left, and BNPL
+split by provider. Plain SVG, no chart library.
+
+- Geometry: viewBox 905 wide, columns at x 150 / 430 / 700, nodes 12px wide
+  with 2px corners, all pay = 400px. Gaps: 16px in the first two columns,
+  9px between providers, 17px before "Left for everything else". Nodes are
+  at least 3px tall.
+- Ribbons are cubic curves from node edge to node edge, filled solid with
+  `color-mix(in srgb, <node colour> var(--flow-mix), var(--surface))`.
+- Labels: two lines (name 13px/700, amount 12.5px/500) right of the first
+  two columns' nodes, one line (name, then the amount in muted) for
+  providers. Labels sit centred on their node and are pushed at least 21px
+  apart; a moved label gets a short leader line.
+- Overdue payments count against the first check, exactly as on the
+  Paycheck page. If BNPL is more than a check, a red "Not covered" source
+  keeps every column balanced.
+- The SVG is `role="img"` with a one-sentence summary of every number, and
+  visually hidden tables repeat them.
+
+**Coming up**: overdue payments first (with Mark paid; focus moves to the
+card's heading once the row disappears), then whole days until four
+payments are shown. Each day has its total; "Busy week" tags the first
+shown day of a week with two or more payments. **Your plans**: a 64px
+progress ring per active plan, most owed first, with a red dot for a late
+payment.
+
+**Phone**: the charcoal total card (total, plan count, a line per provider,
+what's left of the next check), the sideways ring row, Before payday, then
+Coming up grouped by day, starting at the first payday.
+
+## Store avatars
+
+`StoreAvatar`: the store's first letter on its provider's tinted pair.
+Decorative (`aria-hidden`); the store name is always written next to it.
+38px with 12px corners on desktop lists, 44px circles on the phone.
 
 ## Tone
 
-- Second person, plain English, short sentences: "Here's where you stand",
-  "is still yours", "2 payments need a look", "A busy week is coming."
+- Second person, plain English, short sentences: "Left from Friday's
+  check", "1 payment, then you're paid Friday", "Nothing left to pay."
 - Calm, not alarming. State the fact and the amount, then where to go next.
   No exclamation marks, no shame.
 - No jargon: "past due", not "delinquent"; "take-home", not "net pay".
 
 ## Accessibility (non-negotiable)
 
-- Text contrast is at least 4.5:1 in both themes. UI boundaries, focus rings
-  and meaningful graphics are at least 3:1.
-- Every interactive element shows a 2px sage focus outline (`:focus-visible`
-  in `globals.css`, or `focus-visible:ring-3 ring-ring`).
-- The calendar keeps its roving tabindex, arrow/Home/End keys, full
-  `aria-label` per day, and the screen-reader "Stacked week" text.
-- Touch targets are at least 44px (`h-11`).
-- Charts, rings and dots are `aria-hidden`; the same numbers are always in
-  text.
-- Focusable elements with a background or rounded shape (logo links, cards)
-  set a matching radius so the focus outline follows their corners.
+- Text contrast is at least 4.5:1 in both themes; UI boundaries, focus
+  outlines and meaningful graphics at least 3:1.
+- Every interactive element shows a 2px `amber-text` focus outline.
+- The calendar keeps its roving tabindex, arrow/Home/End keys, a full
+  `aria-label` per day and the screen-reader "Stacked week" text.
+- Touch targets on phones are at least 44px.
+- Rings, dots, avatars and bars are `aria-hidden`; the same facts are in
+  text. The flow chart has a text summary and tables.
+- Repeated buttons carry their row in hidden text ("Mark paid: Nike,
+  $35.00"); "See all" and "Manage" say what they open.
+- The landing page's dashboard preview is `inert`: a picture with a caption,
+  not a second set of links.
 
 ## Link-preview card
 
-`app/opengraph-image.tsx` renders the 1200×630 card shown on LinkedIn, X and
-iMessage, in the dark tokens: logo and wordmark, the landing headline in
-Instrument Serif, and a slice of the dashboard with the sample numbers. Its
-fonts are WOFF files in `assets/fonts/` (the renderer can't read WOFF2). The
-README banner (`public/readme-banner.png`) is a copy of this card; re-export it
-if the card changes.
+`app/opengraph-image.tsx` renders the 1200×630 card for LinkedIn, X and
+iMessage in the dark tokens: the logo and wordmark, the headline in Manrope
+800, and three stat tiles with the sample numbers. Fonts are Manrope WOFF
+files in `assets/fonts/` (the renderer can't read WOFF2; licence in
+`OFL-Manrope.txt`). `public/readme-banner.png` is a copy of this card;
+re-export it if the card changes.
 
 ## Don'ts
 
-- No gradients, stock photos, illustrations, or provider logos (names as
-  text only).
-- No raw Tailwind palette colours (`amber-500`, `emerald-500`, and so on) in
+- Everything in the hard rules above.
+- No stock photos, illustrations or provider logos (names as text only).
+- No raw Tailwind palette colours (`amber-500`, `emerald-500`...) in
   components. Add a token instead.
-- No money or date math in components: it lives in `lib/`.
+- No money or date math in components: it lives in `lib/`, with tests.
+- No new chart library: charts are plain SVG.

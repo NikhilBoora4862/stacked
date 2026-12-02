@@ -254,6 +254,19 @@
   }
 }
 
+/* Reduced motion: dialogs appear without fading or zooming, the loading
+   skeleton stops pulsing, and hovers change without easing. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* A card: white, a hairline edge, 16px corners, a soft shadow in light mode. */
 @utility surface {
   @apply rounded-2xl border border-line bg-surface text-ink shadow-card;

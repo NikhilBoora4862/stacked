@@ -109,7 +109,7 @@ export function PlanDetail() {
             />
           </dl>
           {plan.notes && (
-            <p className="mt-4 text-sm whitespace-pre-wrap text-muted">
+            <p className="mt-4 text-sm whitespace-pre-wrap text-muted wrap-anywhere">
               {plan.notes}
             </p>
           )}

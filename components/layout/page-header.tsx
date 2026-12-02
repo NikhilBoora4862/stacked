@@ -28,7 +28,8 @@ export function PageHeader({
       >
         <h1
           className={cn(
-            "min-w-0 text-[22px] leading-tight font-bold tracking-[-0.01em] lg:text-lg",
+            // wrap-anywhere: a store name can be one long word.
+            "min-w-0 text-[22px] leading-tight font-bold tracking-[-0.01em] wrap-anywhere lg:text-lg",
             hideTitleOnPhone && "max-lg:sr-only",
           )}
         >

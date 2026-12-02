@@ -47,7 +47,7 @@ export function PlansRingsCard({
                   late={p.lateCount > 0}
                   variant="card"
                 />
-                <span className="mt-2 text-sm font-semibold group-hover:text-amber-text">
+                <span className="mt-2 w-full text-sm font-semibold wrap-anywhere group-hover:text-amber-text">
                   {p.merchant}
                 </span>
                 <span className="text-xs text-muted">{progressText(p)}</span>

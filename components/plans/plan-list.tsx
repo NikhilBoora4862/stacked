@@ -63,10 +63,11 @@ export function PlanList() {
           </Link>
         </p>
       )}
-      {/* Phone: a list. Tablet: 2 columns. Laptop and up: 3. Past-due plans
-          first, then soonest next payment, paid-off plans last. */}
+      {/* As many columns as fit with cards at least 300px (a list on
+          phones). Past-due plans first, then soonest next payment, paid-off
+          plans last. */}
       {sorted.length > 0 && (
-        <ul className="grid gap-3 md:grid-cols-2 md:gap-3.5 xl:grid-cols-3">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3 md:gap-3.5">
           {sorted.map((item) => (
             <li key={item.plan.id} className="min-w-0">
               <PlanCard item={item} today={today} />

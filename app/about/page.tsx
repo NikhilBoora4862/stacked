@@ -32,7 +32,7 @@ export default function AboutPage() {
     <PageBody>
     {/* Laptop and up: the story on the left, the findings in a sticky column
         on the right (grid placement; the DOM keeps the phone order). */}
-    <article className="grid gap-8 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_auto_1fr] lg:gap-x-12 xl:gap-x-16">
+    <article className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_auto_1fr] lg:gap-x-12 xl:gap-x-16">
       <div className="space-y-4 lg:col-start-1">
         <p className="text-[15px] leading-relaxed">
           I&apos;m a high school student in Lexington, South Carolina. I wrote a

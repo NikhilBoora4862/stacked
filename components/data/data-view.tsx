@@ -103,7 +103,7 @@ export function DataView() {
 
   // Tablet and up: export and import side by side, buttons lined up.
   return (
-    <div className="space-y-6 lg:max-w-5xl lg:space-y-8">
+    <div className="mx-auto max-w-5xl space-y-6 lg:space-y-8">
       <div className="max-w-2xl">
         <p className="text-sm text-muted">
           Everything is stored only in this browser. Export a backup to move it

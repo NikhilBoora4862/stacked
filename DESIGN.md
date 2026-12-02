@@ -182,9 +182,16 @@ mockups) and lucide with `strokeWidth={1.8}`. Icons in the 34px chips are
 - **Phone shell**: the bell links to the dashboard's Coming up list and
   shows a red dot (and the count, for screen readers) when something is
   overdue. Search submits to `/plans?q=`.
-- **Container** (`PAGE_CONTAINER`): 448px max with 18px sides on phones,
-  768px with 24px sides on tablets, then left-aligned beside the sidebar at
-  up to 1160px with 28px sides.
+- **Container** (`PAGE_CONTAINER`): 448px max with 18px sides on phones.
+  From tablets up it is fluid, filling the space (beside the sidebar from
+  1024px) with 24px sides, 28px from 1024px and 40px from 1536px. No max
+  width.
+- **Grids follow the space they get, not the screen.** Plans and paychecks:
+  `repeat(auto-fill, minmax(min(300px, 100%), 1fr))`. Coming up and Your
+  plans: side by side at 430px each or more. Stat tiles and the calendar's
+  day panel use container queries (see below).
+- **Reading width.** About, Your data, the plan and pay-schedule forms are
+  centred at up to 1024px (`max-w-5xl`), the landing page at up to 1152px.
 - **The dashboard renders one layout at a time** (a media-query hook), so
   ids like `coming-up` stay unique. Other pages use one markup for every
   width and rearrange it with grid placement; DOM order is the phone order.
@@ -196,8 +203,9 @@ mockups) and lucide with `strokeWidth={1.8}`. Icons in the 34px chips are
 **Stat tiles** (`StatTiles`, numbers from `buildStatTiles`): Total owed,
 Due in {month} (with its share of that month's pay), Overdue (red when
 there is any), and Left from {Friday's / your Dec 18} check (red with a
-minus sign when BNPL is more than the check). Grid:
-`repeat(auto-fit, minmax(min(200px, 100%), 1fr))`, 14px gap. Each tile:
+minus sign when BNPL is more than the check). Grid, by the
+width it gets (a container query): 4 across from 880px, 2 from 400px,
+otherwise 1, never 3 and an orphan; 14px gap. Each tile:
 label, a tinted 34px icon chip, the 27px amount, one line of context.
 
 **Paycheck flow chart** (`lib/paycheck-flow.ts`, `PaycheckFlowCard`): the

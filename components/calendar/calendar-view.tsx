@@ -58,45 +58,47 @@ export function CalendarView() {
   };
 
   /*
-   * Phone and tablet: the selected day's details sit below the month.
-   * 1280px and up: they move to a sticky side panel. (At 1024–1279 the space
-   * beside the sidebar is tablet-sized, so a panel would shrink the grid.)
+   * The selected day's details sit below the month, and move to a sticky
+   * side panel once the page column is 960px or wider (the month keeps at
+   * least ~580px; any narrower and the panel would shrink the grid).
    */
   return (
-    <div className="space-y-4 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-x-8 xl:space-y-0">
-      <div className="space-y-4">
-        <MonthHeader
-          label={month.label}
-          onPrev={() => goToMonth(shiftMonth(anchor, -1))}
-          onNext={() => goToMonth(shiftMonth(anchor, 1))}
-          onToday={() => goToMonth(startOfMonthISO(today))}
-          todayDisabled={anchor === startOfMonthISO(today) && selected === today}
-        />
-        <div className="surface space-y-3 px-2 pt-2 pb-4 md:px-4 md:pt-4 md:pb-5">
-          <MonthGrid month={month} selected={selected} onSelect={setSelected} />
-          <div className="px-2">
-            <ProviderLegend
-              providers={[...new Set(plans.map((p) => p.plan.provider))]}
-            />
+    <div className="@container">
+      <div className="space-y-4 @min-[960px]:grid @min-[960px]:grid-cols-[minmax(0,1fr)_22rem] @min-[960px]:items-start @min-[960px]:gap-x-8 @min-[960px]:space-y-0">
+        <div className="space-y-4">
+          <MonthHeader
+            label={month.label}
+            onPrev={() => goToMonth(shiftMonth(anchor, -1))}
+            onNext={() => goToMonth(shiftMonth(anchor, 1))}
+            onToday={() => goToMonth(startOfMonthISO(today))}
+            todayDisabled={anchor === startOfMonthISO(today) && selected === today}
+          />
+          <div className="surface space-y-3 px-2 pt-2 pb-4 md:px-4 md:pt-4 md:pb-5">
+            <MonthGrid month={month} selected={selected} onSelect={setSelected} />
+            <div className="px-2">
+              <ProviderLegend
+                providers={[...new Set(plans.map((p) => p.plan.provider))]}
+              />
+            </div>
           </div>
+          {plans.length === 0 && (
+            <p className="text-sm text-muted">
+              <Link
+                href="/plans/new"
+                className="font-semibold text-amber-text underline underline-offset-4"
+              >
+                Add a plan
+              </Link>{" "}
+              to see payments here.
+            </p>
+          )}
         </div>
-        {plans.length === 0 && (
-          <p className="text-sm text-muted">
-            <Link
-              href="/plans/new"
-              className="font-semibold text-amber-text underline underline-offset-4"
-            >
-              Add a plan
-            </Link>{" "}
-            to see payments here.
-          </p>
+        {day && (
+          <div className="@min-[960px]:sticky @min-[960px]:top-10 @min-[960px]:pt-[3.75rem]">
+            <DayDetail day={day} week={week} today={today} />
+          </div>
         )}
       </div>
-      {day && (
-        <div className="xl:sticky xl:top-10 xl:pt-[3.75rem]">
-          <DayDetail day={day} week={week} today={today} />
-        </div>
-      )}
     </div>
   );
 }

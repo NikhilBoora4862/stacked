@@ -22,7 +22,7 @@ export function PaycheckView() {
   if (schedule === null || editing) {
     // Laptop and up: the form on the left, what you'll get on the right.
     return (
-      <div className="lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-x-12">
+      <div className="mx-auto max-w-xl lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-x-12">
         <div className="max-w-xl space-y-4">
           <div>
             <h2 className="text-[17px] font-bold">
@@ -64,8 +64,9 @@ export function PaycheckView() {
   const hasDueBefore = view.dueBeforePayday.length > 0;
 
   /*
-   * Phone: one column. Tablet: paychecks in 2 columns. Laptop and up: what's
-   * due before payday in a sticky left column, paychecks on the right.
+   * Paychecks: as many columns as fit with cards at least 300px. Laptop and
+   * up: what's due before payday in a sticky left column, paychecks on the
+   * right.
    */
   return (
     <div className="space-y-6 lg:space-y-8">
@@ -90,10 +91,7 @@ export function PaycheckView() {
           className="lg:sticky lg:top-10"
         />
         <ol
-          className={cn(
-            "grid gap-3 md:grid-cols-2 md:gap-4",
-            hasDueBefore ? "lg:grid-cols-1 xl:grid-cols-2" : "xl:grid-cols-3",
-          )}
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3 md:gap-4"
           aria-label="Upcoming paychecks"
         >
           {view.paychecks.map((check) => (

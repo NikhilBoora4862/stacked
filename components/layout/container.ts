@@ -1,7 +1,8 @@
 /*
- * The page column (see "Layout" in DESIGN.md). Phone: 18px sides. Tablet: up
- * to 768px, centred. Laptop and up: left-aligned beside the sidebar, capped
- * at 1160px with 28px sides, like the top bar above it.
+ * The page column (see "Shell and breakpoints" in DESIGN.md). Phone: up to
+ * 448px, centred, 18px sides. Tablet and up: fluid, filling the space (beside
+ * the sidebar from 1024px), with sides of 24px, 28px from 1024px and 40px
+ * from 1536px. Text-heavy pages centre their own reading width inside it.
  */
 export const PAGE_CONTAINER =
-  "mx-auto w-full max-w-md px-[18px] md:max-w-3xl md:px-6 lg:mx-0 lg:max-w-[1160px] lg:px-7";
+  "mx-auto w-full max-w-md px-[18px] md:max-w-none md:px-6 lg:px-7 2xl:px-10";

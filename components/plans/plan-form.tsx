@@ -74,7 +74,7 @@ export function PlanForm({
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="grid max-w-xl gap-5 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-x-12"
+      className="mx-auto grid max-w-xl gap-5 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-x-12"
     >
       <div className="surface space-y-5 p-5 lg:col-start-1 lg:p-[22px]">
         <Field id="provider" label="Provider">

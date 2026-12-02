@@ -32,7 +32,8 @@ const CHIP: Record<StatTileKey, { className: string; icon: ReactNode }> = {
 
 /**
  * The four summary tiles: label, icon chip, big amount, one line of context.
- * As many per row as fit at 200px or more.
+ * Sized by the width they get, not the screen: 4 across from 880px, 2 from
+ * 400px, otherwise 1 (never 3 and an orphan).
  */
 export function StatTiles({
   tiles,
@@ -42,8 +43,8 @@ export function StatTiles({
   className?: string;
 }) {
   return (
-    <section aria-label="Summary" className={className}>
-      <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-3.5">
+    <section aria-label="Summary" className={cn("@container", className)}>
+      <dl className="grid grid-cols-1 gap-3.5 @min-[400px]:grid-cols-2 @min-[880px]:grid-cols-4">
         {tiles.map((tile) => (
           <div
             key={tile.key}

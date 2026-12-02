@@ -10,6 +10,8 @@ import {
   validatePlanForm,
   type PlanFormValues,
 } from "@/lib/plan-form";
+import { buildBackupFile, parseBackup, serializeBackup } from "@/lib/backup";
+import { generatePayments } from "@/lib/schedule";
 
 const meta = { id: "new-id", createdAt: "2026-03-06T12:00:00.000Z" };
 const TODAY = "2026-03-06";
@@ -219,6 +221,38 @@ describe("validatePlanForm", () => {
     for (const startDate of ["2027-03-06", "2000-01-01", "2020-02-29"]) {
       expect(validatePlanForm(values({ startDate }), meta, TODAY).ok).toBe(true);
     }
+  });
+
+  describe("the one-year limit is on the purchase date only", () => {
+    const monthly = (startDate: string, installmentCount: string) => ({
+      ...applyProviderPreset(values(), "affirm"),
+      amount: "2400",
+      startDate,
+      installmentCount,
+    });
+
+    it("saves a 24-month plan starting next month, with every payment", () => {
+      const r = validatePlanForm(monthly("2026-04-06", "24"), meta, TODAY);
+      if (!r.ok) throw new Error(JSON.stringify(r.errors));
+      const dues = generatePayments(r.plan).map((p) => p.dueDate);
+      expect(dues).toHaveLength(24);
+      expect(dues[0]).toBe("2026-05-06");
+      expect(dues.at(-1)).toBe("2028-04-06"); // two years past "today"
+      expect(new Set(dues).size).toBe(24);
+    });
+
+    it("saves 48 months from the latest allowed date, and its backup imports", () => {
+      const r = validatePlanForm(monthly("2027-03-06", "48"), meta, TODAY);
+      if (!r.ok) throw new Error(JSON.stringify(r.errors));
+      expect(generatePayments(r.plan).at(-1)?.dueDate).toBe("2031-03-06");
+      const raw = serializeBackup(
+        buildBackupFile(
+          { plans: [r.plan], paymentStatuses: [], paySchedule: null },
+          "2026-03-06T12:00:00.000Z",
+        ),
+      );
+      expect(parseBackup(raw).ok).toBe(true);
+    });
   });
 
   it("needs at least a cent per payment", () => {

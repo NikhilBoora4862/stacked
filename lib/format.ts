@@ -10,7 +10,9 @@ const usd = new Intl.NumberFormat("en-US", {
 });
 
 export function formatCents(cents: number): string {
-  return usd.format(cents / 100);
+  // `|| 0` turns negative zero (e.g. -totalCents when nothing is due) into
+  // 0, which Intl would otherwise print as "-$0.00".
+  return usd.format((cents || 0) / 100);
 }
 
 /**

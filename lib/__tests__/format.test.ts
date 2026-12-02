@@ -28,6 +28,10 @@ describe("formatCentsCompact", () => {
 });
 
 describe("formatCents", () => {
+  it("never prints negative zero", () => {
+    expect(formatCents(-0)).toBe("$0.00");
+  });
+
   it.each([
     [0, "$0.00"],
     [5, "$0.05"],
@@ -121,6 +125,8 @@ describe("formatSignedCents", () => {
   it.each([
     [3500, "$35.00"],
     [0, "$0.00"],
+    // Callers negate totals for money going out; nothing due is -0.
+    [-0, "$0.00"],
     [-3500, "−$35.00"],
     [-123456, "−$1,234.56"],
   ])("%i → %s", (cents, expected) => {

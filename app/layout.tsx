@@ -21,11 +21,12 @@ const SITE_TITLE = "Stacked — all your Buy Now, Pay Later plans in one place";
 const SITE_DESCRIPTION =
   "See every Afterpay, Klarna, Affirm, PayPal, Sezzle, and Zip payment in one place. Your data stays on your device.";
 
-// Absolute URLs for the Open Graph image. Vercel sets this on deploys.
-const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-const siteUrl = productionHost
-  ? `https://${productionHost}`
-  : "http://localhost:3000";
+// Absolute URLs for the Open Graph image: the live site on any Vercel
+// deploy (production or preview), localhost otherwise. Pinned rather than
+// read from VERCEL_PROJECT_PRODUCTION_URL, which may name another of the
+// project's domains.
+const SITE_URL = "https://stackedtracker.vercel.app";
+const siteUrl = process.env.VERCEL ? SITE_URL : "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

@@ -9,6 +9,7 @@ import { PAGE_CONTAINER } from "@/components/layout/container";
 import { PhoneTopRow } from "@/components/layout/phone-top-row";
 import { SampleDataNote } from "@/components/layout/sample-data-note";
 import { Sidebar } from "@/components/layout/sidebar";
+import { SITE_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
@@ -26,7 +27,6 @@ const SITE_DESCRIPTION =
 // deploy (production or preview), localhost otherwise. Pinned rather than
 // read from VERCEL_PROJECT_PRODUCTION_URL, which may name another of the
 // project's domains.
-const SITE_URL = "https://stackedtracker.vercel.app";
 const siteUrl = process.env.VERCEL ? SITE_URL : "http://localhost:3000";
 
 export const metadata: Metadata = {

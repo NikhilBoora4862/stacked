@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import Link from "next/link";
 import { Analytics } from "@/components/analytics";
+import { DemoModeSync } from "@/components/demo-mode-sync";
 import { AddPlanButton } from "@/components/layout/add-plan-button";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { PAGE_CONTAINER } from "@/components/layout/container";
@@ -121,6 +122,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <BottomNav />
         <AddPlanButton />
         <Analytics />
+        <DemoModeSync />
       </body>
     </html>
   );

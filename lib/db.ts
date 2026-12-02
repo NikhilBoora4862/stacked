@@ -16,7 +16,7 @@ import type { PaymentStatusOverride, PaySchedule, Plan } from "./types";
 
 export const REAL_DB_NAME = "stacked";
 export const DEMO_DB_NAME = "stacked-demo";
-const DEMO_FLAG_KEY = "stacked:demo-mode";
+export const DEMO_FLAG_KEY = "stacked:demo-mode";
 
 /** The pay schedule is a single record under this id. */
 export const PAY_SCHEDULE_ID = "default";

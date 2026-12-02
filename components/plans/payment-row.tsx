@@ -18,6 +18,12 @@ export function PaymentRow({
 }) {
   const overdue = isOverdue(payment, today);
   const paid = payment.status === "paid";
+  // Every row has the same buttons, so each says which payment it's for.
+  const which = (
+    <span className="sr-only">
+      : payment {number}, {formatCents(payment.amountCents)}
+    </span>
+  );
 
   // A paid payment needs no actions, just a compact Undo beside its badge.
   // Unpaid ones get Mark paid, plus Missed once the due date has passed (a
@@ -55,6 +61,7 @@ export function PaymentRow({
             onClick={() => onSetStatus("paid")}
           >
             Mark paid
+            {which}
           </Button>
           {payment.status === "upcoming" ? (
             overdue && (
@@ -64,6 +71,7 @@ export function PaymentRow({
                 onClick={() => onSetStatus("missed")}
               >
                 Missed
+                {which}
               </Button>
             )
           ) : (

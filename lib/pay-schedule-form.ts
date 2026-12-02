@@ -1,5 +1,9 @@
 import { formDateError, isISODate } from "./dates";
-import { centsToDollarInput, parseDollarsToCents } from "./plan-form";
+import {
+  centsToDollarInput,
+  MAX_AMOUNT_CENTS,
+  parseDollarsToCents,
+} from "./plan-form";
 import type { PayFrequency, PaySchedule } from "./types";
 
 /*
@@ -80,6 +84,8 @@ export function validatePayScheduleForm(
   const netPayCents = parseDollarsToCents(values.takeHome);
   if (netPayCents === null || netPayCents <= 0) {
     errors.takeHome = "Enter your take-home pay per paycheck.";
+  } else if (netPayCents > MAX_AMOUNT_CENTS) {
+    errors.takeHome = "That amount looks too large.";
   }
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };

@@ -45,7 +45,8 @@ export function providerLabel(provider: Provider): string {
 
 export const MONTHLY_MIN_INSTALLMENTS = 3;
 export const MONTHLY_MAX_INSTALLMENTS = 48;
-const MAX_PURCHASE_CENTS = 100_000_000; // $1,000,000
+/** The largest amount the forms accept: $1,000,000. */
+export const MAX_AMOUNT_CENTS = 100_000_000;
 
 interface PlanTypeDefaults {
   installmentCount: number;
@@ -191,7 +192,7 @@ export function validatePlanForm(
   if (values.amount.trim() === "") errors.amount = "Enter the purchase amount.";
   else if (purchaseCents === null) errors.amount = "Enter an amount like 129.99.";
   else if (purchaseCents <= 0) errors.amount = "Amount must be more than $0.";
-  else if (purchaseCents > MAX_PURCHASE_CENTS) errors.amount = "That amount looks too large.";
+  else if (purchaseCents > MAX_AMOUNT_CENTS) errors.amount = "That amount looks too large.";
 
   const dateError = formDateError(values.startDate, today, "Pick a purchase date.");
   if (dateError) errors.startDate = dateError;

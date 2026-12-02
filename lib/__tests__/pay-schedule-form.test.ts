@@ -73,6 +73,14 @@ describe("validatePayScheduleForm", () => {
     expect(!r.ok && r.errors.nextPayDate).toBe(message);
   });
 
+  it("caps take-home pay at $1,000,000, like a plan's amount", () => {
+    const r = validatePayScheduleForm({ ...valid, takeHome: "1000000.01" }, TODAY);
+    expect(!r.ok && r.errors.takeHome).toBe("That amount looks too large.");
+    expect(
+      validatePayScheduleForm({ ...valid, takeHome: "1,000,000" }, TODAY).ok,
+    ).toBe(true);
+  });
+
   it("accepts a payday exactly a year ahead", () => {
     expect(
       validatePayScheduleForm({ ...valid, nextPayDate: "2027-12-01" }, TODAY).ok,

@@ -147,9 +147,18 @@ export function flowCaption(flow: PaycheckFlow, today: ISODate): string {
 // Layout: pure geometry for the SVG, in the design's units.
 // ---------------------------------------------------------------------------
 
-/** Column x positions, node width, and the height that all pay maps to. */
-const WIDTH = 905;
-const COLUMN_X = [150, 430, 700] as const;
+/**
+ * Widths: the design's (columns at x 150 / 430 / 700) and the narrowest the
+ * chart is drawn at (below it, the card scrolls sideways).
+ */
+export const FLOW_DESIGN_WIDTH = 905;
+export const FLOW_MIN_WIDTH = 760;
+/** Room left of column 1 and right of column 3 for labels: fixed at any width. */
+const LEFT_ROOM = 150;
+const RIGHT_ROOM = FLOW_DESIGN_WIDTH - 700;
+/** Column 2 sits at the same share (280 of 550) of the span between 1 and 3. */
+const MIDDLE_PART = 430 - 150;
+const DESIGN_SPAN = 700 - 150;
 const NODE_WIDTH = 12;
 const VALUE_HEIGHT = 400;
 /** Gaps between nodes: columns 1 and 2, between providers, before "everything else". */
@@ -211,7 +220,31 @@ export interface FlowLayout {
 
 const r1 = (n: number) => String(Math.round(n * 10) / 10);
 
-export function flowLayout(flow: PaycheckFlow, today: ISODate): FlowLayout {
+/**
+ * Column x positions for a chart `width` wide. Only the space between the
+ * columns grows, so a wider card gets longer ribbons, never taller ones.
+ */
+export function flowColumns(width: number): readonly [number, number, number] {
+  const span = Math.max(FLOW_MIN_WIDTH, width) - LEFT_ROOM - RIGHT_ROOM;
+  return [
+    LEFT_ROOM,
+    LEFT_ROOM + (span * MIDDLE_PART) / DESIGN_SPAN,
+    LEFT_ROOM + span,
+  ];
+}
+
+/**
+ * Pure geometry for the chart, `width` wide (at least FLOW_MIN_WIDTH). The
+ * height doesn't depend on the width: all pay is always 400px, and the
+ * component draws it 1:1 so labels stay 13px.
+ */
+export function flowLayout(
+  flow: PaycheckFlow,
+  today: ISODate,
+  width: number = FLOW_DESIGN_WIDTH,
+): FlowLayout {
+  const chartWidth = Math.max(FLOW_MIN_WIDTH, width);
+  const columnX = flowColumns(chartWidth);
   const total = flow.payCents + flow.shortfallCents;
   const scale = total > 0 ? VALUE_HEIGHT / total : 0;
   const h = (cents: number) => cents * scale;
@@ -236,14 +269,14 @@ export function flowLayout(flow: PaycheckFlow, today: ISODate): FlowLayout {
     nodes.push({
       ...node,
       column,
-      x: COLUMN_X[column],
+      x: columnX[column],
       y,
       height,
       lines: right && node.kind === "provider" ? 1 : 2,
       anchor: right ? "start" : "end",
       labelX: right
-        ? COLUMN_X[column] + NODE_WIDTH + RIGHT_LABEL_OFFSET
-        : COLUMN_X[column] - LEFT_LABEL_OFFSET[column === 0 ? 0 : 1],
+        ? columnX[column] + NODE_WIDTH + RIGHT_LABEL_OFFSET
+        : columnX[column] - LEFT_LABEL_OFFSET[column === 0 ? 0 : 1],
       labelY: 0,
     });
   };
@@ -371,7 +404,7 @@ export function flowLayout(flow: PaycheckFlow, today: ISODate): FlowLayout {
     ...nodes.map((x) => labelCenter(x) + room(x) / 2),
   );
   return {
-    width: WIDTH,
+    width: chartWidth,
     height: Math.ceil(Math.max(nodeBottom, labelBottom) + 4),
     nodes,
     links,

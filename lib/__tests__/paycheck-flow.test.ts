@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { demoItems } from "@/lib/demo";
 import {
   flowCaption,
+  FLOW_DESIGN_WIDTH,
+  FLOW_MIN_WIDTH,
+  flowColumns,
   flowLayout,
   flowSummary,
   paycheckFlow,
@@ -389,6 +392,40 @@ describe("flowLayout", () => {
     }
     expect(layout.links.filter((l) => l.color === "bnpl")).toHaveLength(2);
     expect(layout.links.filter((l) => l.color === "income")).toHaveLength(3);
+  });
+
+  it("stretches only sideways on a wide card", () => {
+    const wide = flowLayout(sample(), SAMPLE_DAY, 1600);
+    expect(wide.width).toBe(1600);
+    // Label room stays fixed; the space between the columns grows.
+    expect(flowColumns(1600)).toEqual([150, 150 + (1245 * 280) / 550, 1395]);
+    const byId = (id: string) => wide.nodes.find((n) => n.id === id)!;
+    expect(byId("paycheck-0")).toMatchObject({ x: 150, labelX: 138 });
+    expect(byId("bnpl").x).toBeCloseTo(783.8, 1);
+    expect(byId("provider-zip")).toMatchObject({ x: 1395, labelX: 1425 });
+    // Same height, same vertical geometry, same label positions.
+    expect(wide.height).toBe(layout.height);
+    for (const n of layout.nodes) {
+      expect(byId(n.id)).toMatchObject({
+        y: n.y,
+        height: n.height,
+        labelY: n.labelY,
+      });
+    }
+    for (const [i, link] of wide.links.entries()) {
+      expect([link.y0, link.y1, link.y2, link.y3]).toEqual([
+        layout.links[i].y0,
+        layout.links[i].y1,
+        layout.links[i].y2,
+        layout.links[i].y3,
+      ]);
+    }
+  });
+
+  it("keeps the design's columns at 905px and never goes below 760px", () => {
+    expect(flowColumns(FLOW_DESIGN_WIDTH)).toEqual([150, 430, 700]);
+    expect(flowLayout(sample(), SAMPLE_DAY, 500).width).toBe(FLOW_MIN_WIDTH);
+    expect(flowColumns(500)).toEqual(flowColumns(FLOW_MIN_WIDTH));
   });
 
   it("is tall enough for every node and label", () => {

@@ -212,8 +212,12 @@ label, a tinted 34px icon chip, the 27px amount, one line of context.
 next two paychecks, split into Buy Now, Pay Later and what's left, and BNPL
 split by provider. Plain SVG, no chart library.
 
-- Geometry: viewBox 905 wide, columns at x 150 / 430 / 700, nodes 12px wide
-  with 2px corners, all pay = 400px. Gaps: 16px in the first two columns,
+- Geometry: designed 905 wide, columns at x 150 / 430 / 700, nodes 12px
+  wide with 2px corners, all pay = 400px. Drawn 1:1 at the card's width
+  (measured with a ResizeObserver, never under 760px), so the height (about
+  440px) and the 13px labels never change: on a wider card the 150px left of
+  column 1 and 205px right of column 3 stay put, and the columns spread out
+  so the ribbons get longer. Gaps: 16px in the first two columns,
   9px between providers, 17px before "Left for everything else". Nodes are
   at least 3px tall.
 - Ribbons are cubic curves from node edge to node edge, filled solid with

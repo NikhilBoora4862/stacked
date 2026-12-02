@@ -1,7 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import { useLayoutEffect, useRef, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { formatCents, formatDueDate } from "@/lib/format";
 import {
+  FLOW_DESIGN_WIDTH,
   flowCaption,
   flowLayout,
   flowSummary,
@@ -35,6 +39,26 @@ function ribbonFill(color: FlowColor): string {
 }
 
 const HEADING_ID = "paycheck-flow";
+
+/**
+ * The width of the element `ref` points at, kept current with a
+ * ResizeObserver. `fallback` until the first measurement.
+ */
+function useElementWidth<T extends HTMLElement>(fallback: number) {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(fallback);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setWidth(el.clientWidth);
+    const observer = new ResizeObserver(([entry]) =>
+      setWidth(Math.floor(entry.contentRect.width)),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
 
 /**
  * "Where your next two paychecks go": paychecks → BNPL and kept → each
@@ -74,9 +98,34 @@ export function PaycheckFlowCard({
       </section>
     );
   }
+  return (
+    <FlowChart
+      items={items}
+      schedule={schedule}
+      today={today}
+      className={className}
+    />
+  );
+}
 
+function FlowChart({
+  items,
+  schedule,
+  today,
+  className,
+}: {
+  items: { plan: Plan; payments: Payment[] }[];
+  schedule: PaySchedule;
+  today: ISODate;
+  className?: string;
+}) {
+  // The chart is drawn 1:1 at the card's width (never narrower than 760px):
+  // a wider card spreads the columns out, while the height and the 13px
+  // labels stay the same.
+  const [regionRef, regionWidth] =
+    useElementWidth<HTMLDivElement>(FLOW_DESIGN_WIDTH);
   const flow = paycheckFlow(items, schedule, today, 2);
-  const layout = flowLayout(flow, today);
+  const layout = flowLayout(flow, today, regionWidth);
   const hasShortfall = flow.shortfallCents > 0;
 
   return (
@@ -93,6 +142,7 @@ export function PaycheckFlowCard({
 
       {/* Scrolls sideways inside the card below 760px, like the design. */}
       <div
+        ref={regionRef}
         tabIndex={0}
         role="region"
         aria-label="Paycheck flow chart"
@@ -101,7 +151,8 @@ export function PaycheckFlowCard({
         <div className="min-w-[760px]">
           <svg
             viewBox={`0 0 ${layout.width} ${layout.height}`}
-            width="100%"
+            width={layout.width}
+            height={layout.height}
             role="img"
             aria-label={flowSummary(flow, today)}
             className="block"

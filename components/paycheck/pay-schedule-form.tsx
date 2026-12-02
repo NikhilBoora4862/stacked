@@ -73,7 +73,11 @@ export function PayScheduleForm({
     : undefined;
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="surface space-y-5 p-5 lg:p-[22px]"
+    >
       <Field
         id="frequency"
         label="How often are you paid?"
@@ -120,7 +124,7 @@ export function PayScheduleForm({
         hint={TAKE_HOME_HINT}
       >
         <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
+          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted">
             $
           </span>
           <Input
@@ -139,13 +143,13 @@ export function PayScheduleForm({
         </div>
       </Field>
 
-      <p className="flex items-start gap-2 rounded-2xl bg-surface-2 px-4 py-3 text-sm text-muted-foreground">
-        <LockIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <p className="flex items-start gap-2 rounded-xl bg-surface-2 px-4 py-3 text-[13px] text-muted">
+        <LockIcon aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={1.8} />
         Your pay info stays on this device. It&apos;s never uploaded.
       </p>
 
       {saveError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm font-medium text-red">
           {saveError}
         </p>
       )}
@@ -155,7 +159,8 @@ export function PayScheduleForm({
           <Button
             type="button"
             variant="outline"
-            className="h-11 flex-1 text-base"
+            size="lg"
+            className="flex-1"
             onClick={onCancel}
           >
             Cancel
@@ -163,7 +168,8 @@ export function PayScheduleForm({
         )}
         <Button
           type="submit"
-          className="h-11 flex-1 text-base"
+          size="lg"
+          className="flex-1"
           disabled={saving}
         >
           {saving ? "Saving…" : "Save pay schedule"}

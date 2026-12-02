@@ -10,24 +10,24 @@ export function SchedulePreview({ plan }: { plan: Plan }) {
   const hidden = payments.length - shown.length;
 
   return (
-    <section aria-label="Payment schedule preview" className="rounded-2xl bg-surface-2 p-4">
-      <p className="text-sm font-medium">
+    <section aria-label="Payment schedule preview" className="surface p-5">
+      <p className="text-[15px] font-semibold">
         {payments.length} {payments.length === 1 ? "payment" : "payments"}
         {totalInterestCents > 0 &&
-          ` · ${formatCents(totalInterestCents)} interest`}
+          `, ${formatCents(totalInterestCents)} interest`}
       </p>
-      <ul className="mt-2 space-y-1 text-sm tabular-nums">
+      <ul className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">
         {shown.map((p) => (
           <li key={p.id} className="flex justify-between">
-            <span className="text-muted-foreground">
+            <span className="text-muted">
               {formatDueDate(p.dueDate, today)}
             </span>
-            <span>{formatCents(p.amountCents)}</span>
+            <span className="font-semibold">{formatCents(p.amountCents)}</span>
           </li>
         ))}
       </ul>
       {hidden > 0 && (
-        <p className="mt-1 text-xs text-muted-foreground">+ {hidden} more</p>
+        <p className="mt-1.5 text-[13px] text-muted">and {hidden} more</p>
       )}
     </section>
   );

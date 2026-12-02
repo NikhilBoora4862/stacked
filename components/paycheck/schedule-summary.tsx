@@ -11,18 +11,18 @@ export function ScheduleSummary({
   onEdit: () => void;
 }) {
   return (
-    <div className="surface flex items-center justify-between gap-3 py-2 pr-3 pl-5">
+    <div className="surface flex items-center justify-between gap-3 py-2 pr-2.5 pl-5">
       <p className="text-sm">
-        <span className="font-medium">
+        <span className="font-semibold">
           {frequencyLabel(schedule.frequency)}
         </span>
-        <span className="text-muted-foreground"> · </span>
-        <span className="tabular-nums">
+        <span className="text-muted">, </span>
+        <span className="font-semibold">
           {formatCents(schedule.netPayCents)}
         </span>
-        <span className="text-muted-foreground"> take-home</span>
+        <span className="text-muted"> take-home</span>
       </p>
-      <Button variant="outline" className="h-11 px-4" onClick={onEdit}>
+      <Button variant="outline" className="h-11 lg:h-[38px]" onClick={onEdit}>
         Edit
       </Button>
     </div>

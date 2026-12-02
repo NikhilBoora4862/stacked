@@ -1,3 +1,4 @@
+import { providerLabel } from "./plan-form";
 import { generatePayments } from "./schedule";
 import type { Payment, PaymentStatusOverride, Plan } from "./types";
 
@@ -116,4 +117,30 @@ export function sortPlansForList<T extends { payments: Payment[] }>(
         a.i - b.i,
     )
     .map(({ item }) => item);
+}
+
+/**
+ * Plans whose store or provider matches every word of `query`, ignoring case
+ * and accents ("klarna", "nike after", "cafe" for "Café"). An empty query
+ * matches everything. Keeps the incoming order.
+ */
+export function filterPlans<T extends { plan: Plan }>(
+  items: T[],
+  query: string,
+): T[] {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return items;
+  return items.filter(({ plan }) => {
+    const text = fold(`${plan.merchant} ${providerLabel(plan.provider)}`);
+    return words.every((w) => text.includes(w));
+  });
+}
+
+/** Lower case, without accents. */
+function fold(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
 }

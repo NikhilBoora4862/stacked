@@ -14,15 +14,13 @@ export default function NotFound() {
     <>
     <PageHeader title="Page not found" />
     <PageBody>
-    <div className="py-10 lg:py-16">
-      <p className="text-muted-foreground lg:text-lg">
+    <div className="surface max-w-xl p-6">
+      <h2 className="text-[17px] font-bold">We couldn&apos;t find that page</h2>
+      <p className="mt-1 text-sm text-muted">
         The link may be broken, or the page may have moved.
       </p>
-      <div className="mt-8 flex gap-3">
-        <Link
-          href="/"
-          className={cn(buttonVariants(), "h-12 px-6 text-base")}
-        >
+      <div className="mt-5 flex gap-2">
+        <Link href="/" className={buttonVariants()}>
           Back to the dashboard
         </Link>
         {/* Tablet and up: room for a second way back in. */}
@@ -30,7 +28,7 @@ export default function NotFound() {
           href="/plans"
           className={cn(
             buttonVariants({ variant: "outline" }),
-            "hidden h-12 px-6 text-base md:inline-flex",
+            "hidden md:inline-flex",
           )}
         >
           See your plans

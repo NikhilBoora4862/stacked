@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { ProviderDot } from "@/components/provider-colors";
+import { StoreAvatar } from "@/components/store-avatar";
 import { Badge } from "@/components/ui/badge";
 import { formatCents, formatDueDate } from "@/lib/format";
+import type { PlanWithPayments } from "@/lib/hooks";
 import { providerLabel } from "@/lib/plan-form";
 import { needsAttention, summarizePlan } from "@/lib/plan-payments";
-import type { PlanWithPayments } from "@/lib/hooks";
 
 export function PlanCard({
   item,
@@ -16,46 +16,46 @@ export function PlanCard({
   const { plan, payments } = item;
   const s = summarizePlan(payments);
   const done = s.paidCount === s.totalCount;
-  const overdue = needsAttention(payments, today);
+  const late = needsAttention(payments, today);
 
   return (
     <Link
       href={`/plans/view?id=${encodeURIComponent(plan.id)}`}
-      className="surface flex h-full flex-col p-5 transition-colors hover:bg-surface-2/40 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+      className="surface flex h-full flex-col p-[18px] transition-colors hover:border-line-2"
     >
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-bold text-2xl leading-tight">
-            {plan.merchant}
-          </p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
-            <ProviderDot provider={plan.provider} className="size-2" />
+      <div className="mb-4 flex items-center gap-3">
+        <StoreAvatar
+          merchant={plan.merchant}
+          provider={plan.provider}
+          className="size-[38px] rounded-xl text-sm font-bold"
+        />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-semibold">{plan.merchant}</p>
+          <p className="truncate text-[13px] text-muted">
             {providerLabel(plan.provider)}
           </p>
         </div>
         <div className="text-right">
-          <p className="font-medium tabular-nums">
+          <p className="text-[15px] font-bold">
             {formatCents(s.remainingCents)}
           </p>
-          <p className="text-xs text-muted-foreground tabular-nums">
-            of {formatCents(s.totalCents)}
-          </p>
+          <p className="text-xs text-muted">of {formatCents(s.totalCents)}</p>
         </div>
       </div>
 
       {/* mt-auto keeps footers lined up across a row of cards; wraps when narrow. */}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t pt-3 text-sm">
-        <span className="text-muted-foreground">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line pt-3 text-[13px]">
+        <span className="text-muted">
           {s.paidCount} of {s.totalCount} paid
         </span>
         {done ? (
           <Badge variant="secondary">Paid off</Badge>
         ) : (
           <span className="flex flex-wrap items-center gap-2">
-            {overdue && <Badge variant="destructive">Past due</Badge>}
+            {late && <Badge variant="destructive">Past due</Badge>}
             {s.nextPayment && (
-              <span className="tabular-nums">
-                Next {formatCents(s.nextPayment.amountCents)} ·{" "}
+              <span className="font-medium">
+                Next {formatCents(s.nextPayment.amountCents)} on{" "}
                 {formatDueDate(s.nextPayment.dueDate, today)}
               </span>
             )}

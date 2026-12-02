@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyStatuses,
   editImpact,
+  filterPlans,
   isOverdue,
   paymentsForPlan,
   summarizePlan,
@@ -138,5 +139,45 @@ describe("summarizePlan / isOverdue", () => {
     expect(isOverdue(p0, "2026-03-06")).toBe(false);
     expect(isOverdue({ ...p0, status: "missed" }, "2026-03-07")).toBe(false);
     expect(isOverdue({ ...p0, status: "paid" }, "2026-03-07")).toBe(false);
+  });
+});
+
+describe("filterPlans", () => {
+  const make = (id: string, merchant: string, provider: Plan["provider"]) => ({
+    plan: { ...plan(), id, merchant, provider },
+  });
+  const items = [
+    make("1", "Nike", "afterpay"),
+    make("2", "Café Luna", "klarna"),
+    make("3", "Apple", "affirm"),
+    make("4", "Target", "paypal"),
+  ];
+  const ids = (q: string) => filterPlans(items, q).map((i) => i.plan.id);
+
+  it("matches the store or the provider, ignoring case", () => {
+    expect(ids("nike")).toEqual(["1"]);
+    expect(ids("KLARNA")).toEqual(["2"]);
+    expect(ids("pay in 4")).toEqual(["4"]);
+  });
+
+  it("matches every word, in any order, across store and provider", () => {
+    expect(ids("afterpay nike")).toEqual(["1"]);
+    expect(ids("nike klarna")).toEqual([]);
+  });
+
+  it("ignores accents and extra spaces", () => {
+    expect(ids("  cafe   ")).toEqual(["2"]);
+    expect(ids("café")).toEqual(["2"]);
+  });
+
+  it("matches part of a word", () => {
+    expect(ids("app")).toEqual(["3"]);
+    expect(ids("a")).toEqual(["1", "2", "3", "4"]);
+  });
+
+  it("returns everything for an empty query, and nothing for no match", () => {
+    expect(ids("")).toEqual(["1", "2", "3", "4"]);
+    expect(ids("   ")).toEqual(["1", "2", "3", "4"]);
+    expect(ids("zzz")).toEqual([]);
   });
 });

@@ -76,7 +76,7 @@ export function PlanForm({
       noValidate
       className="grid max-w-xl gap-5 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-x-12"
     >
-      <div className="space-y-5 lg:col-start-1">
+      <div className="surface space-y-5 p-5 lg:col-start-1 lg:p-[22px]">
         <Field id="provider" label="Provider">
           <NativeSelect
             id="provider"
@@ -109,7 +109,7 @@ export function PlanForm({
         <div className="grid grid-cols-2 gap-3">
           <Field id="amount" label="Purchase total" error={errors.amount}>
             <div className="relative">
-              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
+              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted">
                 $
               </span>
               <Input
@@ -194,7 +194,7 @@ export function PlanForm({
 
         {values.planType === "pay_in_4" && (
           <div className="flex min-h-11 items-center justify-between gap-4">
-            <Label htmlFor="firstPaymentAtPurchase" className="text-base font-normal">
+            <Label htmlFor="firstPaymentAtPurchase" className="text-[15px] font-medium">
               First payment at checkout
             </Label>
             <Switch
@@ -226,13 +226,13 @@ export function PlanForm({
           !result.ok && "hidden lg:block",
         )}
       >
-        <h2 className="mb-3 hidden font-bold text-2xl leading-tight lg:block">
+        <h2 className="mb-3 hidden text-[17px] font-bold lg:block">
           Payment schedule
         </h2>
         {result.ok ? (
           <SchedulePreview plan={result.plan} />
         ) : (
-          <p className="hidden rounded-2xl bg-surface-2 p-4 text-sm text-muted-foreground lg:block">
+          <p className="surface hidden p-5 text-sm text-muted lg:block">
             Fill in the store and purchase total to see every payment here.
           </p>
         )}
@@ -240,7 +240,7 @@ export function PlanForm({
 
       <div className="space-y-5 lg:col-start-1">
         {saveError && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm font-medium text-red">
             {saveError}
           </p>
         )}
@@ -248,7 +248,8 @@ export function PlanForm({
         <Button
           type="submit"
           disabled={saving}
-          className="h-12 w-full text-base"
+          size="lg"
+          className="w-full"
         >
           {saving ? "Saving…" : submitLabel}
         </Button>

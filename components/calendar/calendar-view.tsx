@@ -81,10 +81,10 @@ export function CalendarView() {
           </div>
         </div>
         {plans.length === 0 && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted">
             <Link
               href="/plans/new"
-              className="font-medium text-amber-text underline underline-offset-4"
+              className="font-semibold text-amber-text underline underline-offset-4"
             >
               Add a plan
             </Link>{" "}

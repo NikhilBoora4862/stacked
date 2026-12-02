@@ -1,58 +1,57 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { ReactNode } from "react";
 import { ImageResponse } from "next/og";
 
 /*
  * Link-preview card (LinkedIn, iMessage, X, ...), in the dark theme from
- * DESIGN.md: the logo and wordmark, the headline in Instrument Serif, and a
- * small "Everything you owe" card with sample numbers. Provider colours are
- * the dark-mode tokens; no provider logos.
+ * DESIGN.md: the logo and wordmark, a bold Manrope headline, and three stat
+ * tiles with the sample data's numbers on Dec 1, 2026. No provider logos.
  */
 export const alt =
-  "Stacked: all your Buy Now, Pay Later plans in one place. A card shows $1,740.15 owed across five plans.";
+  "Stacked: all your Buy Now, Pay Later plans in one place. Sample tiles show $1,740.15 owed, $35.00 overdue and $811.52 left from Friday's check.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 // Dark-mode tokens (app/globals.css).
-const BG = "#0F1412";
-const CARD = "#171E1B";
-const CARD_BORDER = "#26302B";
-const INK = "#EDE6D6";
-const MUTED = "#A8A08F";
+const PAGE = "#141517";
+const SURFACE = "#1D1F22";
+const SURFACE_2 = "#25272B";
+const LINE = "#2A2C30";
+const INK = "#ECEDEF";
+const MUTED = "#9AA0AB";
 const AMBER = "#F59E0B";
-const STACKED_SURFACE = "#211F11";
-const STACKED_BORDER = "#423210";
+const RED = "#FF6B6B";
+const RED_BG = "#3A1E20";
+const GREEN = "#34C38F";
+const GREEN_BG = "#14352A";
 
-// The demo data's split of $1,740.15, largest first (dashboard order).
-const SEGMENTS = [
-  { label: "Affirm", color: "#7FB08A", share: 1289.69 },
-  { label: "Zip", color: "#8C7A5C", share: 229.99 },
-  { label: "Afterpay", color: "#FB923C", share: 105.0 },
-  { label: "Klarna", color: "#E5C07B", share: 67.47 },
-  { label: "PayPal", color: "#7393B3", share: 48.0 },
-];
-
-// Bar geometry from the 64×64 app icon (app/icon.svg).
-const BARS = [
-  { x: 18, y: 16, w: 28, color: AMBER },
-  { x: 14, y: 28, w: 36, color: INK },
-  { x: 14, y: 40, w: 36, color: INK },
-];
-
-function LogoBars({ size: px }: { size: number }) {
-  const s = px / 64;
+/** The logo (components/logo-mark.tsx): 36×32 units, 3-unit corners. */
+function Logo({ scale }: { scale: number }) {
+  const bars = [
+    { x: 4, y: 0, w: 28, color: AMBER },
+    { x: 0, y: 12, w: 36, color: INK },
+    { x: 0, y: 24, w: 36, color: INK },
+  ];
   return (
-    <div style={{ width: px, height: px, display: "flex", position: "relative" }}>
-      {BARS.map((b) => (
+    <div
+      style={{
+        width: 36 * scale,
+        height: 32 * scale,
+        display: "flex",
+        position: "relative",
+      }}
+    >
+      {bars.map((b) => (
         <div
           key={b.y}
           style={{
             position: "absolute",
-            left: b.x * s,
-            top: b.y * s,
-            width: b.w * s,
-            height: 8 * s,
-            borderRadius: 4 * s,
+            left: b.x * scale,
+            top: b.y * scale,
+            width: b.w * scale,
+            height: 8 * scale,
+            borderRadius: 3 * scale,
             background: b.color,
           }}
         />
@@ -61,161 +60,197 @@ function LogoBars({ size: px }: { size: number }) {
   );
 }
 
+/** A 24-unit line icon at 1.8 stroke, as in components/icons.tsx. */
+function Icon({ color, children }: { color: string; children: ReactNode }) {
+  return (
+    <svg
+      width="26"
+      height="26"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {children}
+    </svg>
+  );
+}
+
+const TILES = [
+  {
+    label: "Total owed",
+    amount: "$1,740.15",
+    amountColor: INK,
+    context: "Across 5 active plans",
+    chipBg: SURFACE_2,
+    icon: (
+      <Icon color={INK}>
+        <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+        <path d="m3 13 9 5 9-5" />
+      </Icon>
+    ),
+  },
+  {
+    label: "Overdue",
+    amount: "$35.00",
+    amountColor: RED,
+    context: "Nike, since Nov 25",
+    chipBg: RED_BG,
+    icon: (
+      <Icon color={RED}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7.5v5.5M12 16.5h.01" />
+      </Icon>
+    ),
+  },
+  {
+    label: "Left from Friday's check",
+    amount: "$811.52",
+    amountColor: INK,
+    context: "of $1,150.00 after BNPL",
+    chipBg: GREEN_BG,
+    icon: (
+      <Icon color={GREEN}>
+        <path d="M4 7.5V6a2 2 0 0 1 2-2h11" />
+        <rect x="3" y="7" width="18" height="13" rx="3" />
+        <path d="M16.5 13.5h1.5" />
+      </Icon>
+    ),
+  },
+];
+
 const fontsDir = join(process.cwd(), "assets/fonts");
 
 export default async function OpengraphImage() {
-  const [serif, serifItalic, sans, sansMedium] = await Promise.all([
-    readFile(join(fontsDir, "InstrumentSerif-Regular.woff")),
-    readFile(join(fontsDir, "InstrumentSerif-Italic.woff")),
-    readFile(join(fontsDir, "Geist-Regular.woff")),
-    readFile(join(fontsDir, "Geist-Medium.woff")),
+  const [medium, bold, extraBold] = await Promise.all([
+    readFile(join(fontsDir, "Manrope-Medium.woff")),
+    readFile(join(fontsDir, "Manrope-Bold.woff")),
+    readFile(join(fontsDir, "Manrope-ExtraBold.woff")),
   ]);
 
   return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          alignItems: "center",
-          gap: 56,
-          padding: "0 72px",
-          background: BG,
-          color: INK,
-          fontFamily: "Geist",
-        }}
-      >
-        {/* Left: brand, headline, pitch */}
-        <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <LogoBars size={60} />
-            <div style={{ fontFamily: "Instrument Serif", fontSize: 52 }}>
-              Stacked
-            </div>
-          </div>
-          {/* Explicit lines: Satori sets an inline italic span as its own block. */}
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              marginTop: 40,
-              fontFamily: "Instrument Serif",
-              fontSize: 76,
-              lineHeight: 1.04,
-              letterSpacing: -1,
-            }}
-          >
-            <div>All your Buy Now,</div>
-            <div>Pay Later plans in</div>
-            <div style={{ display: "flex" }}>
-              <span style={{ fontStyle: "italic" }}>one place</span>.
-            </div>
-          </div>
-          <div
-            style={{
-              marginTop: 28,
-              fontSize: 27,
-              lineHeight: 1.4,
-              color: MUTED,
-              maxWidth: 560,
-            }}
-          >
-            See what you owe, when it&apos;s due, and how much of your next
-            paycheck it takes.
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        alignItems: "center",
+        gap: 56,
+        padding: "0 72px",
+        background: PAGE,
+        color: INK,
+        fontFamily: "Manrope",
+        fontWeight: 500,
+      }}
+    >
+      {/* Left: brand, headline, pitch */}
+      <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <Logo scale={1.5} />
+          <div style={{ fontSize: 40, fontWeight: 800, letterSpacing: -0.8 }}>
+            Stacked
           </div>
         </div>
-
-        {/* Right: a slice of the dashboard */}
         <div
           style={{
-            width: 420,
             display: "flex",
             flexDirection: "column",
-            gap: 16,
+            marginTop: 44,
+            fontSize: 66,
+            fontWeight: 800,
+            lineHeight: 1.08,
+            letterSpacing: -1.6,
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              padding: 32,
-              borderRadius: 28,
-              background: CARD,
-              border: `2px solid ${CARD_BORDER}`,
-            }}
-          >
-            <div style={{ fontSize: 22, color: MUTED }}>Everything you owe</div>
-            <div
-              style={{
-                marginTop: 6,
-                fontFamily: "Instrument Serif",
-                fontSize: 88,
-                lineHeight: 1,
-                letterSpacing: -2,
-              }}
-            >
-              $1,740.15
-            </div>
-            <div style={{ display: "flex", gap: 4, marginTop: 26, height: 14 }}>
-              {SEGMENTS.map((seg) => (
-                <div
-                  key={seg.label}
-                  style={{
-                    flexGrow: seg.share,
-                    flexBasis: 0,
-                    minWidth: 12,
-                    height: 14,
-                    borderRadius: 7,
-                    background: seg.color,
-                  }}
-                />
-              ))}
-            </div>
-            <div style={{ marginTop: 18, fontSize: 22, color: MUTED }}>
-              Across 5 active plans
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              padding: "22px 32px",
-              borderRadius: 28,
-              background: STACKED_SURFACE,
-              border: `2px solid ${STACKED_BORDER}`,
-            }}
-          >
-            <div
-              style={{
-                fontFamily: "Instrument Serif",
-                fontSize: 36,
-                color: AMBER,
-                lineHeight: 1.1,
-              }}
-            >
-              A busy week is coming.
-            </div>
-            <div style={{ marginTop: 6, fontSize: 22, color: "#E5D2B0" }}>
-              3 payments, $280.99, all in one week.
-            </div>
-          </div>
+          <div>All your Buy Now,</div>
+          <div>Pay Later plans</div>
+          <div>in one place.</div>
+        </div>
+        <div
+          style={{
+            marginTop: 26,
+            fontSize: 26,
+            lineHeight: 1.45,
+            color: MUTED,
+            maxWidth: 560,
+          }}
+        >
+          See what you owe, when it&apos;s due, and how much of your next
+          paycheck it takes.
         </div>
       </div>
-    ),
+
+      {/* Right: three of the dashboard's stat tiles */}
+      <div
+        style={{
+          width: 400,
+          display: "flex",
+          flexDirection: "column",
+          gap: 16,
+        }}
+      >
+        {TILES.map((tile) => (
+          <div
+            key={tile.label}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              padding: "22px 26px 20px",
+              borderRadius: 20,
+              background: SURFACE,
+              border: `2px solid ${LINE}`,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+              }}
+            >
+              <div style={{ fontSize: 21, fontWeight: 700, color: MUTED }}>
+                {tile.label}
+              </div>
+              <div
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: 12,
+                  background: tile.chipBg,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {tile.icon}
+              </div>
+            </div>
+            <div
+              style={{
+                marginTop: -4,
+                fontSize: 44,
+                fontWeight: 800,
+                letterSpacing: -0.9,
+                color: tile.amountColor,
+              }}
+            >
+              {tile.amount}
+            </div>
+            <div style={{ marginTop: 2, fontSize: 19, color: MUTED }}>
+              {tile.context}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>,
     {
       ...size,
       fonts: [
-        { name: "Instrument Serif", data: serif, weight: 400, style: "normal" },
-        {
-          name: "Instrument Serif",
-          data: serifItalic,
-          weight: 400,
-          style: "italic",
-        },
-        { name: "Geist", data: sans, weight: 400, style: "normal" },
-        { name: "Geist", data: sansMedium, weight: 500, style: "normal" },
+        { name: "Manrope", data: medium, weight: 500, style: "normal" },
+        { name: "Manrope", data: bold, weight: 700, style: "normal" },
+        { name: "Manrope", data: extraBold, weight: 800, style: "normal" },
       ],
     },
   );

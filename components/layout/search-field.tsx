@@ -9,21 +9,32 @@ import { cn } from "@/lib/utils";
  * Searches plans by store or provider: submits to /plans?q=. Shows the
  * current query while you're on the results.
  */
+type Variant = "phone" | "page";
+
+/** The phone's rounded 48px field, or the 10px-corner field on a page. */
+const LABEL: Record<Variant, string> = {
+  phone: "h-12 rounded-[24px] border-line px-4 focus-within:border-input-line",
+  page: "h-11 rounded-lg border-input-line px-3",
+};
+
 export function SearchField({
   id,
   className,
   autoFocusOnHash = false,
+  variant = "phone",
 }: {
   id: string;
   className?: string;
   /** Focus the field when the URL hash is #search (the sidebar's search link). */
   autoFocusOnHash?: boolean;
+  variant?: Variant;
 }) {
   return (
     <SearchForm
       id={id}
       className={className}
       autoFocusOnHash={autoFocusOnHash}
+      variant={variant}
     />
   );
 }
@@ -32,18 +43,23 @@ function SearchForm({
   id,
   className,
   autoFocusOnHash,
+  variant,
   query = "",
 }: {
   id: string;
   className?: string;
   autoFocusOnHash: boolean;
+  variant: Variant;
   query?: string;
 }) {
   return (
     <Form action="/plans" role="search" className={cn("min-w-0", className)}>
       <label
         htmlFor={id}
-        className="flex h-12 items-center gap-2 rounded-[24px] border border-line bg-surface px-4 text-muted focus-within:border-input-line"
+        className={cn(
+          "flex items-center gap-2 border bg-surface text-muted",
+          LABEL[variant],
+        )}
       >
         <SearchIcon size={18} />
         <span className="sr-only">Search plans and stores</span>
@@ -74,6 +90,7 @@ export function SearchFieldWithQuery(props: {
   id: string;
   className?: string;
   autoFocusOnHash?: boolean;
+  variant?: Variant;
 }) {
   const pathname = usePathname();
   const q = useSearchParams().get("q") ?? "";
@@ -81,6 +98,7 @@ export function SearchFieldWithQuery(props: {
     <SearchForm
       {...props}
       autoFocusOnHash={props.autoFocusOnHash ?? false}
+      variant={props.variant ?? "phone"}
       query={pathname === "/plans" ? q : ""}
     />
   );

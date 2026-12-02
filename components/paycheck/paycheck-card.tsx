@@ -18,26 +18,26 @@ export function PaycheckCard({
   const over = check.level === "over";
 
   return (
-    <li className="surface flex flex-col p-5">
+    <li className="surface flex flex-col p-5 lg:p-[22px]">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-bold text-2xl leading-tight">
+          <h3 className="text-[17px] font-bold">
             {formatPayDate(check.payDate, today)}
-          </h2>
-          <p className="text-sm text-muted-foreground">
+          </h3>
+          <p className="text-[13px] text-muted">
             Covers {formatDateRange(check.payDate, check.windowEndDate, today)}
           </p>
         </div>
         <p className="text-right">
           <span
             className={cn(
-              "block font-bold text-4xl leading-none tabular-nums",
-              over && "text-destructive",
+              "block text-[27px] leading-tight font-extrabold tracking-[-0.02em]",
+              over && "text-red",
             )}
           >
             {formatPercent(check.percentOfPay)}
           </span>
-          <span className="text-xs text-muted-foreground">committed</span>
+          <span className="text-xs text-muted">committed</span>
         </p>
       </div>
 
@@ -50,30 +50,30 @@ export function PaycheckCard({
       {/* Above the stats (not below) so the stats rows line up across a row
           of cards whether or not a card has this note. */}
       {check.overdueCents > 0 && (
-        <p className="-mt-1 mb-4 text-sm font-medium text-destructive tabular-nums">
+        <p className="-mt-1 mb-4 text-[13px] font-semibold text-red">
           Includes {formatCents(check.overdueCents)} overdue
         </p>
       )}
 
-      <dl className="mt-auto grid grid-cols-3 gap-2 border-t pt-3 text-sm">
+      <dl className="mt-auto grid grid-cols-3 gap-2 border-t border-line pt-3 text-[13px]">
         <div>
-          <dt className="text-muted-foreground">Take-home</dt>
-          <dd className="font-medium tabular-nums">
+          <dt className="text-muted">Take-home</dt>
+          <dd className="text-[15px] font-semibold">
             {formatCents(check.netPayCents)}
           </dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">BNPL due</dt>
-          <dd className="font-medium tabular-nums">
+          <dt className="text-muted">BNPL due</dt>
+          <dd className="text-[15px] font-semibold">
             {formatCents(check.committedCents)}
           </dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">{over ? "Short" : "Left"}</dt>
+          <dt className="text-muted">{over ? "Short" : "Left"}</dt>
           <dd
             className={cn(
-              "font-medium tabular-nums",
-              over && check.remainingCents < 0 && "text-destructive",
+              "text-[15px] font-semibold",
+              over && check.remainingCents < 0 && "text-red",
             )}
           >
             {formatCents(Math.abs(check.remainingCents))}

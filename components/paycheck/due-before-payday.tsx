@@ -1,4 +1,4 @@
-import { PaymentListRow } from "@/components/dashboard/payment-list-row";
+import { PaymentListRow } from "@/components/payment-list-row";
 import type { DuePayment } from "@/lib/dashboard";
 import { formatCents, formatPayDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -26,18 +26,18 @@ export function DueBeforePayday({
       <div>
         <h2
           id="due-before-payday"
-          className="font-bold text-2xl leading-tight"
+          className="text-[17px] font-bold"
         >
           Due before your next payday:{" "}
           <span className="tabular-nums">{formatCents(totalCents)}</span>
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-[13px] text-muted">
           These come out of what you have now, before{" "}
           {formatPayDate(firstPayDate, today)}. Unpaid ones roll onto that
           paycheck.
         </p>
       </div>
-      <ul className="surface @container divide-y overflow-hidden">
+      <ul className="surface divide-y divide-line overflow-hidden">
         {items.map((item) => (
           <PaymentListRow key={item.payment.id} item={item} today={today} />
         ))}

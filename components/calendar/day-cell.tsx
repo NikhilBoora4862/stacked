@@ -42,14 +42,14 @@ export function DayCell({
       className={cn(
         "flex h-16 w-full flex-col items-center gap-0.5 rounded-xl pt-1 transition-colors md:h-20 md:gap-1 md:pt-2 xl:h-24 hover:bg-surface-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
         // Muted text (not opacity) so neighbouring-month dates keep 4.5:1.
-        !day.inMonth && "text-muted-foreground",
+        !day.inMonth && "text-muted",
         selected && "bg-surface-2 ring-2 ring-ring",
       )}
     >
       <span
         className={cn(
-          "flex size-6 items-center justify-center rounded-full text-sm tabular-nums md:size-8 md:text-base",
-          day.isToday && "bg-primary font-semibold text-primary-foreground",
+          "flex size-6 items-center justify-center rounded-md text-sm md:size-8 md:rounded-lg md:text-[15px]",
+          day.isToday && "bg-amber font-bold text-on-amber",
         )}
       >
         {Number(day.date.slice(8))}
@@ -63,13 +63,13 @@ export function DayCell({
               // A hairline in the card colour keeps tan and gold dots from
               // blending into the amber stacked-week band.
               className={cn(
-                "ring-1 ring-card md:size-2",
+                "ring-1 ring-surface md:size-2",
                 p.tone === "paid" && "opacity-40",
               )}
             />
           ))}
           {extra > 0 && (
-            <span className="text-[9px] leading-none text-muted-foreground">
+            <span className="text-[9px] leading-none text-muted">
               +{extra}
             </span>
           )}
@@ -79,9 +79,9 @@ export function DayCell({
         <span
           aria-hidden
           className={cn(
-            "text-[10px] leading-tight font-medium tabular-nums md:text-xs",
-            overdue ? "text-destructive" : "text-foreground",
-            allPaid && "text-muted-foreground",
+            "text-[10px] leading-tight font-semibold md:text-xs",
+            overdue ? "text-red" : "text-ink",
+            allPaid && "text-muted",
           )}
         >
           {allPaid ? (

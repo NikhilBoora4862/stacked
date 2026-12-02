@@ -34,7 +34,7 @@ export default function AboutPage() {
         on the right (grid placement; the DOM keeps the phone order). */}
     <article className="grid gap-8 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_auto_1fr] lg:gap-x-12 xl:gap-x-16">
       <div className="space-y-4 lg:col-start-1">
-        <p className="leading-relaxed">
+        <p className="text-[15px] leading-relaxed">
           I&apos;m a high school student in Lexington, South Carolina. I wrote a
           working paper on why Buy Now, Pay Later is so popular with young
           adults, and why so many of them fall behind on payments. My argument
@@ -46,12 +46,12 @@ export default function AboutPage() {
 
       <section
         aria-labelledby="key-findings"
-        className="surface space-y-3 self-start p-5 lg:sticky lg:top-10 lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:p-6"
+        className="surface space-y-3 self-start p-5 lg:sticky lg:top-10 lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:p-[22px]"
       >
-        <h2 id="key-findings" className="font-bold text-3xl leading-tight">
+        <h2 id="key-findings" className="text-[17px] font-bold">
           Key findings
         </h2>
-        <ul className="list-disc space-y-4 pl-5 leading-relaxed marker:text-muted-foreground">
+        <ul className="list-disc space-y-3 pl-5 text-[15px] leading-relaxed marker:text-muted">
           <Finding>
             22% of U.S. adults aged 18 to 29 used BNPL in the past year,
             compared with 9% of adults 60 and older.
@@ -66,7 +66,7 @@ export default function AboutPage() {
           </Finding>
         </ul>
         {/* All three findings come from the same report: cite it once. */}
-        <p className="border-t pt-3 text-sm text-muted-foreground">
+        <p className="border-t pt-3 text-sm text-muted">
           Source for all three:{" "}
           <a
             href={FED_REPORT_URL}
@@ -83,10 +83,10 @@ export default function AboutPage() {
         aria-labelledby="what-stacked-does"
         className="space-y-3 lg:col-start-1"
       >
-        <h2 id="what-stacked-does" className="font-bold text-3xl leading-tight">
+        <h2 id="what-stacked-does" className="text-[17px] font-bold">
           What Stacked does about it
         </h2>
-        <p className="leading-relaxed">
+        <p className="text-[15px] leading-relaxed">
           Section 6.3 of my paper proposes an aggregate view: one place that
           shows the total owed across every active plan, because each payment
           is small enough that people don&apos;t add overlapping plans
@@ -95,19 +95,19 @@ export default function AboutPage() {
           the weeks where payments pile up, and how much of your next paycheck
           is already spoken for.
         </p>
-        <p className="leading-relaxed">
+        <p className="text-[15px] leading-relaxed">
           Everything stays in your browser. There&apos;s no account and no
           server, and your financial data never leaves your device.
         </p>
       </section>
 
       <section aria-labelledby="paper" className="space-y-3 lg:col-start-1">
-        <h2 id="paper" className="font-bold text-3xl leading-tight">
+        <h2 id="paper" className="text-[17px] font-bold">
           Read the paper
         </h2>
         <a
           href="/bnpl-paper.pdf"
-          className="inline-flex min-h-11 items-center font-medium text-amber-text underline underline-offset-4"
+          className="inline-flex min-h-11 items-center font-semibold text-amber-text underline underline-offset-4"
         >
           {PAPER_TITLE} (PDF)
         </a>
@@ -115,12 +115,12 @@ export default function AboutPage() {
 
       <Link
         href="/"
-        className="inline-flex min-h-11 items-center justify-self-start text-sm font-medium text-amber-text underline underline-offset-4 lg:col-start-1"
+        className="inline-flex min-h-11 items-center justify-self-start text-sm font-semibold text-amber-text underline underline-offset-4 lg:col-start-1"
       >
         Back to Stacked
       </Link>
 
-      <p className="text-sm text-muted-foreground lg:col-start-1">
+      <p className="text-sm text-muted lg:col-start-1">
         Built with Claude Code. The paper was written with AI assistance,
         disclosed in the paper itself.
       </p>

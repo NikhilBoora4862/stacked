@@ -15,10 +15,10 @@ export function CommitmentBar({
   return (
     <div
       aria-hidden
-      className={cn("h-2 overflow-hidden rounded-full bg-surface-2", className)}
+      className={cn("h-2 overflow-hidden rounded-sm bg-surface-2", className)}
     >
       <div
-        className={cn("h-full rounded-full", COMMITMENT_FILL[level])}
+        className={cn("h-full rounded-sm", COMMITMENT_FILL[level])}
         style={{ width: `${Math.min(percent, 100)}%` }}
       />
     </div>

@@ -4,14 +4,14 @@ import { cn } from "@/lib/utils";
 
 export function PlanNotFound() {
   return (
-    <div className="py-16 text-center">
-      <h2 className="text-2xl leading-tight font-bold">Plan not found</h2>
-      <p className="mt-3 text-muted-foreground">
+    <div className="surface flex flex-col items-center px-6 py-12 text-center">
+      <h2 className="text-[17px] font-bold">Plan not found</h2>
+      <p className="mt-1.5 text-sm text-muted">
         It may have been deleted.
       </p>
       <Link
         href="/plans"
-        className={cn(buttonVariants({ variant: "outline" }), "mt-8 h-12 px-6 text-base")}
+        className={cn(buttonVariants({ variant: "outline" }), "mt-5")}
       >
         Back to your plans
       </Link>

@@ -1,23 +1,27 @@
 "use client";
 
-import {
-  CalendarDaysIcon,
-  LayersIcon,
-  LockIcon,
-  PlusIcon,
-  SparklesIcon,
-  WalletIcon,
-} from "lucide-react";
+import { LockIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { PaycheckFlowCard } from "@/components/dashboard/paycheck-flow-card";
+import { StatTiles } from "@/components/dashboard/stat-tiles";
+import {
+  CalendarIcon,
+  PlansIcon,
+  PlusIcon,
+  WalletIcon,
+} from "@/components/icons";
 import { PAGE_CONTAINER } from "@/components/layout/container";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { buildStatTiles } from "@/lib/dashboard";
+import { demoItems } from "@/lib/demo";
 import { enterDemo } from "@/lib/demo-mode";
 import { cn } from "@/lib/utils";
 
 export function Landing({ today }: { today: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const sample = useMemo(() => demoItems(today), [today]);
 
   async function tryDemo() {
     setLoading(true);
@@ -37,98 +41,103 @@ export function Landing({ today }: { today: string }) {
   }
 
   /*
-   * Phone: one centered column (headline, buttons, what Stacked shows,
-   * privacy note, about link).
-   * Tablet: the same hero, then what Stacked shows as three cards, then the
-   * privacy note and the story side by side. 1280px and up: a two-column
-   * hero with the three cards stacked beside it (at 1024–1279 the space
-   * beside the sidebar is too narrow for two columns, so it stays as tablet).
+   * Phone: headline, buttons, what Stacked shows, privacy and the story.
+   * Tablet and up: a live preview of the dashboard (built from the same
+   * sample data the button loads) sits between the buttons and the cards.
    */
   return (
-    <div className={cn(PAGE_CONTAINER, "pt-10 pb-12 lg:pt-16 lg:pb-20")}>
-      <div className="xl:grid xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:items-center xl:gap-16">
-        <div className="flex flex-col items-center text-center xl:items-start xl:text-left">
-          <h1 className="px-2 font-bold text-5xl leading-[1.05] md:max-w-2xl md:text-6xl lg:text-7xl xl:px-0">
-            All your Buy Now, Pay Later plans in one place.
-          </h1>
-          <p className="mt-4 max-w-sm px-2 text-lg text-muted-foreground md:max-w-xl lg:mt-6 lg:text-xl xl:px-0">
-            See what you owe, when it&apos;s due, and how much of your next
-            paycheck it takes.
-          </p>
+    <div className={cn(PAGE_CONTAINER, "pt-8 pb-12 lg:pt-12 lg:pb-16")}>
+      <h1 className="max-w-3xl text-[34px] leading-[1.1] font-extrabold tracking-[-0.02em] md:text-[46px]">
+        All your Buy Now, Pay Later plans in one place.
+      </h1>
+      <p className="mt-3 max-w-xl text-base text-muted md:text-[17px]">
+        See what you owe, when it&apos;s due, and how much of your next paycheck
+        it takes.
+      </p>
 
-          <div className="mt-8 flex w-full max-w-sm flex-col gap-3 md:w-auto md:max-w-none md:flex-row md:flex-wrap md:justify-center xl:justify-start">
-            <Button
-              className="h-12 text-base md:px-6"
-              onClick={tryDemo}
-              disabled={loading}
-            >
-              <SparklesIcon />{" "}
-              {loading ? "Loading sample data…" : "Try with sample data"}
-            </Button>
-            <Link
-              href="/plans/new"
+      <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+        <Button size="lg" onClick={tryDemo} disabled={loading}>
+          {loading ? "Loading sample data…" : "Try with sample data"}
+        </Button>
+        <Link
+          href="/plans/new"
+          className={buttonVariants({ variant: "outline", size: "lg" })}
+        >
+          <PlusIcon size={16} /> Add your own plans
+        </Link>
+      </div>
+      {error && (
+        <p role="alert" className="mt-3 max-w-sm text-sm font-medium text-red">
+          {error}
+        </p>
+      )}
+
+      <figure className="mt-10 hidden md:block">
+        <figcaption className="mb-2 text-[13px] font-semibold text-muted">
+          A preview with sample data
+        </figcaption>
+        {/* A picture of the dashboard, not a working copy: inert keeps its
+            links and scrolling out of the tab order and away from clicks. */}
+        <div
+          inert
+          className="flex flex-col gap-4 rounded-3xl border border-line bg-page p-4 select-none"
+        >
+          <StatTiles
+            tiles={buildStatTiles(sample.items, today, sample.paySchedule)}
+          />
+          <PaycheckFlowCard
+            items={sample.items}
+            schedule={sample.paySchedule}
+            today={today}
+          />
+        </div>
+      </figure>
+
+      <ul
+        aria-label="What Stacked shows you"
+        className="mt-8 grid gap-3 md:mt-6 md:grid-cols-3 md:gap-3.5"
+      >
+        {FEATURES.map(({ icon, chip, title, body }) => (
+          <li key={title} className="surface flex gap-3.5 p-[18px] md:flex-col">
+            <span
+              aria-hidden
               className={cn(
-                buttonVariants({ variant: "outline" }),
-                "h-12 text-base md:px-6",
+                "grid size-[34px] shrink-0 place-items-center rounded-lg",
+                chip,
               )}
             >
-              <PlusIcon /> Add your own plans
-            </Link>
-          </div>
-          {error && (
-            <p role="alert" className="mt-3 max-w-xs text-sm text-destructive">
-              {error}
-            </p>
-          )}
-        </div>
-
-        <ul
-          aria-label="What Stacked shows you"
-          className="mx-auto mt-10 grid max-w-sm gap-3 md:mx-0 md:mt-12 md:max-w-none md:grid-cols-3 md:gap-4 xl:mt-0 xl:grid-cols-1"
-        >
-          {FEATURES.map(({ icon: Icon, title, body }) => (
-            <li
-              key={title}
-              className="surface flex gap-4 p-4 md:flex-col md:p-5 xl:flex-row"
-            >
-              <span
-                aria-hidden
-                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2"
-              >
-                <Icon className="size-5 text-amber-text" />
-              </span>
-              <span>
-                <span className="block font-bold text-xl leading-tight md:text-2xl">
-                  {title}
-                </span>
-                <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">
-                  {body}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="mt-6 flex flex-col items-center gap-6 md:mt-4 md:grid md:grid-cols-2 md:items-stretch md:gap-4 xl:mt-16">
-        <div className="surface flex w-full max-w-sm flex-col justify-center p-4 md:max-w-none md:p-5">
-          <p className="flex items-start gap-3 text-left text-sm text-muted-foreground">
-            <LockIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-amber-text" />
-            <span>
-              Your plans never leave this device. No account, no server. We
-              only count anonymous page views.
+              {icon}
             </span>
-          </p>
-        </div>
+            <span>
+              <span className="block text-[15px] font-bold">{title}</span>
+              <span className="mt-1 block text-sm leading-relaxed text-muted">
+                {body}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
 
-        <div className="md:surface md:flex md:flex-col md:items-start md:justify-between md:gap-2 md:p-5">
-          <p className="hidden text-sm text-muted-foreground md:block">
+      <div className="mt-3 grid gap-3 md:mt-3.5 md:grid-cols-2 md:gap-3.5">
+        <p className="surface flex items-start gap-3 p-[18px] text-sm text-muted">
+          <LockIcon
+            aria-hidden
+            className="mt-0.5 size-4 shrink-0 text-amber-text"
+            strokeWidth={1.8}
+          />
+          <span>
+            Your plans never leave this device. No account, no server. We only
+            count anonymous page views.
+          </span>
+        </p>
+        <div className="surface flex flex-col items-start justify-between gap-1 p-[18px]">
+          <p className="text-sm text-muted">
             Stacked is the companion to a research paper on why Buy Now, Pay
             Later plans are so easy to lose track of.
           </p>
           <Link
             href="/about"
-            className="py-2 text-sm font-medium text-amber-text underline underline-offset-4"
+            className="py-1 text-sm font-semibold text-amber-text underline underline-offset-4"
           >
             Why I built this
           </Link>
@@ -138,19 +147,27 @@ export function Landing({ today }: { today: string }) {
   );
 }
 
-const FEATURES = [
+const FEATURES: {
+  icon: ReactNode;
+  chip: string;
+  title: string;
+  body: string;
+}[] = [
   {
-    icon: LayersIcon,
+    icon: <PlansIcon size={18} strokeWidth={2} />,
+    chip: "bg-surface-2 text-ink",
     title: "Everything you owe",
     body: "Afterpay, Klarna, Affirm, PayPal, Sezzle and Zip added up into one number.",
   },
   {
-    icon: CalendarDaysIcon,
+    icon: <CalendarIcon size={18} strokeWidth={2} />,
+    chip: "bg-amber-bg text-amber-text",
     title: "Busy weeks, ahead of time",
     body: "A calendar of every due date, with the weeks where payments stack up marked.",
   },
   {
-    icon: WalletIcon,
+    icon: <WalletIcon size={18} strokeWidth={2} />,
+    chip: "bg-green-bg text-green",
     title: "Your next paycheck",
     body: "How much of each check is already planned for, and how much is still yours.",
   },

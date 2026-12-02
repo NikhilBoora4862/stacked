@@ -24,12 +24,12 @@ export function PaymentRow({
   return (
     <li className="py-4">
       <div className="flex items-center justify-between gap-3">
-        <div className={cn(paid && "text-muted-foreground")}>
-          <p className="font-bold text-2xl leading-tight tabular-nums">
+        <div className={cn(paid && "text-muted")}>
+          <p className="text-[17px] font-bold">
             {formatCents(payment.amountCents)}
           </p>
-          <p className="text-sm text-muted-foreground">
-            Payment {number} · due {formatDueDate(payment.dueDate, today)}
+          <p className="text-[13px] text-muted">
+            Payment {number}, due {formatDueDate(payment.dueDate, today)}
           </p>
         </div>
         <div className="flex items-center gap-1">
@@ -37,7 +37,7 @@ export function PaymentRow({
           {paid && (
             <Button
               variant="ghost"
-              className="-mr-3 h-11 px-3 text-sm"
+              className="-mr-3 h-11 px-3 text-[13px]"
               aria-label={`Undo: mark payment ${number} as not paid`}
               onClick={() => onSetStatus("upcoming")}
             >
@@ -50,7 +50,7 @@ export function PaymentRow({
       {!paid && (
         <div className="mt-2 flex gap-2">
           <Button
-            className="h-11 flex-1 text-base"
+            className="h-11 flex-1 lg:h-[38px]"
             onClick={() => onSetStatus("paid")}
           >
             Mark paid
@@ -58,7 +58,7 @@ export function PaymentRow({
           {payment.status === "upcoming" ? (
             <Button
               variant="outline"
-              className="h-11 flex-1 text-base"
+              className="h-11 flex-1 lg:h-[38px]"
               onClick={() => onSetStatus("missed")}
             >
               Missed
@@ -66,7 +66,7 @@ export function PaymentRow({
           ) : (
             <Button
               variant="outline"
-              className="h-11 flex-1 text-base"
+              className="h-11 flex-1 lg:h-[38px]"
               aria-label={`Undo: mark payment ${number} as not missed`}
               onClick={() => onSetStatus("upcoming")}
             >

@@ -24,7 +24,7 @@ export default function AppleIcon() {
           height: "100%",
           display: "flex",
           position: "relative",
-          background: "#0A0A0A",
+          background: "#16181D",
         }}
       >
         {bars.map((b) => (
@@ -36,7 +36,7 @@ export default function AppleIcon() {
               top: b.y * s,
               width: b.w * s,
               height: 8 * s,
-              borderRadius: 4 * s,
+              borderRadius: 3 * s,
               background: b.color,
             }}
           />

@@ -44,7 +44,7 @@ export function ProviderLegend({ providers }: { providers: Provider[] }) {
   return (
     <ul
       aria-label="Provider colors"
-      className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+      className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
     >
       {shown.map((p) => (
         <li key={p.value} className="flex items-center gap-1.5">

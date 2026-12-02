@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { PencilIcon, Trash2Icon } from "lucide-react";
-import { ProviderDot } from "@/components/provider-colors";
+import { StoreAvatar } from "@/components/store-avatar";
 import { PageBody, PageHeader, PageSkeleton } from "@/components/layout/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { usePlan } from "@/lib/hooks";
@@ -75,19 +75,28 @@ export function PlanDetail() {
        * (grid placement; the DOM keeps the phone order).
        */}
       <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8 xl:gap-x-10">
-        <section className="surface mt-2 p-5 lg:col-start-1 lg:row-start-1 lg:mt-0 lg:p-6">
-          <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
-            <ProviderDot provider={plan.provider} className="size-2" />
-            {providerLabel(plan.provider)} · {planTypeLabel}
-            {plan.planType === "monthly" && ` · ${plan.aprPercent ?? 0}% APR`}
-          </p>
+        <section className="surface mt-1 p-5 lg:col-start-1 lg:row-start-1 lg:mt-0 lg:p-[22px]">
+          <div className="flex items-center gap-3">
+            <StoreAvatar
+              merchant={plan.merchant}
+              provider={plan.provider}
+              className="size-11 rounded-xl text-base font-bold"
+            />
+            <p className="min-w-0 text-sm text-muted">
+              <span className="block text-[15px] font-semibold text-ink">
+                {providerLabel(plan.provider)}
+              </span>
+              {planTypeLabel}
+              {plan.planType === "monthly" && `, ${plan.aprPercent ?? 0}% APR`}
+            </p>
+          </div>
 
-          <p className="mt-5 text-sm text-muted-foreground">Still to pay</p>
-          <p className="font-bold text-5xl leading-none tabular-nums">
+          <p className="mt-5 text-sm font-semibold text-muted">Still to pay</p>
+          <p className="mt-1 text-[34px] leading-tight font-extrabold tracking-[-0.02em]">
             {formatCents(s.remainingCents)}
           </p>
 
-          <dl className="mt-5 grid grid-cols-3 gap-3 border-t pt-4 text-sm">
+          <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4 text-[13px]">
             <Stat label="Paid" value={`${s.paidCount} of ${s.totalCount}`} />
             <Stat label="Purchase" value={formatCents(plan.purchaseCents)} />
             <Stat
@@ -100,7 +109,7 @@ export function PlanDetail() {
             />
           </dl>
           {plan.notes && (
-            <p className="mt-3 text-sm whitespace-pre-wrap text-muted-foreground">
+            <p className="mt-4 text-sm whitespace-pre-wrap text-muted">
               {plan.notes}
             </p>
           )}
@@ -109,7 +118,7 @@ export function PlanDetail() {
         {error && (
           <p
             role="alert"
-            className="mt-3 text-sm text-destructive lg:col-start-1 lg:row-start-2"
+            className="mt-3 text-sm font-medium text-red lg:col-start-1 lg:row-start-2"
           >
             {error}
           </p>
@@ -121,11 +130,11 @@ export function PlanDetail() {
         >
           <h2
             id="payments"
-            className="mt-8 mb-3 font-bold text-3xl leading-tight lg:mt-0"
+            className="mt-7 mb-3 text-[17px] font-bold lg:mt-0"
           >
             Payments
           </h2>
-          <ul className="surface divide-y px-5">
+          <ul className="surface divide-y divide-line px-5">
             {payments.map((payment, index) => (
               <PaymentRow
                 key={payment.id}
@@ -138,22 +147,22 @@ export function PlanDetail() {
           </ul>
         </section>
 
-        <div className="mt-8 flex gap-2 lg:col-start-1 lg:row-start-3 lg:mt-4">
+        <div className="mt-7 flex gap-2 lg:col-start-1 lg:row-start-3 lg:mt-4">
           <Link
             href={`/plans/edit?id=${encodeURIComponent(plan.id)}`}
             className={cn(
               buttonVariants({ variant: "outline" }),
-              "h-11 flex-1 text-base",
+              "h-11 flex-1 lg:h-[38px]",
             )}
           >
-            <PencilIcon /> Edit
+            <PencilIcon strokeWidth={1.8} /> Edit
           </Link>
           <Button
             variant="destructive"
-            className="h-11 flex-1 text-base"
+            className="h-11 flex-1 lg:h-[38px]"
             onClick={() => setConfirmDelete(true)}
           >
-            <Trash2Icon /> Delete
+            <Trash2Icon strokeWidth={1.8} /> Delete
           </Button>
         </div>
       </div>
@@ -174,8 +183,8 @@ export function PlanDetail() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium tabular-nums">{value}</dd>
+      <dt className="text-muted">{label}</dt>
+      <dd className="text-[15px] font-semibold">{value}</dd>
     </div>
   );
 }

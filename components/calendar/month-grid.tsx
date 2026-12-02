@@ -80,7 +80,7 @@ export function MonthGrid({
               key={full}
               scope="col"
               abbr={full}
-              className="pb-1 text-xs font-medium text-muted-foreground"
+              className="pb-1 text-xs font-semibold text-muted"
             >
               {short}
             </th>

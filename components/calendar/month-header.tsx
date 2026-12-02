@@ -24,11 +24,11 @@ export function MonthHeader({
           aria-label="Previous month"
           onClick={onPrev}
         >
-          <ChevronLeftIcon className="size-5" />
+          <ChevronLeftIcon className="size-5" strokeWidth={1.8} />
         </Button>
         <h2
           aria-live="polite"
-          className="min-w-40 text-center text-xl leading-tight font-bold lg:min-w-52"
+          className="min-w-40 text-center text-[17px] font-bold lg:min-w-52"
         >
           {label}
         </h2>
@@ -39,12 +39,12 @@ export function MonthHeader({
           aria-label="Next month"
           onClick={onNext}
         >
-          <ChevronRightIcon className="size-5" />
+          <ChevronRightIcon className="size-5" strokeWidth={1.8} />
         </Button>
       </div>
       <Button
         variant="outline"
-        className="h-11 px-4"
+        className="h-11 lg:h-[38px]"
         onClick={onToday}
         disabled={todayDisabled}
       >

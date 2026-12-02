@@ -105,43 +105,44 @@ export function DataView() {
   return (
     <div className="space-y-6 lg:max-w-5xl lg:space-y-8">
       <div className="max-w-2xl">
-        <p className="text-muted-foreground">
+        <p className="text-sm text-muted">
           Everything is stored only in this browser. Export a backup to move it
           to another device or keep a copy.
         </p>
       </div>
 
       {demo && (
-        <p className="rounded-2xl bg-surface-2 px-5 py-3 text-sm">
+        <p className="rounded-xl bg-surface-2 px-5 py-3 text-sm">
           Exit demo mode to export or import your data.
         </p>
       )}
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section aria-labelledby="export" className="surface flex flex-col p-5 lg:p-6">
-          <h2 id="export" className="font-bold text-2xl leading-tight">
+      <div className="grid gap-4 md:grid-cols-2">
+        <section aria-labelledby="export" className="surface flex flex-col p-5 lg:p-[22px]">
+          <h2 id="export" className="text-[17px] font-bold">
             Export
           </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-muted">
             Downloads a JSON file of your plans, payment statuses and pay
             schedule.
           </p>
           <div className="mt-auto pt-4">
             <Button
-              className="h-11 w-full text-base"
+              size="lg"
+              className="w-full"
               onClick={handleExport}
               disabled={demo}
             >
-              <DownloadIcon /> Export my data
+              <DownloadIcon strokeWidth={1.8} /> Export my data
             </Button>
           </div>
         </section>
 
-        <section aria-labelledby="import" className="surface flex flex-col p-5 lg:p-6">
-          <h2 id="import" className="font-bold text-2xl leading-tight">
+        <section aria-labelledby="import" className="surface flex flex-col p-5 lg:p-[22px]">
+          <h2 id="import" className="text-[17px] font-bold">
             Import
           </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-muted">
             Restores a Stacked backup. You&apos;ll be asked before anything is
             replaced.
           </p>
@@ -157,11 +158,12 @@ export function DataView() {
           <div className="mt-auto pt-4">
             <Button
               variant="outline"
-              className="h-11 w-full text-base"
+              size="lg"
+              className="w-full"
               onClick={() => fileInput.current?.click()}
               disabled={demo}
             >
-              <UploadIcon /> Import a backup
+              <UploadIcon strokeWidth={1.8} /> Import a backup
             </Button>
           </div>
         </section>
@@ -171,7 +173,9 @@ export function DataView() {
         <p
           role={message.tone === "error" ? "alert" : "status"}
           className={
-            message.tone === "error" ? "text-sm text-destructive" : "text-sm"
+            message.tone === "error"
+              ? "text-sm font-medium text-red"
+              : "text-sm"
           }
         >
           {message.text}

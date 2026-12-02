@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import Link from "next/link";
 import { Analytics } from "@/components/analytics";
+import { BrowserOnly } from "@/components/browser-only";
 import { DemoModeSync } from "@/components/demo-mode-sync";
 import { AddPlanButton } from "@/components/layout/add-plan-button";
 import { BottomNav } from "@/components/layout/bottom-nav";
@@ -78,11 +79,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
         <div className="flex flex-1 flex-col lg:pl-[232px]">
           <PhoneTopRow />
-          <div className={cn(PAGE_CONTAINER, "lg:hidden")}>
-            <SampleDataNote className="mt-3" />
-          </div>
 
           <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+            {/* Inside main and the browser-only boundary, so the note
+                appears in the same render as the page's content instead of
+                pushing it down afterwards (layout shift). */}
+            <BrowserOnly fallback={null}>
+              <div className={cn(PAGE_CONTAINER, "lg:hidden")}>
+                <SampleDataNote className="mt-3" />
+              </div>
+            </BrowserOnly>
             {children}
           </main>
 

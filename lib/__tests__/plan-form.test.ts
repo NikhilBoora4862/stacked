@@ -221,6 +221,21 @@ describe("validatePlanForm", () => {
     }
   });
 
+  it("needs at least a cent per payment", () => {
+    expect(validatePlanForm(values({ amount: "0.03" }), meta, TODAY)).toMatchObject({
+      ok: false,
+      errors: { amount: "That's too small to split into 4 payments." },
+    });
+    expect(validatePlanForm(values({ amount: "0.04" }), meta, TODAY).ok).toBe(true);
+    const monthly = { ...applyProviderPreset(values(), "affirm"), amount: "0.11" };
+    expect(validatePlanForm(monthly, meta, TODAY)).toMatchObject({
+      ok: false,
+      errors: { amount: "That's too small to split into 12 payments." },
+    });
+    const payIn30 = { ...applyPlanType(values(), "pay_in_30"), amount: "0.01" };
+    expect(validatePlanForm(payIn30, meta, TODAY).ok).toBe(true);
+  });
+
   it.each(["2", "49", "6.5", "x"])("rejects %j months", (installmentCount) => {
     const r = validatePlanForm(
       { ...applyProviderPreset(values(), "affirm"), installmentCount },

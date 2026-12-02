@@ -221,6 +221,17 @@ export function validatePlanForm(
     }
   }
 
+  // Every payment needs at least a cent: $0.01 on pay in 4 would be $0.01
+  // and three $0.00 payments.
+  if (
+    !errors.amount &&
+    !errors.installmentCount &&
+    purchaseCents !== null &&
+    purchaseCents < installmentCount
+  ) {
+    errors.amount = `That's too small to split into ${installmentCount} payments.`;
+  }
+
   const notes = values.notes.trim();
   if (notes.length > 500) errors.notes = "Keep notes under 500 characters.";
 

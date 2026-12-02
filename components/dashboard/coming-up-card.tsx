@@ -11,6 +11,7 @@ import {
   type ComingUpRow,
 } from "@/lib/coming-up";
 import { formatCents, formatDueDate, formatSignedCents } from "@/lib/format";
+import { SAVE_FAILED } from "@/lib/messages";
 import { providerLabel } from "@/lib/plan-form";
 import { setPaymentStatus } from "@/lib/repo";
 import type { ISODate } from "@/lib/types";
@@ -45,9 +46,7 @@ export function ComingUpCard({
       // The row is gone, so put focus somewhere that still exists.
       headingRef.current?.focus();
     } catch {
-      setError(
-        "Couldn't save that change. Your browser may be blocking storage.",
-      );
+      setError(SAVE_FAILED);
     }
   }
 

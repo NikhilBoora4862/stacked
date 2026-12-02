@@ -16,6 +16,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { buildStatTiles } from "@/lib/dashboard";
 import { demoItems } from "@/lib/demo";
 import { enterDemo } from "@/lib/demo-mode";
+import { DEMO_FAILED } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 
 export function Landing({ today }: { today: string }) {
@@ -33,9 +34,7 @@ export function Landing({ today }: { today: string }) {
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/");
     } catch {
-      setError(
-        "Couldn't load the sample data. Your browser may be blocking storage (private browsing?).",
-      );
+      setError(DEMO_FAILED);
       setLoading(false);
     }
   }

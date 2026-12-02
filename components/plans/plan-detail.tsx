@@ -11,6 +11,7 @@ import { usePlan } from "@/lib/hooks";
 import { formatCents, formatDueDate, todayISO } from "@/lib/format";
 import { PLAN_TYPES, providerLabel } from "@/lib/plan-form";
 import { summarizePlan } from "@/lib/plan-payments";
+import { DELETE_FAILED, SAVE_FAILED } from "@/lib/messages";
 import { deletePlan, setPaymentStatus } from "@/lib/repo";
 import { generateSchedule } from "@/lib/schedule";
 import type { PaymentStatus } from "@/lib/types";
@@ -50,7 +51,7 @@ export function PlanDetail() {
     try {
       await setPaymentStatus(plan.id, index, status);
     } catch {
-      setError("Couldn't save that change. Your browser may be blocking storage.");
+      setError(SAVE_FAILED);
     }
   }
 
@@ -59,7 +60,7 @@ export function PlanDetail() {
       await deletePlan(plan.id);
       router.replace("/plans");
     } catch {
-      setError("Couldn't delete this plan. Please try again.");
+      setError(DELETE_FAILED);
     }
   }
 

@@ -1,0 +1,15 @@
+/*
+ * Error copy shared across pages, so the same problem always reads the same.
+ * Every write failure comes from storage being unavailable (often private
+ * browsing), and says so.
+ */
+
+const STORAGE = "Your browser may be blocking storage (private browsing?).";
+
+export const SAVE_FAILED = `Couldn't save. ${STORAGE}`;
+export const DELETE_FAILED = `Couldn't delete this plan. ${STORAGE}`;
+export const EXPORT_FAILED = `Couldn't export. ${STORAGE}`;
+export const DEMO_FAILED = `Couldn't load the sample data. ${STORAGE}`;
+export const IMPORT_READ_FAILED = `Couldn't read your data to compare. ${STORAGE}`;
+export const IMPORT_FAILED = "Couldn't import. Nothing was changed.";
+export const FILE_READ_FAILED = "Couldn't open that file. Try choosing it again.";

@@ -17,6 +17,7 @@ import {
 } from "@/lib/pay-schedule-form";
 import { savePaySchedule } from "@/lib/repo";
 import { EARLIEST_DATE, latestFormDate } from "@/lib/dates";
+import { SAVE_FAILED } from "@/lib/messages";
 import type { PayFrequency, PaySchedule } from "@/lib/types";
 
 const TAKE_HOME_HINT =
@@ -61,9 +62,7 @@ export function PayScheduleForm({
       await savePaySchedule(result.schedule);
       onSaved();
     } catch {
-      setSaveError(
-        "Couldn't save. Your browser may be blocking storage (private browsing?).",
-      );
+      setSaveError(SAVE_FAILED);
     } finally {
       setSaving(false);
     }

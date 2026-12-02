@@ -21,6 +21,7 @@ import {
   type PlanFormValues,
 } from "@/lib/plan-form";
 import { EARLIEST_DATE, latestFormDate } from "@/lib/dates";
+import { SAVE_FAILED } from "@/lib/messages";
 import { todayISO } from "@/lib/format";
 import type { Plan, PlanType, Provider } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -62,9 +63,7 @@ export function PlanForm({
     try {
       await onSubmit(result.plan);
     } catch {
-      setSaveError(
-        "Couldn't save. Your browser may be blocking storage (private browsing?).",
-      );
+      setSaveError(SAVE_FAILED);
     } finally {
       setSaving(false);
     }

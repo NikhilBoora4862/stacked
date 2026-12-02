@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { LoadingSkeleton } from "@/components/browser-only";
 import { usePlan } from "@/lib/hooks";
+import { SAVE_FAILED } from "@/lib/messages";
 import { planToFormValues } from "@/lib/plan-form";
 import { editImpact } from "@/lib/plan-payments";
 import { updatePlan } from "@/lib/repo";
@@ -73,7 +74,7 @@ export function EditPlan() {
         onConfirm={() => {
           if (!pending) return;
           save(pending, true).catch(() =>
-            setError("Couldn't save. Your browser may be blocking storage."),
+            setError(SAVE_FAILED),
           );
         }}
       />

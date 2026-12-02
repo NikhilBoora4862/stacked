@@ -15,6 +15,12 @@ import {
 } from "@/lib/backup";
 import { isDemoMode } from "@/lib/db";
 import { formatDueDate, todayISO } from "@/lib/format";
+import {
+  EXPORT_FAILED,
+  FILE_READ_FAILED,
+  IMPORT_FAILED,
+  IMPORT_READ_FAILED,
+} from "@/lib/messages";
 import { readAllData, replaceAllData } from "@/lib/repo";
 
 type Pending = {
@@ -51,10 +57,7 @@ export function DataView() {
       URL.revokeObjectURL(url);
       setMessage({ tone: "ok", text: `Exported ${summarize(data)}.` });
     } catch {
-      setMessage({
-        tone: "error",
-        text: "Couldn't export. Your browser may be blocking storage.",
-      });
+      setMessage({ tone: "error", text: EXPORT_FAILED });
     }
   }
 
@@ -70,14 +73,28 @@ export function DataView() {
       });
       return;
     }
-    const result = parseBackup(await file.text());
+    let raw: string;
+    try {
+      raw = await file.text();
+    } catch {
+      setMessage({ tone: "error", text: FILE_READ_FAILED });
+      return;
+    }
+    const result = parseBackup(raw);
     if (!result.ok) {
       setMessage({ tone: "error", text: result.error });
       return;
     }
+    let current: BackupData;
+    try {
+      current = await readAllData();
+    } catch {
+      setMessage({ tone: "error", text: IMPORT_READ_FAILED });
+      return;
+    }
     setPending({
       data: result.data,
-      current: await readAllData(),
+      current,
       exportedOn: result.summary.exportedOn,
     });
   }
@@ -90,10 +107,7 @@ export function DataView() {
       await replaceAllData(data);
       setMessage({ tone: "ok", text: `Imported ${summarize(data)}.` });
     } catch {
-      setMessage({
-        tone: "error",
-        text: "Couldn't import. Nothing was changed.",
-      });
+      setMessage({ tone: "error", text: IMPORT_FAILED });
     }
   }
 

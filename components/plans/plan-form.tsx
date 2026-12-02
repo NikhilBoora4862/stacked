@@ -203,6 +203,8 @@ export function PlanForm({
             </Label>
             <Switch
               id="firstPaymentAtPurchase"
+              // A 46px-tall hit area on phones (the switch is 18px).
+              className="after:-inset-y-3.5"
               checked={values.firstPaymentAtPurchase}
               onCheckedChange={(checked) => set("firstPaymentAtPurchase", checked)}
             />

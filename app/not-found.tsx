@@ -20,7 +20,7 @@ export default function NotFound() {
         The link may be broken, or the page may have moved.
       </p>
       <div className="mt-5 flex gap-2">
-        <Link href="/" className={buttonVariants()}>
+        <Link href="/" className={cn(buttonVariants(), "h-11 lg:h-[38px]")}>
           Back to the dashboard
         </Link>
         {/* Tablet and up: room for a second way back in. */}
@@ -28,7 +28,7 @@ export default function NotFound() {
           href="/plans"
           className={cn(
             buttonVariants({ variant: "outline" }),
-            "hidden md:inline-flex",
+            "hidden h-11 md:inline-flex lg:h-[38px]",
           )}
         >
           See your plans

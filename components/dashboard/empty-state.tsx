@@ -15,7 +15,7 @@ export function EmptyState() {
       </p>
       <Link
         href="/plans/new"
-        className={cn(buttonVariants(), "mt-5")}
+        className={cn(buttonVariants(), "mt-5 h-11 lg:h-[38px]")}
       >
         <PlusIcon size={16} /> Add your first plan
       </Link>

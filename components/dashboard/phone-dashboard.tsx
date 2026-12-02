@@ -264,7 +264,7 @@ function ComingUpList({
             {group.rows.map((row) => (
               <li
                 key={row.payment.id}
-                className="flex items-center gap-3.5 border-b border-surface-2 py-3 last:border-b-0"
+                className="relative flex items-center gap-3.5 border-b border-surface-2 py-3 last:border-b-0"
               >
                 <StoreAvatar
                   merchant={row.merchant}
@@ -274,7 +274,8 @@ function ComingUpList({
                 <span className="min-w-0 flex-1">
                   <Link
                     href={planHref(row.planId)}
-                    className="block truncate rounded-sm text-[17px] font-bold"
+                    // The link's ::after covers the row: a 68px tap target.
+                    className="block truncate rounded-sm text-[17px] font-bold after:absolute after:inset-0"
                   >
                     {row.merchant}
                   </Link>

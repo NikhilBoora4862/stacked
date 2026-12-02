@@ -11,7 +11,10 @@ export function PlanNotFound() {
       </p>
       <Link
         href="/plans"
-        className={cn(buttonVariants({ variant: "outline" }), "mt-5")}
+        className={cn(
+          buttonVariants({ variant: "outline" }),
+          "mt-5 h-11 lg:h-[38px]",
+        )}
       >
         Back to your plans
       </Link>

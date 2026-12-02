@@ -25,7 +25,10 @@ export function PlanList() {
           Add your Afterpay, Klarna, Affirm, or other Buy Now, Pay Later plans
           to see every payment in one place.
         </p>
-        <Link href="/plans/new" className={cn(buttonVariants(), "mt-5")}>
+        <Link
+          href="/plans/new"
+          className={cn(buttonVariants(), "mt-5 h-11 lg:h-[38px]")}
+        >
           <PlusIcon size={16} /> Add your first plan
         </Link>
       </div>
@@ -57,7 +60,7 @@ export function PlanList() {
           </span>
           <Link
             href="/plans"
-            className="rounded-sm font-semibold text-ink underline underline-offset-2 hover:text-amber-text"
+            className="relative after:absolute after:-inset-x-1 after:-inset-y-3 rounded-sm font-semibold text-ink underline underline-offset-2 hover:text-amber-text"
           >
             Clear search
           </Link>

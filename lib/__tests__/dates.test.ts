@@ -4,6 +4,7 @@ import {
   addMonthsISO,
   compareISO,
   dayOfWeek,
+  daysBetweenISO,
   isISODate,
   lastDayOfMonthISO,
   startOfWeekISO,
@@ -67,5 +68,18 @@ describe("week and month helpers", () => {
     expect(compareISO("2026-01-09", "2026-01-10")).toBe(-1);
     expect(compareISO("2026-01-10", "2026-01-10")).toBe(0);
     expect(compareISO("2027-01-01", "2026-12-31")).toBe(1);
+  });
+});
+
+describe("daysBetweenISO", () => {
+  it.each([
+    ["2026-12-01", "2026-12-04", 3],
+    ["2026-12-04", "2026-12-01", -3],
+    ["2026-12-01", "2026-12-01", 0],
+    ["2028-02-28", "2028-03-01", 2],
+    // Spring-forward DST weekend in the US: still whole calendar days.
+    ["2026-03-07", "2026-03-09", 2],
+  ])("%s → %s is %i", (from, to, days) => {
+    expect(daysBetweenISO(from, to)).toBe(days);
   });
 });

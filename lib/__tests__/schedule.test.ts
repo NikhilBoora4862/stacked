@@ -6,6 +6,7 @@ import {
   overdueCents,
   paycheckCommitment,
   paymentsInRange,
+  payDatesInRange,
   stackedWeeks,
   totalOutstanding,
   upcomingPayDates,
@@ -824,5 +825,101 @@ describe("dueBeforeNextPayday", () => {
       "2026-03-04",
     );
     expect(due.totalCents).toBe(1000);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// payDatesInRange
+// ---------------------------------------------------------------------------
+
+describe("payDatesInRange", () => {
+  const sched = (
+    frequency: PaySchedule["frequency"],
+    nextPayDate: string,
+  ): PaySchedule => ({ frequency, nextPayDate, netPayCents: 100000 });
+
+  it("finds the sample data's two December checks", () => {
+    expect(
+      payDatesInRange(sched("biweekly", "2026-12-04"), "2026-12-01", "2026-12-31"),
+    ).toEqual(["2026-12-04", "2026-12-18"]);
+  });
+
+  it("reaches back before nextPayDate (biweekly and weekly)", () => {
+    expect(
+      payDatesInRange(sched("biweekly", "2026-12-04"), "2026-11-01", "2026-11-30"),
+    ).toEqual(["2026-11-06", "2026-11-20"]);
+    expect(
+      payDatesInRange(sched("weekly", "2026-03-06"), "2026-02-01", "2026-03-31"),
+    ).toEqual([
+      "2026-02-06",
+      "2026-02-13",
+      "2026-02-20",
+      "2026-02-27",
+      "2026-03-06",
+      "2026-03-13",
+      "2026-03-20",
+      "2026-03-27",
+    ]);
+  });
+
+  it("includes both ends of the range", () => {
+    expect(
+      payDatesInRange(sched("weekly", "2026-03-06"), "2026-02-27", "2026-03-13"),
+    ).toEqual(["2026-02-27", "2026-03-06", "2026-03-13"]);
+  });
+
+  it("monthly from the 31st clamps both ways without drifting", () => {
+    expect(
+      payDatesInRange(sched("monthly", "2026-01-31"), "2025-11-01", "2026-04-30"),
+    ).toEqual([
+      "2025-11-30",
+      "2025-12-31",
+      "2026-01-31",
+      "2026-02-28",
+      "2026-03-31",
+      "2026-04-30",
+    ]);
+  });
+
+  it("monthly from a leap day", () => {
+    expect(
+      payDatesInRange(sched("monthly", "2028-02-29"), "2028-01-01", "2028-04-30"),
+    ).toEqual(["2028-01-29", "2028-02-29", "2028-03-29", "2028-04-29"]);
+  });
+
+  it("semimonthly: the 15th and month end, weekends moved to Friday", () => {
+    // Mar 15 2026 is a Sunday (paid Fri Mar 13); Feb 15 a Sunday, Feb 28 a Saturday.
+    expect(
+      payDatesInRange(sched("semimonthly", "2026-03-13"), "2026-02-01", "2026-03-31"),
+    ).toEqual(["2026-02-13", "2026-02-27", "2026-03-13", "2026-03-31"]);
+  });
+
+  it("semimonthly from an off-pattern date keeps the anchor itself", () => {
+    expect(
+      payDatesInRange(sched("semimonthly", "2026-03-20"), "2026-03-01", "2026-04-30"),
+    ).toEqual(["2026-03-13", "2026-03-20", "2026-03-31", "2026-04-15", "2026-04-30"]);
+  });
+
+  it("matches upcomingPayDates from the anchor on", () => {
+    for (const frequency of ["weekly", "biweekly", "semimonthly", "monthly"] as const) {
+      const s = sched(frequency, "2026-01-30");
+      const upcoming = upcomingPayDates(s, "2026-01-30", 8);
+      expect(payDatesInRange(s, "2026-01-30", upcoming[7])).toEqual(upcoming);
+    }
+  });
+
+  it("is empty for a range with no payday, or a backwards range", () => {
+    expect(
+      payDatesInRange(sched("monthly", "2026-01-15"), "2026-02-16", "2026-03-14"),
+    ).toEqual([]);
+    expect(
+      payDatesInRange(sched("weekly", "2026-03-06"), "2026-03-31", "2026-03-01"),
+    ).toEqual([]);
+  });
+
+  it("rejects a malformed nextPayDate", () => {
+    expect(() =>
+      payDatesInRange(sched("weekly", "2026-3-6"), "2026-03-01", "2026-03-31"),
+    ).toThrow();
   });
 });

@@ -20,7 +20,11 @@ export function SearchField({
   autoFocusOnHash?: boolean;
 }) {
   return (
-    <SearchForm id={id} className={className} autoFocusOnHash={autoFocusOnHash} />
+    <SearchForm
+      id={id}
+      className={className}
+      autoFocusOnHash={autoFocusOnHash}
+    />
   );
 }
 

@@ -1,8 +1,21 @@
-import { addDaysISO, compareISO, startOfWeekISO } from "./dates";
-import { formatCents, formatDueDate } from "./format";
+import { format } from "date-fns";
+import {
+  addDaysISO,
+  compareISO,
+  lastDayOfMonthISO,
+  startOfWeekISO,
+  toDate,
+} from "./dates";
+import {
+  formatCents,
+  formatDueDate,
+  formatPercent,
+  paycheckName,
+} from "./format";
 import { PROVIDERS } from "./plan-form";
 import {
   overdueCents,
+  payDatesInRange,
   paycheckCommitment,
   paymentsInRange,
   stackedWeeks,
@@ -163,4 +176,133 @@ function byDateThenMerchant(a: DuePayment, b: DuePayment): number {
     compareISO(a.payment.dueDate, b.payment.dueDate) ||
     a.merchant.localeCompare(b.merchant)
   );
+}
+
+// ---------------------------------------------------------------------------
+// Stat tiles
+// ---------------------------------------------------------------------------
+
+export type StatTileKey = "total" | "month" | "overdue" | "left";
+
+export interface StatTile {
+  key: StatTileKey;
+  /** "Total owed", "Due in December", "Overdue", "Left from Friday's check". */
+  label: string;
+  /** The big number; null when there's nothing to show (no pay schedule). */
+  cents: number | null;
+  /** "danger" for money overdue or a check that's overspent. */
+  tone: "default" | "danger";
+  /** The line under the number: "Across 5 active plans", "Nike, since Nov 25". */
+  context: string;
+}
+
+/**
+ * The four dashboard tiles. Pure: totals come from lib/schedule.ts, and the
+ * "Left from" tile is the first check from paycheckCommitment, so it always
+ * agrees with the Paycheck page.
+ */
+export function buildStatTiles(
+  items: { plan: Plan; payments: Payment[] }[],
+  today: ISODate,
+  schedule?: PaySchedule | null,
+): StatTile[] {
+  const all = items.flatMap((i) => i.payments);
+  const unpaid = all.filter((p) => p.status !== "paid");
+  const join = joinToPlans(items);
+
+  // Total owed.
+  const totalCents = totalOutstanding(all);
+  const active = items.filter((i) =>
+    i.payments.some((p) => p.status !== "paid"),
+  ).length;
+
+  // Due this month: everything unpaid through the month's last day, which
+  // takes in anything overdue from earlier months too.
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const monthEnd = lastDayOfMonthISO(today);
+  const dueThisMonth = unpaid.filter((p) => compareISO(p.dueDate, monthEnd) <= 0);
+  const monthCents = sumOf(dueThisMonth);
+  const monthPayCents = schedule
+    ? payDatesInRange(schedule, monthStart, monthEnd).length *
+      schedule.netPayCents
+    : 0;
+
+  // Overdue: unpaid and due before today, oldest first.
+  const overdue = unpaid
+    .filter((p) => compareISO(p.dueDate, today) < 0)
+    .map(join)
+    .sort(byDateThenMerchant);
+
+  const tiles: StatTile[] = [
+    {
+      key: "total",
+      label: "Total owed",
+      cents: totalCents,
+      tone: "default",
+      context:
+        totalCents === 0
+          ? "You're all paid off"
+          : `Across ${active} active ${active === 1 ? "plan" : "plans"}`,
+    },
+    {
+      key: "month",
+      label: `Due in ${format(toDate(today), "MMMM")}`,
+      cents: monthCents,
+      tone: "default",
+      context:
+        dueThisMonth.length === 0
+          ? "Nothing due this month"
+          : `${countLabel(dueThisMonth.length)}${
+              monthPayCents > 0
+                ? `, ${formatPercent((monthCents * 100) / monthPayCents)} of your pay`
+                : ""
+            }`,
+    },
+    {
+      key: "overdue",
+      label: "Overdue",
+      cents: sumOf(overdue.map((o) => o.payment)),
+      tone: overdue.length > 0 ? "danger" : "default",
+      context: overdueContext(overdue, today),
+    },
+  ];
+
+  if (!schedule) {
+    tiles.push({
+      key: "left",
+      label: "Left from next paycheck",
+      cents: null,
+      tone: "default",
+      context: "Add your pay schedule",
+    });
+  } else {
+    const [next] = paycheckCommitment(all, schedule, today, 1);
+    tiles.push({
+      key: "left",
+      label: `Left from ${paycheckName(next.payDate, today)} check`,
+      cents: next.remainingCents,
+      tone: next.remainingCents < 0 ? "danger" : "default",
+      context: `of ${formatCents(schedule.netPayCents)} after BNPL`,
+    });
+  }
+  return tiles;
+}
+
+/** "Nike, since Nov 25", "Nike and Zara, since …", "3 payments, since …". */
+function overdueContext(overdue: DuePayment[], today: ISODate): string {
+  if (overdue.length === 0) return "Nothing overdue";
+  const since = `since ${formatDueDate(overdue[0].payment.dueDate, today)}`;
+  const stores = [...new Set(overdue.map((o) => o.merchant))];
+  if (overdue.length === 1) return `${stores[0]}, ${since}`;
+  if (stores.length === 1) return `${stores[0]}, ${overdue.length} payments ${since}`;
+  if (stores.length === 2) return `${stores[0]} and ${stores[1]}, ${since}`;
+  return `${overdue.length} payments, ${since}`;
+}
+
+function countLabel(n: number): string {
+  return `${n} ${n === 1 ? "payment" : "payments"}`;
+}
+
+function sumOf(payments: Payment[]): number {
+  return payments.reduce((sum, p) => sum + p.amountCents, 0);
 }

@@ -261,6 +261,74 @@ export function upcomingPayDates(
   return dates;
 }
 
+/**
+ * Every payday from `start` through `end`, inclusive, oldest first. Unlike
+ * upcomingPayDates this also reaches back before nextPayDate, so it can count
+ * the checks in a calendar month that's partly in the past. From the anchor
+ * on, the dates match upcomingPayDates; before it, the same pattern is run
+ * backwards.
+ */
+export function payDatesInRange(
+  schedule: PaySchedule,
+  start: ISODate,
+  end: ISODate,
+): ISODate[] {
+  if (!isISODate(schedule.nextPayDate)) {
+    throw new Error(
+      `nextPayDate must be YYYY-MM-DD, got ${schedule.nextPayDate}`,
+    );
+  }
+  if (compareISO(start, end) > 0) return [];
+
+  const before = paydaysBeforeAnchor(schedule, start);
+  const after: ISODate[] = [];
+  const next = payDateSequence(schedule);
+  for (let d = next(); compareISO(d, end) <= 0; d = next()) {
+    if (compareISO(d, start) >= 0) after.push(d);
+  }
+  return [...before.filter((d) => compareISO(d, end) <= 0), ...after];
+}
+
+/** Paydays before nextPayDate and on or after `start`, oldest first. */
+function paydaysBeforeAnchor(schedule: PaySchedule, start: ISODate): ISODate[] {
+  const anchor = schedule.nextPayDate;
+  const dates: ISODate[] = [];
+  const collect = (step: (k: number) => ISODate) => {
+    for (let k = 1; ; k++) {
+      const d = step(k);
+      if (compareISO(d, start) < 0) break;
+      dates.push(d);
+    }
+  };
+
+  switch (schedule.frequency) {
+    case "weekly":
+      collect((k) => addDaysISO(anchor, -7 * k));
+      break;
+    case "biweekly":
+      collect((k) => addDaysISO(anchor, -14 * k));
+      break;
+    case "monthly":
+      // From the anchor each time, like payDateSequence, so the 31st clamps.
+      collect((k) => addMonthsISO(anchor, -k));
+      break;
+    case "semimonthly": {
+      // An off-pattern anchor's nominal is already the pattern date before it.
+      const nominal = semimonthlyNominalFor(anchor);
+      const onPattern =
+        anchor === nominal || shiftWeekendToFriday(nominal) === anchor;
+      let cur = onPattern ? previousSemimonthlyNominal(nominal) : nominal;
+      collect(() => {
+        const d = shiftWeekendToFriday(cur);
+        cur = previousSemimonthlyNominal(cur);
+        return d;
+      });
+      break;
+    }
+  }
+  return dates.reverse();
+}
+
 /** Returns a function that yields successive paydays starting at nextPayDate. */
 function payDateSequence(schedule: PaySchedule): () => ISODate {
   const anchor = schedule.nextPayDate;
@@ -312,6 +380,13 @@ function semimonthlyNominalFor(iso: ISODate): ISODate {
 function nextSemimonthlyNominal(nominal: ISODate): ISODate {
   if (nominal.endsWith("-15")) return lastDayOfMonthISO(nominal);
   return `${addDaysISO(nominal, 1).slice(0, 8)}15`;
+}
+
+function previousSemimonthlyNominal(nominal: ISODate): ISODate {
+  if (nominal.endsWith("-15")) {
+    return lastDayOfMonthISO(addMonthsISO(nominal, -1));
+  }
+  return `${nominal.slice(0, 8)}15`;
 }
 
 function shiftWeekendToFriday(iso: ISODate): ISODate {

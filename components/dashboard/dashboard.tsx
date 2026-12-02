@@ -7,7 +7,11 @@ import {
   PageHeader,
   PageSkeleton,
 } from "@/components/layout/page-header";
-import { buildDashboard, owedByProvider } from "@/lib/dashboard";
+import {
+  buildDashboard,
+  buildStatTiles,
+  owedByProvider,
+} from "@/lib/dashboard";
 import { isDemoMode } from "@/lib/db";
 import { todayISO } from "@/lib/format";
 import { usePaySchedule, usePlans } from "@/lib/hooks";
@@ -16,6 +20,7 @@ import { EmptyState } from "./empty-state";
 import { OverdueList } from "./overdue-list";
 import { PaycheckHeadline } from "./paycheck-card";
 import { StackedWeeks } from "./stacked-weeks";
+import { StatTiles } from "./stat-tiles";
 import { TotalCard } from "./total-card";
 
 export function Dashboard() {
@@ -58,11 +63,16 @@ export function Dashboard() {
     <PageHeader title="Dashboard" hideTitleOnPhone />
     <PageBody>
     <div className="flex flex-col gap-6 md:grid md:grid-cols-2 lg:grid-cols-6 lg:gap-8">
+      <StatTiles
+        tiles={buildStatTiles(plans, today, schedule)}
+        className="hidden md:col-span-full md:block"
+      />
+      {/* Phones keep the total card until the phone layout lands. */}
       <TotalCard
         data={data}
         owed={owedByProvider(plans)}
         today={today}
-        className="md:col-span-full"
+        className="md:hidden"
       />
       <PaycheckHeadline
         next={data.nextPaycheck}

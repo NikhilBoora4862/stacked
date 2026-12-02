@@ -12,10 +12,22 @@ import {
 import { cn } from "@/lib/utils";
 import { isCurrent } from "./sidebar-link";
 
-const ITEMS: { href: string; label: string; icon: (active: boolean) => ReactNode }[] = [
-  { href: "/", label: "Home", icon: (active) => <HomeIcon size={22} solid={active} /> },
+const ITEMS: {
+  href: string;
+  label: string;
+  icon: (active: boolean) => ReactNode;
+}[] = [
+  {
+    href: "/",
+    label: "Home",
+    icon: (active) => <HomeIcon size={22} solid={active} />,
+  },
   { href: "/plans", label: "Plans", icon: () => <PlansIcon size={22} /> },
-  { href: "/calendar", label: "Calendar", icon: () => <CalendarIcon size={22} /> },
+  {
+    href: "/calendar",
+    label: "Calendar",
+    icon: () => <CalendarIcon size={22} />,
+  },
   { href: "/paycheck", label: "Paychecks", icon: () => <FlowIcon size={22} /> },
 ];
 

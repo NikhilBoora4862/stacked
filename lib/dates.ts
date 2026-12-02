@@ -1,6 +1,7 @@
 import {
   addDays,
   addMonths,
+  differenceInCalendarDays,
   format,
   getDay,
   isValid,
@@ -50,6 +51,11 @@ export function startOfWeekISO(iso: ISODate): ISODate {
 
 export function lastDayOfMonthISO(iso: ISODate): ISODate {
   return toISO(lastDayOfMonth(toDate(iso)));
+}
+
+/** Calendar days from `from` to `to`: 1 for tomorrow, -1 for yesterday. */
+export function daysBetweenISO(from: ISODate, to: ISODate): number {
+  return differenceInCalendarDays(toDate(to), toDate(from));
 }
 
 /** 0 = Sunday … 6 = Saturday. */

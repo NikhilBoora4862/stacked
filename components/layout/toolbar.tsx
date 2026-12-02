@@ -9,7 +9,9 @@ import { MonthLink } from "./month-link";
 export function Toolbar({ className }: { className?: string }) {
   return (
     <div className={cn("flex items-center gap-2", className)}>
-      <BrowserOnly fallback={<span aria-hidden className="h-[38px] w-[152px]" />}>
+      <BrowserOnly
+        fallback={<span aria-hidden className="h-[38px] w-[152px]" />}
+      >
         <MonthLink />
       </BrowserOnly>
       <Link

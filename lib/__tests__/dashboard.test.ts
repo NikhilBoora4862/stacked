@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildDashboard,
+  buildStatTiles,
   overdueCount,
   owedByProvider,
   STACKED_WEEKS_HORIZON,
@@ -391,5 +392,157 @@ describe("overdueCount", () => {
 
   it("is 1 for the sample data on 2026-12-01 (Nike, due Nov 25)", () => {
     expect(overdueCount(demoItems("2026-12-01").items, "2026-12-01")).toBe(1);
+  });
+});
+
+describe("buildStatTiles", () => {
+  const SAMPLE_DAY = "2026-12-01";
+
+  it("matches the design's numbers for the sample data on 2026-12-01", () => {
+    const { items, paySchedule } = demoItems(SAMPLE_DAY);
+    expect(buildStatTiles(items, SAMPLE_DAY, paySchedule)).toEqual([
+      {
+        key: "total",
+        label: "Total owed",
+        cents: 174015,
+        tone: "default",
+        context: "Across 5 active plans",
+      },
+      {
+        // 9 December payments ($516.71) + Nike's overdue Nov 25 payment
+        // ($35), against the Dec 4 and Dec 18 checks ($2,300): 23.99%. (The
+        // mockup says "9 payments" but its $551.71 includes all 10.)
+        key: "month",
+        label: "Due in December",
+        cents: 55171,
+        tone: "default",
+        context: "10 payments, 24% of your pay",
+      },
+      {
+        key: "overdue",
+        label: "Overdue",
+        cents: 3500,
+        tone: "danger",
+        context: "Nike, since Nov 25",
+      },
+      {
+        key: "left",
+        label: "Left from Friday's check",
+        cents: 81152,
+        tone: "default",
+        context: "of $1,150.00 after BNPL",
+      },
+    ]);
+  });
+
+  const schedule = (nextPayDate: string, netPayCents = 100000) => ({
+    frequency: "biweekly" as const,
+    nextPayDate,
+    netPayCents,
+  });
+
+  it("without a pay schedule: no share of pay, and a prompt instead of an amount", () => {
+    const tiles = buildStatTiles(
+      [item(plan("a"), [pay("a", 0, "2026-11-30", 2500)])],
+      TODAY,
+      null,
+    );
+    expect(tiles[1].context).toBe("1 payment");
+    expect(tiles[3]).toEqual({
+      key: "left",
+      label: "Left from next paycheck",
+      cents: null,
+      tone: "default",
+      context: "Add your pay schedule",
+    });
+  });
+
+  it("counts this month's paydays, including ones already past", () => {
+    // Paid Nov 6 and Nov 20 (both before TODAY = Nov 30): $2,000 of pay.
+    const tiles = buildStatTiles(
+      [item(plan("a"), [pay("a", 0, "2026-11-30", 50000)])],
+      TODAY,
+      schedule("2026-12-04"),
+    );
+    expect(tiles[1].label).toBe("Due in November");
+    expect(tiles[1].context).toBe("1 payment, 25% of your pay");
+  });
+
+  it("leaves out next month and paid payments", () => {
+    const tiles = buildStatTiles(
+      [
+        item(plan("a"), [
+          pay("a", 0, "2026-11-10", 1000, "paid"),
+          pay("a", 1, "2026-11-30", 2000),
+          pay("a", 2, "2026-12-01", 4000),
+        ]),
+      ],
+      TODAY,
+    );
+    expect(tiles[1].cents).toBe(2000);
+  });
+
+  it("includes overdue payments from earlier months in 'Due in'", () => {
+    const tiles = buildStatTiles(
+      [item(plan("a"), [pay("a", 0, "2026-10-20", 1500, "missed")])],
+      TODAY,
+    );
+    expect(tiles[1].cents).toBe(1500);
+    expect(tiles[2]).toMatchObject({ cents: 1500, tone: "danger" });
+    expect(tiles[2].context).toBe("Store a, since Oct 20");
+  });
+
+  it("names overdue stores, then falls back to a count", () => {
+    const overdueAt = (merchants: string[]) =>
+      buildStatTiles(
+        merchants.map((m, i) =>
+          item(plan(`p${i}`, { merchant: m }), [
+            pay(`p${i}`, 0, `2026-11-2${i}`, 1000),
+          ]),
+        ),
+        TODAY,
+      )[2].context;
+    expect(overdueAt(["Nike", "Zara"])).toBe("Nike and Zara, since Nov 20");
+    expect(overdueAt(["Nike", "Zara", "Target"])).toBe("3 payments, since Nov 20");
+
+    const sameStore = buildStatTiles(
+      [
+        item(plan("a", { merchant: "Nike" }), [
+          pay("a", 0, "2026-11-10", 1000),
+          pay("a", 1, "2026-11-24", 1000),
+        ]),
+      ],
+      TODAY,
+    )[2].context;
+    expect(sameStore).toBe("Nike, 2 payments since Nov 10");
+  });
+
+  it("shows nothing overdue and an all-paid-off total calmly", () => {
+    const tiles = buildStatTiles(
+      [item(plan("a"), [pay("a", 0, "2026-11-01", 2500, "paid")])],
+      TODAY,
+    );
+    expect(tiles[0]).toMatchObject({ cents: 0, context: "You're all paid off" });
+    expect(tiles[1]).toMatchObject({ cents: 0, context: "Nothing due this month" });
+    expect(tiles[2]).toMatchObject({
+      cents: 0,
+      tone: "default",
+      context: "Nothing overdue",
+    });
+  });
+
+  it("flags a check that's overspent, and names a payday over a week out", () => {
+    const tiles = buildStatTiles(
+      [item(plan("a"), [pay("a", 0, "2026-12-10", 120000)])],
+      TODAY,
+      schedule("2026-12-09"),
+    );
+    expect(tiles[3]).toEqual({
+      key: "left",
+      label: "Left from your Dec 9 check",
+      cents: -20000,
+      tone: "danger",
+      context: "of $1,000.00 after BNPL",
+    });
   });
 });

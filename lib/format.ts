@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { toDate, toISO } from "./dates";
+import { daysBetweenISO, toDate, toISO } from "./dates";
 import type { ISODate } from "./types";
 
 /* Display-only formatting. Money stays integer cents until this point. */
@@ -11,6 +11,14 @@ const usd = new Intl.NumberFormat("en-US", {
 
 export function formatCents(cents: number): string {
   return usd.format(cents / 100);
+}
+
+/**
+ * An amount with a real minus sign (U+2212) when negative: "−$35.00". Pass
+ * a negative number for money going out.
+ */
+export function formatSignedCents(cents: number): string {
+  return cents < 0 ? `\u2212${formatCents(-cents)}` : formatCents(cents);
 }
 
 /**
@@ -61,6 +69,17 @@ export function formatPercent(percent: number): string {
   // Never round up to 100% when the check isn't fully committed.
   if (percent < 100 && Math.round(percent) >= 100) return "99%";
   return `${Math.round(percent)}%`;
+}
+
+/**
+ * Whose paycheck, for labels like "Left from Friday's check": "today's",
+ * the weekday within the next 6 days ("Friday's"), otherwise "your Dec 18".
+ */
+export function paycheckName(payDate: ISODate, today: ISODate): string {
+  const days = daysBetweenISO(today, payDate);
+  if (days === 0) return "today's";
+  if (days > 0 && days < 7) return `${format(toDate(payDate), "EEEE")}'s`;
+  return `your ${formatDueDate(payDate, today)}`;
 }
 
 /** "December 2026": the month and year of a date. */

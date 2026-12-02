@@ -49,7 +49,13 @@ export function PageBody({
   children: ReactNode;
 }) {
   return (
-    <div className={cn(PAGE_CONTAINER, "pt-4 pb-10 lg:pt-[22px] lg:pb-12", className)}>
+    <div
+      className={cn(
+        PAGE_CONTAINER,
+        "pt-4 pb-10 lg:pt-[22px] lg:pb-12",
+        className,
+      )}
+    >
       {children}
     </div>
   );

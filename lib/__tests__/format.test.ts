@@ -7,6 +7,8 @@ import {
   formatMonthYear,
   formatPayDate,
   formatPercent,
+  formatSignedCents,
+  paycheckName,
   todayISO,
 } from "@/lib/format";
 
@@ -112,5 +114,31 @@ describe("formatMonthYear", () => {
     ["2028-02-29", "February 2028"],
   ])("%s → %s", (iso, expected) => {
     expect(formatMonthYear(iso)).toBe(expected);
+  });
+});
+
+describe("formatSignedCents", () => {
+  it.each([
+    [3500, "$35.00"],
+    [0, "$0.00"],
+    [-3500, "−$35.00"],
+    [-123456, "−$1,234.56"],
+  ])("%i → %s", (cents, expected) => {
+    expect(formatSignedCents(cents)).toBe(expected);
+  });
+});
+
+describe("paycheckName", () => {
+  // 2026-12-01 is a Tuesday.
+  it.each([
+    ["2026-12-01", "today's"],
+    ["2026-12-02", "Wednesday's"],
+    ["2026-12-04", "Friday's"],
+    ["2026-12-07", "Monday's"],
+    ["2026-12-08", "your Dec 8"],
+    ["2026-12-18", "your Dec 18"],
+    ["2027-01-01", "your Jan 1, 2027"],
+  ])("%s → %s", (payDate, expected) => {
+    expect(paycheckName(payDate, "2026-12-01")).toBe(expected);
   });
 });

@@ -52,7 +52,7 @@ export function PlanCard({
           <Badge variant="secondary">Paid off</Badge>
         ) : (
           <span className="flex flex-wrap items-center gap-2">
-            {late && <Badge variant="destructive">Past due</Badge>}
+            {late && <Badge variant="destructive">Overdue</Badge>}
             {s.nextPayment && (
               <span className="font-medium">
                 Next {formatCents(s.nextPayment.amountCents)} on{" "}

@@ -55,7 +55,7 @@ WOFF files (see below).
 | Desktop list rows | 15px, 600 (title and amount) |
 | Body | 14 to 15px, 400 to 500 |
 | Context lines, group headers | 13px, 500 to 600, muted |
-| Tags ("Busy week", "Past due"), ring captions | 12px, 600 |
+| Tags ("Busy week", "Overdue"), ring captions | 12px, 600 |
 
 Sentence case everywhere. No all-caps, no letter-spaced labels, no italics.
 
@@ -88,7 +88,7 @@ ratios against the background named.
 | `amber-text-strong` | #A14A08 | #F5A524 | Amber text on a tinted fill: 5.3:1 on amber-bg and surface-2 |
 | `amber-bg` | #FEF0D3 | #3A2A0C | Busy-week tags and calendar bands, amber chips |
 | `red` | #C62D2D | #FF6B6B | Overdue text and amounts: 5.5:1 / 6.0:1 on a card, 4.7:1 / 5.5:1 on red-bg |
-| `red-bg` | #FDE8E8 | #3A1E20 | "Past due" tags, red chips |
+| `red-bg` | #FDE8E8 | #3A1E20 | "Overdue" tags, red chips |
 | `green` | #0E8A5F | #34C38F | Icons and graphics only (4.4:1 on white is short of text contrast) |
 | `green-bg` | #DDF4EA | #14352A | Green chips |
 | `badge` | #D93036 | #D93036 | The overdue count (white text 4.7:1) and red dots |
@@ -255,7 +255,7 @@ Decorative (`aria-hidden`); the store name is always written next to it.
   check", "1 payment, then you're paid Friday", "Nothing left to pay."
 - Calm, not alarming. State the fact and the amount, then where to go next.
   No exclamation marks, no shame.
-- No jargon: "past due", not "delinquent"; "take-home", not "net pay".
+- No jargon: "overdue", not "delinquent"; "take-home", not "net pay".
 
 ## Accessibility (non-negotiable)
 

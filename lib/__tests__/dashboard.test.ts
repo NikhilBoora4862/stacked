@@ -75,12 +75,12 @@ describe("buildDashboard", () => {
     expect(d.nextPayment).toBeUndefined();
   });
 
-  it("counts past-due upcoming and missed payments as overdue and in the total", () => {
+  it("counts overdue upcoming and missed payments as overdue and in the total", () => {
     const d = buildDashboard(
       [
         item(plan("a"), [
           pay("a", 0, "2026-11-01", 2500, "paid"),
-          pay("a", 1, "2026-11-15", 2500), // past due
+          pay("a", 1, "2026-11-15", 2500), // overdue
           pay("a", 2, "2026-11-20", 2500, "missed"),
           pay("a", 3, "2026-12-10", 2500),
         ]),
@@ -171,7 +171,7 @@ describe("buildDashboard", () => {
       TODAY,
     );
 
-    it("includes past-due upcoming and missed, excludes paid and due today", () => {
+    it("includes overdue upcoming and missed, excludes paid and due today", () => {
       expect(d.overdue.map((r) => r.payment.id)).toEqual(["b-0", "b-1", "a-1"]);
     });
 

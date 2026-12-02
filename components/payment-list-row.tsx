@@ -72,7 +72,7 @@ export function PaymentListRow({
           >
             {danger && (
               <Badge variant="destructive">
-                {payment.status === "missed" ? "Missed" : "Past due"}
+                {payment.status === "missed" ? "Missed" : "Overdue"}
               </Badge>
             )}
             {paid && (

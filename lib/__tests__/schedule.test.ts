@@ -326,7 +326,7 @@ describe("totalOutstanding", () => {
       pay("2026-01-01", 1000, "paid"),
       pay("2026-01-15", 2000, "missed"),
       pay("2026-02-01", 3000),
-      pay("2025-12-01", 500), // past due, never marked: still owed
+      pay("2025-12-01", 500), // overdue, never marked: still owed
     ];
     expect(totalOutstanding(ps)).toBe(5500);
   });
@@ -717,7 +717,7 @@ describe("paycheckCommitment: overdue payments", () => {
     ]);
   });
 
-  it("carries an unpaid upcoming payment that is past due", () => {
+  it("carries an unpaid upcoming payment that is overdue", () => {
     const [first] = paycheckCommitment(
       [pay("2026-03-03", 4000)],
       weekly,
@@ -728,7 +728,7 @@ describe("paycheckCommitment: overdue payments", () => {
     expect(first.committedCents).toBe(4000);
   });
 
-  it("ignores paid payments that are past due", () => {
+  it("ignores paid payments whose due date has passed", () => {
     const [first] = paycheckCommitment(
       [pay("2026-03-03", 4000, "paid")],
       weekly,

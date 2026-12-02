@@ -109,6 +109,6 @@ function StatusBadge({
   if (payment.status === "missed") {
     return <Badge variant="destructive">Missed</Badge>;
   }
-  if (overdue) return <Badge variant="destructive">Past due</Badge>;
+  if (overdue) return <Badge variant="destructive">Overdue</Badge>;
   return <Badge variant="outline">Upcoming</Badge>;
 }

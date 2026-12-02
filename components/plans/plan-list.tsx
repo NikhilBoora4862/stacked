@@ -67,7 +67,7 @@ export function PlanList() {
         </p>
       )}
       {/* As many columns as fit with cards at least 300px (a list on
-          phones). Past-due plans first, then soonest next payment, paid-off
+          phones). Overdue plans first, then soonest next payment, paid-off
           plans last. */}
       {sorted.length > 0 && (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3 md:gap-3.5">

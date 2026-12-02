@@ -48,7 +48,7 @@ export function SampleDataNote({ className }: { className?: string }) {
         type="button"
         onClick={handleExit}
         disabled={exiting}
-        className="relative after:absolute after:-inset-x-1 after:-inset-y-3 rounded-sm font-semibold text-ink underline underline-offset-2 hover:text-amber-text disabled:opacity-60"
+        className="relative after:absolute after:-inset-x-1 after:-inset-y-3.5 rounded-sm font-semibold text-ink underline underline-offset-2 hover:text-amber-text disabled:opacity-60"
       >
         {exiting ? "Exiting…" : "Exit sample data"}
       </button>

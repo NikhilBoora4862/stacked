@@ -60,7 +60,7 @@ export function PlanList() {
           </span>
           <Link
             href="/plans"
-            className="relative after:absolute after:-inset-x-1 after:-inset-y-3 rounded-sm font-semibold text-ink underline underline-offset-2 hover:text-amber-text"
+            className="relative after:absolute after:-inset-x-1 after:-inset-y-3.5 rounded-sm font-semibold text-ink underline underline-offset-2 hover:text-amber-text"
           >
             Clear search
           </Link>

@@ -138,7 +138,7 @@ export function Landing({ today }: { today: string }) {
             </p>
             <Link
               href="/about"
-              className="relative after:absolute after:-inset-x-1 after:-inset-y-3 py-1 text-sm font-semibold text-amber-text underline underline-offset-4"
+              className="relative after:absolute after:-inset-x-1 after:-inset-y-3.5 py-1 text-sm font-semibold text-amber-text underline underline-offset-4"
             >
               Why I built this
             </Link>

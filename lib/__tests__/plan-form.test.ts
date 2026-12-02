@@ -12,6 +12,7 @@ import {
 } from "@/lib/plan-form";
 
 const meta = { id: "new-id", createdAt: "2026-03-06T12:00:00.000Z" };
+const TODAY = "2026-03-06";
 
 function values(overrides: Partial<PlanFormValues> = {}): PlanFormValues {
   return {
@@ -116,7 +117,7 @@ describe("parseDollarsToCents", () => {
 
 describe("validatePlanForm", () => {
   it("builds a pay-in-4 plan", () => {
-    const r = validatePlanForm(values({ notes: "  gift  " }), meta);
+    const r = validatePlanForm(values({ notes: "  gift  " }), meta, TODAY);
     expect(r).toEqual({
       ok: true,
       plan: {
@@ -138,6 +139,7 @@ describe("validatePlanForm", () => {
     const r = validatePlanForm(
       applyProviderPreset(values({ amount: "1000" }), "affirm"),
       meta,
+      TODAY,
     );
     expect(r.ok).toBe(true);
     if (!r.ok) return;
@@ -150,6 +152,7 @@ describe("validatePlanForm", () => {
     const r2 = validatePlanForm(
       { ...applyProviderPreset(values(), "affirm"), apr: "29.99%", installmentCount: "6" },
       meta,
+      TODAY,
     );
     expect(r2.ok && r2.plan.aprPercent).toBe(29.99);
     expect(r2.ok && r2.plan.installmentCount).toBe(6);
@@ -159,6 +162,7 @@ describe("validatePlanForm", () => {
     const r = validatePlanForm(
       { ...values(), planType: "pay_in_30", installmentCount: "9", firstPaymentAtPurchase: true },
       meta,
+      TODAY,
     );
     expect(r.ok && r.plan).toMatchObject({
       installmentCount: 1,
@@ -178,6 +182,7 @@ describe("validatePlanForm", () => {
         apr: "150",
       },
       meta,
+      TODAY,
     );
     expect(r.ok).toBe(false);
     if (r.ok) return;
@@ -196,28 +201,45 @@ describe("validatePlanForm", () => {
     ["abc", "Enter an amount like 129.99."],
     ["2000000", "That amount looks too large."],
   ])("amount %j → %s", (amount, message) => {
-    const r = validatePlanForm(values({ amount }), meta);
+    const r = validatePlanForm(values({ amount }), meta, TODAY);
     expect(!r.ok && r.errors.amount).toBe(message);
+  });
+
+  it.each([
+    ["9999-12-25", "Pick a date within the next year."],
+    ["2027-03-07", "Pick a date within the next year."],
+    ["1999-12-31", "Pick a date in 2000 or later."],
+    ["", "Pick a purchase date."],
+  ])("purchase date %j → %s", (startDate, message) => {
+    const r = validatePlanForm(values({ startDate }), meta, TODAY);
+    expect(!r.ok && r.errors.startDate).toBe(message);
+  });
+
+  it("accepts a purchase date a year ahead or years back", () => {
+    for (const startDate of ["2027-03-06", "2000-01-01", "2020-02-29"]) {
+      expect(validatePlanForm(values({ startDate }), meta, TODAY).ok).toBe(true);
+    }
   });
 
   it.each(["2", "49", "6.5", "x"])("rejects %j months", (installmentCount) => {
     const r = validatePlanForm(
       { ...applyProviderPreset(values(), "affirm"), installmentCount },
       meta,
+      TODAY,
     );
     expect(!r.ok && r.errors.installmentCount).toBeTruthy();
   });
 
   it("treats a blank APR as 0%", () => {
-    const r = validatePlanForm({ ...applyProviderPreset(values(), "affirm"), apr: "" }, meta);
+    const r = validatePlanForm({ ...applyProviderPreset(values(), "affirm"), apr: "" }, meta, TODAY);
     expect(r.ok && r.plan.aprPercent).toBe(0);
   });
 
   it("edit round-trip keeps id and createdAt", () => {
-    const first = validatePlanForm(applyProviderPreset(values(), "affirm"), meta);
+    const first = validatePlanForm(applyProviderPreset(values(), "affirm"), meta, TODAY);
     if (!first.ok) throw new Error("expected ok");
     const editMeta = { id: first.plan.id, createdAt: first.plan.createdAt };
-    const again = validatePlanForm(planToFormValues(first.plan), editMeta);
+    const again = validatePlanForm(planToFormValues(first.plan), editMeta, TODAY);
     expect(again).toEqual(first);
   });
 });

@@ -1,4 +1,4 @@
-import { isISODate } from "./dates";
+import { formDateError, isISODate } from "./dates";
 import { centsToDollarInput, parseDollarsToCents } from "./plan-form";
 import type { PayFrequency, PaySchedule } from "./types";
 
@@ -62,8 +62,10 @@ export type PayScheduleFormResult =
   | { ok: true; schedule: PaySchedule }
   | { ok: false; errors: PayScheduleFormErrors };
 
+/** The next payday must be from 2000 to a year after `today`. */
 export function validatePayScheduleForm(
   values: PayScheduleFormValues,
+  today: string,
 ): PayScheduleFormResult {
   const errors: PayScheduleFormErrors = {};
 
@@ -72,7 +74,8 @@ export function validatePayScheduleForm(
   }
 
   const nextPayDate = values.nextPayDate.trim();
-  if (!isISODate(nextPayDate)) errors.nextPayDate = "Pick your next payday.";
+  const dateError = formDateError(nextPayDate, today, "Pick your next payday.");
+  if (dateError) errors.nextPayDate = dateError;
 
   const netPayCents = parseDollarsToCents(values.takeHome);
   if (netPayCents === null || netPayCents <= 0) {

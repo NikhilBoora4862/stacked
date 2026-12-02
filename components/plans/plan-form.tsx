@@ -20,6 +20,8 @@ import {
   type PlanFormField,
   type PlanFormValues,
 } from "@/lib/plan-form";
+import { EARLIEST_DATE, latestFormDate } from "@/lib/dates";
+import { todayISO } from "@/lib/format";
 import type { Plan, PlanType, Provider } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SchedulePreview } from "./schedule-preview";
@@ -39,11 +41,12 @@ export function PlanForm({
   onSubmit: (plan: Plan) => Promise<void>;
 }) {
   const [values, setValues] = useState(initialValues);
+  const [today] = useState(() => todayISO());
   const [showErrors, setShowErrors] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const result = validatePlanForm(values, meta);
+  const result = validatePlanForm(values, meta, today);
   const errors = showErrors && !result.ok ? result.errors : {};
   const countLocked = PLAN_TYPE_DEFAULTS[values.planType].countLocked;
 
@@ -129,6 +132,8 @@ export function PlanForm({
             <Input
               id="startDate"
               type="date"
+              min={EARLIEST_DATE}
+              max={latestFormDate(today)}
               className="h-11 text-base"
               value={values.startDate}
               aria-invalid={!!errors.startDate}

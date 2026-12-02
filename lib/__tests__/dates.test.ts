@@ -5,8 +5,11 @@ import {
   compareISO,
   dayOfWeek,
   daysBetweenISO,
+  formDateError,
+  isDateInRange,
   isISODate,
   lastDayOfMonthISO,
+  latestFormDate,
   startOfWeekISO,
   toDate,
 } from "@/lib/dates";
@@ -81,5 +84,35 @@ describe("daysBetweenISO", () => {
     ["2026-03-07", "2026-03-09", 2],
   ])("%s → %s is %i", (from, to, days) => {
     expect(daysBetweenISO(from, to)).toBe(days);
+  });
+});
+
+describe("date range", () => {
+  it("accepts 2000 through 2099 only", () => {
+    expect(isDateInRange("2000-01-01")).toBe(true);
+    expect(isDateInRange("2099-12-31")).toBe(true);
+    expect(isDateInRange("1999-12-31")).toBe(false);
+    expect(isDateInRange("2100-01-01")).toBe(false);
+    expect(isDateInRange("9999-12-25")).toBe(false);
+    expect(isDateInRange("2026-02-30")).toBe(false);
+  });
+
+  it("lets forms go a year ahead, clamped to the range", () => {
+    expect(latestFormDate("2026-12-02")).toBe("2027-12-02");
+    expect(latestFormDate("2028-02-29")).toBe("2029-02-28");
+    expect(latestFormDate("2099-06-01")).toBe("2099-12-31");
+  });
+
+  it("explains why a form date can't be used", () => {
+    const today = "2026-12-02";
+    expect(formDateError("", today, "Pick a date.")).toBe("Pick a date.");
+    expect(formDateError("1999-05-01", today, "x")).toBe(
+      "Pick a date in 2000 or later.",
+    );
+    expect(formDateError("2027-12-03", today, "x")).toBe(
+      "Pick a date within the next year.",
+    );
+    expect(formDateError("2027-12-02", today, "x")).toBeNull();
+    expect(formDateError("2020-02-29", today, "x")).toBeNull();
   });
 });

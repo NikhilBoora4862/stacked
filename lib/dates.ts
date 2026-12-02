@@ -26,6 +26,43 @@ export function isISODate(value: string): boolean {
   return isValid(d) && format(d, "yyyy-MM-dd") === value;
 }
 
+/*
+ * The dates the app accepts from people and backups. Anything later than
+ * 2099 risks payments in year 10000, which isn't YYYY-MM-DD and can't be
+ * shown; anything before 2000 is a typo.
+ */
+export const EARLIEST_DATE: ISODate = "2000-01-01";
+export const LATEST_DATE: ISODate = "2099-12-31";
+
+/** A real YYYY-MM-DD date from 2000 through 2099. */
+export function isDateInRange(value: string): boolean {
+  return isISODate(value) && value >= EARLIEST_DATE && value <= LATEST_DATE;
+}
+
+/**
+ * The latest date a form accepts for a purchase or a payday: a year from
+ * `today` (never past LATEST_DATE).
+ */
+export function latestFormDate(today: ISODate): ISODate {
+  const yearAhead = addMonthsISO(today, 12);
+  return yearAhead < LATEST_DATE ? yearAhead : LATEST_DATE;
+}
+
+/**
+ * Why a form date can't be used, or null when it can. A date must exist,
+ * be in 2000 or later, and be no more than a year from `today`.
+ */
+export function formDateError(
+  value: string,
+  today: ISODate,
+  missing: string,
+): string | null {
+  if (!isISODate(value)) return missing;
+  if (value < EARLIEST_DATE) return "Pick a date in 2000 or later.";
+  if (value > latestFormDate(today)) return "Pick a date within the next year.";
+  return null;
+}
+
 export function toDate(iso: ISODate): Date {
   if (!isISODate(iso)) throw new Error(`Invalid ISO date: ${iso}`);
   return parseISO(iso);

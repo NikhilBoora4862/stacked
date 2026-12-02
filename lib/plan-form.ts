@@ -1,4 +1,4 @@
-import { isISODate } from "./dates";
+import { formDateError } from "./dates";
 import type { Plan, PlanType, Provider } from "./types";
 
 /*
@@ -173,11 +173,13 @@ export type PlanFormResult =
 
 /**
  * Validates form values and builds a Plan. `id` and `createdAt` come from
- * the caller: new ones on create, the existing plan's on edit.
+ * the caller: new ones on create, the existing plan's on edit. The purchase
+ * date must be from 2000 to a year after `today`.
  */
 export function validatePlanForm(
   values: PlanFormValues,
   meta: { id: string; createdAt: string },
+  today: string,
 ): PlanFormResult {
   const errors: PlanFormErrors = {};
 
@@ -191,7 +193,8 @@ export function validatePlanForm(
   else if (purchaseCents <= 0) errors.amount = "Amount must be more than $0.";
   else if (purchaseCents > MAX_PURCHASE_CENTS) errors.amount = "That amount looks too large.";
 
-  if (!isISODate(values.startDate)) errors.startDate = "Pick a purchase date.";
+  const dateError = formDateError(values.startDate, today, "Pick a purchase date.");
+  if (dateError) errors.startDate = dateError;
 
   const typeDefaults = PLAN_TYPE_DEFAULTS[values.planType];
   let installmentCount = typeDefaults.installmentCount;

@@ -8,6 +8,8 @@ import {
   type PayScheduleFormValues,
 } from "@/lib/pay-schedule-form";
 
+const TODAY = "2026-12-01";
+
 const valid: PayScheduleFormValues = {
   frequency: "biweekly",
   nextPayDate: "2026-12-04",
@@ -16,7 +18,7 @@ const valid: PayScheduleFormValues = {
 
 describe("validatePayScheduleForm", () => {
   it("builds a schedule in integer cents", () => {
-    expect(validatePayScheduleForm(valid)).toEqual({
+    expect(validatePayScheduleForm(valid, TODAY)).toEqual({
       ok: true,
       schedule: {
         frequency: "biweekly",
@@ -27,12 +29,12 @@ describe("validatePayScheduleForm", () => {
   });
 
   it("accepts a leading $", () => {
-    const r = validatePayScheduleForm({ ...valid, takeHome: "$800" });
+    const r = validatePayScheduleForm({ ...valid, takeHome: "$800" }, TODAY);
     expect(r.ok && r.schedule.netPayCents).toBe(80000);
   });
 
   it("flags every empty field on a blank form", () => {
-    const r = validatePayScheduleForm(EMPTY_PAY_SCHEDULE_FORM);
+    const r = validatePayScheduleForm(EMPTY_PAY_SCHEDULE_FORM, TODAY);
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(Object.keys(r.errors).sort()).toEqual(["nextPayDate", "takeHome"]);
@@ -42,29 +44,44 @@ describe("validatePayScheduleForm", () => {
   it.each(["0", "0.00", "abc", "12.345", "-50"])(
     "rejects take-home %s",
     (takeHome) => {
-      const r = validatePayScheduleForm({ ...valid, takeHome });
+      const r = validatePayScheduleForm({ ...valid, takeHome }, TODAY);
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.errors.takeHome).toBeDefined();
     },
   );
 
   it("rejects impossible dates", () => {
-    const r = validatePayScheduleForm({ ...valid, nextPayDate: "2026-02-30" });
+    const r = validatePayScheduleForm({ ...valid, nextPayDate: "2026-02-30" }, TODAY);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors.nextPayDate).toBeDefined();
   });
 
   it("rejects an unknown frequency", () => {
-    const r = validatePayScheduleForm({
-      ...valid,
-      frequency: "daily" as PayScheduleFormValues["frequency"],
-    });
+    const r = validatePayScheduleForm(
+      { ...valid, frequency: "daily" as PayScheduleFormValues["frequency"] },
+      TODAY,
+    );
     expect(r.ok).toBe(false);
+  });
+
+  it.each([
+    ["9999-12-31", "Pick a date within the next year."],
+    ["2027-12-02", "Pick a date within the next year."],
+    ["1999-12-31", "Pick a date in 2000 or later."],
+  ])("rejects a payday of %s (dates it can't show)", (nextPayDate, message) => {
+    const r = validatePayScheduleForm({ ...valid, nextPayDate }, TODAY);
+    expect(!r.ok && r.errors.nextPayDate).toBe(message);
+  });
+
+  it("accepts a payday exactly a year ahead", () => {
+    expect(
+      validatePayScheduleForm({ ...valid, nextPayDate: "2027-12-01" }, TODAY).ok,
+    ).toBe(true);
   });
 
   it("allows a past payday (the schedule rolls forward)", () => {
     expect(
-      validatePayScheduleForm({ ...valid, nextPayDate: "2026-01-02" }).ok,
+      validatePayScheduleForm({ ...valid, nextPayDate: "2026-01-02" }, TODAY).ok,
     ).toBe(true);
   });
 });
@@ -78,7 +95,7 @@ describe("payScheduleToFormValues", () => {
     };
     const values = payScheduleToFormValues(schedule);
     expect(values.takeHome).toBe("950.05");
-    expect(validatePayScheduleForm(values)).toEqual({ ok: true, schedule });
+    expect(validatePayScheduleForm(values, TODAY)).toEqual({ ok: true, schedule });
   });
 });
 

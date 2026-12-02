@@ -16,6 +16,7 @@ import {
   type PayScheduleFormValues,
 } from "@/lib/pay-schedule-form";
 import { savePaySchedule } from "@/lib/repo";
+import { EARLIEST_DATE, latestFormDate } from "@/lib/dates";
 import type { PayFrequency, PaySchedule } from "@/lib/types";
 
 const TAKE_HOME_HINT =
@@ -39,7 +40,7 @@ export function PayScheduleForm({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const result = validatePayScheduleForm(values);
+  const result = validatePayScheduleForm(values, today);
   const errors = showErrors && !result.ok ? result.errors : {};
   const frequencyHint = PAY_FREQUENCIES.find(
     (f) => f.value === values.frequency,
@@ -106,6 +107,8 @@ export function PayScheduleForm({
         <Input
           id="nextPayDate"
           type="date"
+          min={EARLIEST_DATE}
+          max={latestFormDate(today)}
           className="h-11 text-base"
           value={values.nextPayDate}
           aria-invalid={!!errors.nextPayDate}

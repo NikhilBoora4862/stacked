@@ -132,6 +132,9 @@ describe("parseBackup", () => {
     ["float cents", { purchaseCents: 10.5 }, /purchase amount/],
     ["negative cents", { purchaseCents: -100 }, /purchase amount/],
     ["bad date", { startDate: "2026-02-30" }, /start date/],
+    // Payments would land in year 10000, which can't be shown.
+    ["far-future date", { startDate: "9999-12-25" }, /start date/],
+    ["pre-2000 date", { startDate: "1999-12-31" }, /start date/],
     ["empty merchant", { merchant: " " }, /store name/],
     ["pay in 4 with 3 payments", { installmentCount: 3 }, /payment schedule/],
     ["APR over 100", { aprPercent: 150 }, /APR/],
@@ -174,6 +177,7 @@ describe("parseBackup", () => {
     ["frequency", { frequency: "daily" }, /unknown frequency/],
     ["take-home", { netPayCents: 0 }, /take-home/],
     ["payday", { nextPayDate: "12/04/2026" }, /next payday/],
+    ["far-future payday", { nextPayDate: "9999-12-31" }, /next payday/],
   ])("rejects a pay schedule with a bad %s", (_, patch, message) => {
     const f = file();
     Object.assign(f.paySchedule, patch);

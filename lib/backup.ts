@@ -1,4 +1,4 @@
-import { isISODate } from "./dates";
+import { isDateInRange, isISODate } from "./dates";
 import { PAY_FREQUENCIES } from "./pay-schedule-form";
 import { PLAN_TYPES, PROVIDERS } from "./plan-form";
 import { generatePayments } from "./schedule";
@@ -100,8 +100,9 @@ function positiveInt(v: unknown, field: string, where: string): number {
   return v;
 }
 
+/** A YYYY-MM-DD date from 2000 through 2099; later ones can't be shown. */
 function isoDate(v: unknown, field: string, where: string): string {
-  if (typeof v !== "string" || !isISODate(v)) {
+  if (typeof v !== "string" || !isDateInRange(v)) {
     fail(`${where} has an invalid ${field}.`);
   }
   return v;

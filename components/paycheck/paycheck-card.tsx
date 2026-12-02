@@ -21,7 +21,7 @@ export function PaycheckCard({
     <li className="surface flex flex-col p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl leading-tight">
+          <h2 className="font-bold text-2xl leading-tight">
             {formatPayDate(check.payDate, today)}
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -31,7 +31,7 @@ export function PaycheckCard({
         <p className="text-right">
           <span
             className={cn(
-              "block font-display text-4xl leading-none tabular-nums",
+              "block font-bold text-4xl leading-none tabular-nums",
               over && "text-destructive",
             )}
           >

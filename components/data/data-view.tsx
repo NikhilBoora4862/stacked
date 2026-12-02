@@ -105,24 +105,21 @@ export function DataView() {
   return (
     <div className="space-y-6 lg:max-w-5xl lg:space-y-8">
       <div className="max-w-2xl">
-        <h1 className="font-display text-4xl leading-tight lg:text-5xl">
-          Your data
-        </h1>
-        <p className="mt-2 text-muted-foreground">
+        <p className="text-muted-foreground">
           Everything is stored only in this browser. Export a backup to move it
           to another device or keep a copy.
         </p>
       </div>
 
       {demo && (
-        <p className="rounded-2xl bg-muted px-5 py-3 text-sm">
+        <p className="rounded-2xl bg-surface-2 px-5 py-3 text-sm">
           Exit demo mode to export or import your data.
         </p>
       )}
 
       <div className="grid gap-6 md:grid-cols-2">
         <section aria-labelledby="export" className="surface flex flex-col p-5 lg:p-6">
-          <h2 id="export" className="font-display text-2xl leading-tight">
+          <h2 id="export" className="font-bold text-2xl leading-tight">
             Export
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -141,7 +138,7 @@ export function DataView() {
         </section>
 
         <section aria-labelledby="import" className="surface flex flex-col p-5 lg:p-6">
-          <h2 id="import" className="font-display text-2xl leading-tight">
+          <h2 id="import" className="font-bold text-2xl leading-tight">
             Import
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">

@@ -1,29 +1,21 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The Stacked bars without the app icon's dark square: an amber top bar
- * (the logo-bar token: #D97706 in light mode, #F59E0B in dark) and
- * two bars in the current text color, so it works in light and dark mode.
- * Decorative; the "Stacked" wordmark next to it carries the name.
+ * The Stacked bars: a brand-amber top bar and two bars in the current text
+ * colour, so the mark works in light and dark mode. Decorative; the
+ * "Stacked" wordmark next to it carries the name.
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="14 16 36 32"
+      viewBox="0 0 36 32"
       aria-hidden
       focusable="false"
-      className={cn("h-5 w-auto", className)}
+      className={cn("h-[18px] w-auto", className)}
     >
-      <rect
-        x="18"
-        y="16"
-        width="28"
-        height="8"
-        rx="4"
-        className="fill-logo-bar"
-      />
-      <rect x="14" y="28" width="36" height="8" rx="4" fill="currentColor" />
-      <rect x="14" y="40" width="36" height="8" rx="4" fill="currentColor" />
+      <rect x="4" y="0" width="28" height="8" rx="3" className="fill-amber" />
+      <rect x="0" y="12" width="36" height="8" rx="3" fill="currentColor" />
+      <rect x="0" y="24" width="36" height="8" rx="3" fill="currentColor" />
     </svg>
   );
 }

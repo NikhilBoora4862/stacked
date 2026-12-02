@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BrowserOnly } from "@/components/browser-only";
+import { PageBody, PageHeader } from "@/components/layout/page-header";
 import { CalendarView } from "@/components/calendar/calendar-view";
 
 export const metadata: Metadata = {
@@ -10,8 +11,13 @@ export const metadata: Metadata = {
 
 export default function CalendarPage() {
   return (
-    <BrowserOnly>
-      <CalendarView />
-    </BrowserOnly>
+    <>
+      <PageHeader title="Calendar" />
+      <PageBody>
+        <BrowserOnly>
+          <CalendarView />
+        </BrowserOnly>
+      </PageBody>
+    </>
   );
 }

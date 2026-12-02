@@ -52,7 +52,7 @@ export function CommitmentRing({
         )}
       </svg>
       <p className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-display text-4xl leading-none tabular-nums">
+        <span className="font-bold text-4xl leading-none tabular-nums">
           {formatPercent(percent)}
         </span>
         <span className="mt-1 text-xs text-muted-foreground">committed</span>

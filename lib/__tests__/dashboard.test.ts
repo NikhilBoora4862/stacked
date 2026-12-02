@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   buildDashboard,
+  overdueCount,
   owedByProvider,
   STACKED_WEEKS_HORIZON,
   stackedWeekLabel,
 } from "@/lib/dashboard";
+import { demoItems } from "@/lib/demo";
 import { generatePayments } from "@/lib/schedule";
 import type { Payment, PaymentStatus, Plan } from "@/lib/types";
 
@@ -363,5 +365,31 @@ describe("owedByProvider", () => {
       "klarna",
       "other",
     ]);
+  });
+});
+
+describe("overdueCount", () => {
+  it("counts unpaid payments due before today, missed ones included", () => {
+    const items = [
+      item(plan("a"), [
+        pay("a", 0, "2026-11-01", 2500, "paid"),
+        pay("a", 1, "2026-11-15", 2500),
+        pay("a", 2, "2026-11-29", 2500, "missed"),
+        pay("a", 3, "2026-12-13", 2500),
+      ]),
+      item(plan("b"), [pay("b", 0, TODAY, 1000)]),
+    ];
+    expect(overdueCount(items, TODAY)).toBe(2);
+  });
+
+  it("is 0 with nothing overdue", () => {
+    expect(overdueCount([], TODAY)).toBe(0);
+    expect(
+      overdueCount([item(plan("a"), [pay("a", 0, TODAY, 1000)])], TODAY),
+    ).toBe(0);
+  });
+
+  it("is 1 for the sample data on 2026-12-01 (Nike, due Nov 25)", () => {
+    expect(overdueCount(demoItems("2026-12-01").items, "2026-12-01")).toBe(1);
   });
 });

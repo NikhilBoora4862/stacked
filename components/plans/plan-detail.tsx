@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { PencilIcon, Trash2Icon } from "lucide-react";
 import { ProviderDot } from "@/components/provider-colors";
-import { LoadingSkeleton } from "@/components/browser-only";
+import { PageBody, PageHeader, PageSkeleton } from "@/components/layout/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { usePlan } from "@/lib/hooks";
 import { formatCents, formatDueDate, todayISO } from "@/lib/format";
@@ -27,8 +27,17 @@ export function PlanDetail() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (data === undefined) return <LoadingSkeleton />;
-  if (data === null) return <PlanNotFound />;
+  if (data === undefined) return <PageSkeleton />;
+  if (data === null) {
+    return (
+      <>
+        <PageHeader title="Plan" />
+        <PageBody>
+          <PlanNotFound />
+        </PageBody>
+      </>
+    );
+  }
 
   const { plan, payments } = data;
   const today = todayISO();
@@ -56,7 +65,9 @@ export function PlanDetail() {
 
   return (
     <>
-      <BackLink href="/plans" label="All plans" />
+      <PageHeader title={plan.merchant} />
+      <PageBody>
+      <BackLink href="/plans" label="All plans" className="mb-3" />
 
       {/*
        * Phone and tablet: summary, payments, then actions. Laptop and up: the
@@ -65,17 +76,14 @@ export function PlanDetail() {
        */}
       <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8 xl:gap-x-10">
         <section className="surface mt-2 p-5 lg:col-start-1 lg:row-start-1 lg:mt-0 lg:p-6">
-          <h1 className="font-display text-4xl leading-tight lg:text-5xl">
-            {plan.merchant}
-          </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+          <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
             <ProviderDot provider={plan.provider} className="size-2" />
             {providerLabel(plan.provider)} · {planTypeLabel}
             {plan.planType === "monthly" && ` · ${plan.aprPercent ?? 0}% APR`}
           </p>
 
           <p className="mt-5 text-sm text-muted-foreground">Still to pay</p>
-          <p className="font-display text-5xl leading-none tabular-nums">
+          <p className="font-bold text-5xl leading-none tabular-nums">
             {formatCents(s.remainingCents)}
           </p>
 
@@ -113,7 +121,7 @@ export function PlanDetail() {
         >
           <h2
             id="payments"
-            className="mt-8 mb-3 font-display text-3xl leading-tight lg:mt-0"
+            className="mt-8 mb-3 font-bold text-3xl leading-tight lg:mt-0"
           >
             Payments
           </h2>
@@ -158,6 +166,7 @@ export function PlanDetail() {
         confirmLabel="Delete plan"
         onConfirm={handleDelete}
       />
+      </PageBody>
     </>
   );
 }

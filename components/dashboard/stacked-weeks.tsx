@@ -25,13 +25,13 @@ export function StackedWeeks({
     <section
       aria-labelledby="stacked-weeks"
       className={cn(
-        "rounded-2xl border border-stacked-border bg-stacked-surface p-5 text-stacked-body",
+        "rounded-2xl border border-transparent bg-amber-bg p-5 text-ink",
         className,
       )}
     >
       <h2
         id="stacked-weeks"
-        className="font-display text-3xl leading-tight text-stacked-heading"
+        className="font-bold text-3xl leading-tight text-amber-text-strong"
       >
         A busy week is coming.
       </h2>

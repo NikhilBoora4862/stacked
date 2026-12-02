@@ -25,9 +25,9 @@ export function PaycheckView() {
       <div className="lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-x-12">
         <div className="max-w-xl space-y-4">
           <div>
-            <h1 className="font-display text-4xl leading-tight lg:text-5xl">
+            <h2 className="text-xl leading-tight font-bold">
               Your pay schedule
-            </h1>
+            </h2>
             <p className="mt-2 text-muted-foreground">
               See how much of each paycheck is already spoken for by Buy Now,
               Pay Later.
@@ -44,7 +44,7 @@ export function PaycheckView() {
           aria-labelledby="what-you-see"
           className="surface hidden p-6 lg:sticky lg:top-10 lg:block"
         >
-          <h2 id="what-you-see" className="font-display text-2xl leading-tight">
+          <h2 id="what-you-see" className="font-bold text-2xl leading-tight">
             What you&apos;ll see
           </h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed marker:text-muted-foreground">
@@ -70,9 +70,9 @@ export function PaycheckView() {
   return (
     <div className="space-y-6 lg:space-y-8">
       <div className="space-y-3 md:flex md:items-end md:justify-between md:gap-6 md:space-y-0">
-        <h1 className="font-display text-4xl leading-tight lg:text-5xl">
+        <h2 className="text-xl leading-tight font-bold">
           Your next paychecks
-        </h1>
+        </h2>
         <ScheduleSummary schedule={schedule} onEdit={() => setEditing(true)} />
       </div>
       <div

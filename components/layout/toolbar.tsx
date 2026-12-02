@@ -1,0 +1,31 @@
+import Link from "next/link";
+import { BrowserOnly } from "@/components/browser-only";
+import { DownloadIcon, PlusIcon } from "@/components/icons";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { MonthLink } from "./month-link";
+
+/** Top-bar actions on laptop and up: this month, Export, Add plan. */
+export function Toolbar({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex items-center gap-2", className)}>
+      <BrowserOnly fallback={<span aria-hidden className="h-[38px] w-[152px]" />}>
+        <MonthLink />
+      </BrowserOnly>
+      <Link
+        href="/data"
+        className={cn(buttonVariants({ variant: "outline" }), "gap-[7px]")}
+      >
+        <DownloadIcon size={15} />
+        Export
+      </Link>
+      <Link
+        href="/plans/new"
+        className={cn(buttonVariants(), "gap-1.5 px-[15px]")}
+      >
+        <PlusIcon size={15} />
+        Add plan
+      </Link>
+    </div>
+  );
+}

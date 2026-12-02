@@ -8,7 +8,7 @@ import type { PaySchedule } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const cardClass =
-  "surface block p-5 transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
+  "surface block p-5 transition-colors hover:bg-surface-2/40 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
 
 export function PaycheckHeadline({
   next,
@@ -29,12 +29,12 @@ export function PaycheckHeadline({
       >
         <span
           aria-hidden
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-2"
         >
-          <WalletIcon className="size-5 text-sage-ink" />
+          <WalletIcon className="size-5 text-amber-text" />
         </span>
         <span className="flex-1">
-          <span className="block font-display text-xl leading-snug">
+          <span className="block font-bold text-xl leading-snug">
             How much of your next paycheck is already spoken for?
           </span>
           <span className="mt-1 block text-sm text-muted-foreground">

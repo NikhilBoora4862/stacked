@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseBackup, serializeBackup, buildBackupFile } from "@/lib/backup";
 import { buildDashboard } from "@/lib/dashboard";
 import { addDaysISO, compareISO } from "@/lib/dates";
-import { buildDemoData } from "@/lib/demo";
+import { buildDemoData, demoItems } from "@/lib/demo";
 import { paymentsForPlan } from "@/lib/plan-payments";
 import { upcomingPayDates } from "@/lib/schedule";
 
@@ -54,5 +54,30 @@ describe("buildDemoData", () => {
   it("only uses demo- ids", () => {
     const data = buildDemoData("2026-11-30");
     expect(data.plans.every((p) => p.id.startsWith("demo-"))).toBe(true);
+  });
+});
+
+describe("demoItems", () => {
+  it("returns every sample plan with its payments and the pay schedule", () => {
+    const { items, paySchedule } = demoItems("2026-12-01");
+    expect(items.map((i) => i.plan.merchant)).toEqual([
+      "Nike",
+      "Zara",
+      "Best Buy",
+      "Target",
+      "Apple",
+    ]);
+    // The first Nike payment is marked paid; the second is overdue.
+    expect(items[0].payments.map((p) => p.status)).toEqual([
+      "paid",
+      "upcoming",
+      "upcoming",
+      "upcoming",
+    ]);
+    expect(paySchedule).toEqual({
+      frequency: "biweekly",
+      nextPayDate: "2026-12-04",
+      netPayCents: 115000,
+    });
   });
 });

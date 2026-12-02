@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BrowserOnly } from "@/components/browser-only";
+import { PageSkeleton } from "@/components/layout/page-header";
 import { Dashboard } from "@/components/dashboard/dashboard";
 
 export const metadata: Metadata = {
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <BrowserOnly>
+    <BrowserOnly fallback={<PageSkeleton />}>
       <Dashboard />
     </BrowserOnly>
   );

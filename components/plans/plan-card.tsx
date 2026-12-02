@@ -21,11 +21,11 @@ export function PlanCard({
   return (
     <Link
       href={`/plans/view?id=${encodeURIComponent(plan.id)}`}
-      className="surface flex h-full flex-col p-5 transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+      className="surface flex h-full flex-col p-5 transition-colors hover:bg-surface-2/40 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-display text-2xl leading-tight">
+          <p className="truncate font-bold text-2xl leading-tight">
             {plan.merchant}
           </p>
           <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">

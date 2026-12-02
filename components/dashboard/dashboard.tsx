@@ -1,18 +1,16 @@
 "use client";
 
-import { format } from "date-fns";
-import { PlusIcon } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
-import { LoadingSkeleton } from "@/components/browser-only";
 import { Landing } from "@/components/landing/landing";
-import { buttonVariants } from "@/components/ui/button";
+import {
+  PageBody,
+  PageHeader,
+  PageSkeleton,
+} from "@/components/layout/page-header";
 import { buildDashboard, owedByProvider } from "@/lib/dashboard";
-import { toDate } from "@/lib/dates";
 import { isDemoMode } from "@/lib/db";
 import { todayISO } from "@/lib/format";
 import { usePaySchedule, usePlans } from "@/lib/hooks";
-import { cn } from "@/lib/utils";
 import { DueSoonList } from "./due-soon-list";
 import { EmptyState } from "./empty-state";
 import { OverdueList } from "./overdue-list";
@@ -25,10 +23,21 @@ export function Dashboard() {
   const [today] = useState(() => todayISO());
   const plans = usePlans();
   const schedule = usePaySchedule();
-  if (plans === undefined || schedule === undefined) return <LoadingSkeleton />;
+  if (plans === undefined || schedule === undefined) return <PageSkeleton />;
+  if (plans.length === 0 && !isDemoMode()) {
+    // A new visitor gets the landing page.
+    return <Landing today={today} />;
+  }
   if (plans.length === 0) {
-    // A new visitor gets the landing page; in demo mode, the plain empty state.
-    return isDemoMode() ? <EmptyState /> : <Landing today={today} />;
+    // In demo mode with every plan deleted: the plain empty state.
+    return (
+      <>
+        <PageHeader title="Dashboard" hideTitleOnPhone />
+        <PageBody>
+          <EmptyState />
+        </PageBody>
+      </>
+    );
   }
 
   const data = buildDashboard(plans, today, schedule);
@@ -45,11 +54,10 @@ export function Dashboard() {
    * the button use `order` to sit below the cards on tablet and up.
    */
   return (
+    <>
+    <PageHeader title="Dashboard" hideTitleOnPhone />
+    <PageBody>
     <div className="flex flex-col gap-6 md:grid md:grid-cols-2 lg:grid-cols-6 lg:gap-8">
-      <h1 className="font-display text-4xl leading-tight md:col-span-full lg:text-5xl">
-        Here&apos;s where you stand,{" "}
-        <em>{format(toDate(today), "EEEE")}</em>.
-      </h1>
       <TotalCard
         data={data}
         owed={owedByProvider(plans)}
@@ -78,17 +86,9 @@ export function Dashboard() {
         today={today}
         className={cardSpan}
       />
-      {/* The sidebar has this button on laptop and up. */}
-      <Link
-        href="/plans/new"
-        className={cn(
-          buttonVariants(),
-          "h-12 w-full text-base md:order-2 md:col-span-full lg:hidden",
-        )}
-      >
-        <PlusIcon /> Add a plan
-      </Link>
     </div>
+    </PageBody>
+    </>
   );
 }
 

@@ -26,12 +26,12 @@ export function MonthHeader({
         >
           <ChevronLeftIcon className="size-5" />
         </Button>
-        <h1
+        <h2
           aria-live="polite"
-          className="min-w-40 text-center font-display text-3xl leading-tight lg:min-w-52 lg:text-4xl"
+          className="min-w-40 text-center text-xl leading-tight font-bold lg:min-w-52"
         >
           {label}
-        </h1>
+        </h2>
         <Button
           variant="ghost"
           size="icon"

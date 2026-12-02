@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BrowserOnly } from "@/components/browser-only";
+import { PageBody, PageHeader } from "@/components/layout/page-header";
 import { PlanList } from "@/components/plans/plan-list";
 
 export const metadata: Metadata = {
@@ -10,8 +11,13 @@ export const metadata: Metadata = {
 
 export default function PlansPage() {
   return (
-    <BrowserOnly>
-      <PlanList />
-    </BrowserOnly>
+    <>
+      <PageHeader title="Plans" />
+      <PageBody>
+        <BrowserOnly>
+          <PlanList />
+        </BrowserOnly>
+      </PageBody>
+    </>
   );
 }

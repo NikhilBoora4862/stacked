@@ -25,7 +25,7 @@ export function PaymentRow({
     <li className="py-4">
       <div className="flex items-center justify-between gap-3">
         <div className={cn(paid && "text-muted-foreground")}>
-          <p className="font-display text-2xl leading-tight tabular-nums">
+          <p className="font-bold text-2xl leading-tight tabular-nums">
             {formatCents(payment.amountCents)}
           </p>
           <p className="text-sm text-muted-foreground">

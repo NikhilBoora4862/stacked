@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export function PlanNotFound() {
   return (
     <div className="py-16 text-center">
-      <h1 className="font-display text-4xl leading-tight">Plan not found</h1>
+      <h2 className="text-2xl leading-tight font-bold">Plan not found</h2>
       <p className="mt-3 text-muted-foreground">
         It may have been deleted.
       </p>

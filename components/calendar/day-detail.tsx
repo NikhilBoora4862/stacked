@@ -14,12 +14,12 @@ export function DayDetail({
 }) {
   return (
     <section aria-labelledby="day-detail" className="space-y-3">
-      <h2 id="day-detail" className="font-display text-3xl leading-tight">
+      <h2 id="day-detail" className="font-bold text-3xl leading-tight">
         {format(toDate(day.date), "EEEE, MMMM d")}
       </h2>
       {week?.stacked && (
-        <p className="rounded-2xl border border-stacked-border bg-stacked-surface px-5 py-3 text-sm text-stacked-body tabular-nums">
-          <span className="font-semibold text-stacked-heading">A busy week.</span>{" "}
+        <p className="rounded-2xl border border-transparent bg-amber-bg px-5 py-3 text-sm text-ink tabular-nums">
+          <span className="font-semibold text-amber-text-strong">A busy week.</span>{" "}
           {week.stacked.label}
         </p>
       )}

@@ -117,6 +117,20 @@ export function buildDashboard(
 }
 
 /**
+ * How many payments are overdue: unpaid (upcoming or missed) and due before
+ * `today`. Drives the red badge on Plans and the dot on the phone bell.
+ */
+export function overdueCount(
+  items: { payments: Payment[] }[],
+  today: ISODate,
+): number {
+  return items
+    .flatMap((i) => i.payments)
+    .filter((p) => p.status !== "paid" && compareISO(p.dueDate, today) < 0)
+    .length;
+}
+
+/**
  * Everything still owed (upcoming and missed), split by provider. Largest
  * first; ties keep the PROVIDERS order. Empty when nothing is owed.
  */

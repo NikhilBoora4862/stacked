@@ -26,7 +26,7 @@ export function DueBeforePayday({
       <div>
         <h2
           id="due-before-payday"
-          className="font-display text-2xl leading-tight"
+          className="font-bold text-2xl leading-tight"
         >
           Due before your next payday:{" "}
           <span className="tabular-nums">{formatCents(totalCents)}</span>

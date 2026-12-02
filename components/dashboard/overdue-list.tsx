@@ -48,7 +48,7 @@ export function OverdueList({
       <span key={payment.id} className="tabular-nums">
         <Link
           href={`/plans/view?id=${encodeURIComponent(planId)}`}
-          className="font-medium text-overdue-ink underline underline-offset-4"
+          className="font-medium text-red underline underline-offset-4"
         >
           {merchant}
         </Link>{" "}
@@ -66,14 +66,14 @@ export function OverdueList({
     <section
       aria-labelledby="overdue"
       className={cn(
-        "rounded-2xl border border-overdue-border bg-overdue p-5",
+        "rounded-2xl border border-transparent bg-red-bg p-5",
         className,
       )}
     >
-      <h2 id="overdue" className="font-display text-3xl leading-tight text-overdue-ink">
+      <h2 id="overdue" className="font-bold text-3xl leading-tight text-red">
         {n} {n === 1 ? "payment needs" : "payments need"} a look
       </h2>
-      <p className="mt-2 leading-relaxed text-overdue-ink-2">
+      <p className="mt-2 leading-relaxed text-ink">
         {joinNodes(nodes)} {n === 1 ? "hasn't" : "haven't"} been paid yet.
         {n > 1 && (
           <>

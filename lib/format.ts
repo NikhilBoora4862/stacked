@@ -63,6 +63,11 @@ export function formatPercent(percent: number): string {
   return `${Math.round(percent)}%`;
 }
 
+/** "December 2026": the month and year of a date. */
+export function formatMonthYear(iso: ISODate): string {
+  return format(toDate(iso), "MMMM yyyy");
+}
+
 /** Today's local calendar date. The one place the UI reads the clock. */
 export function todayISO(now: Date = new Date()): ISODate {
   return toISO(now);

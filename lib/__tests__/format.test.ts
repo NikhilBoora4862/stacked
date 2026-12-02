@@ -4,6 +4,7 @@ import {
   formatCentsCompact,
   formatDateRange,
   formatDueDate,
+  formatMonthYear,
   formatPayDate,
   formatPercent,
   todayISO,
@@ -101,5 +102,15 @@ describe("formatDateRange", () => {
     expect(formatDateRange("2026-12-04", "2026-12-04", today)).toBe(
       "Dec 4 – Dec 4",
     );
+  });
+});
+
+describe("formatMonthYear", () => {
+  it.each([
+    ["2026-12-01", "December 2026"],
+    ["2027-01-31", "January 2027"],
+    ["2028-02-29", "February 2028"],
+  ])("%s → %s", (iso, expected) => {
+    expect(formatMonthYear(iso)).toBe(expected);
   });
 });

@@ -34,7 +34,7 @@ export function TotalCard({
         <h2 id="total-owed" className="text-sm text-muted-foreground">
           Everything you owe
         </h2>
-        <p className="mt-1 font-display text-6xl leading-none tracking-tight tabular-nums lg:text-7xl">
+        <p className="mt-1 font-bold text-6xl leading-none tracking-tight tabular-nums lg:text-7xl">
           {formatCents(totalOwedCents)}
         </p>
       </div>

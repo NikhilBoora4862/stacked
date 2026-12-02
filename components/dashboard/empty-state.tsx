@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 export function EmptyState() {
   return (
     <div className="flex flex-col items-center px-4 py-16 text-center">
-      <h1 className="font-display text-4xl leading-tight lg:text-5xl">
+      <h2 className="text-2xl leading-tight font-bold">
         See everything you owe
-      </h1>
+      </h2>
       <p className="mt-3 max-w-xs text-muted-foreground">
         Add your Afterpay, Klarna, Affirm, or other Buy Now, Pay Later plans to
         see your total, what&apos;s due soon, and which weeks stack up.

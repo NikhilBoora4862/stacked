@@ -96,7 +96,7 @@ export function MonthGrid({
                 className={cn(
                   "p-0",
                   // Light amber band: amber always means "stacked week".
-                  week.stacked && "bg-stacked/15",
+                  week.stacked && "bg-amber-bg",
                   week.stacked && i === 0 && "rounded-l-lg",
                   week.stacked && i === 6 && "rounded-r-lg",
                 )}

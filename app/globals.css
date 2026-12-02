@@ -8,24 +8,45 @@
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-instrument-serif);
-  --font-heading: var(--font-instrument-serif);
-  --color-card-border: var(--card-border);
-  --color-sage-ink: var(--sage-ink);
-  --color-overdue: var(--overdue);
-  --color-overdue-border: var(--overdue-border);
-  --color-overdue-ink: var(--overdue-ink);
-  --color-overdue-ink-2: var(--overdue-ink-2);
-  --color-stacked: var(--stacked);
-  --color-stacked-surface: var(--stacked-surface);
-  --color-stacked-border: var(--stacked-border);
-  --color-stacked-heading: var(--stacked-heading);
-  --color-stacked-body: var(--stacked-body);
-  --color-logo-bar: var(--logo-bar);
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+
+  /* Core tokens (see DESIGN.md). */
+  --color-page: var(--page);
+  --color-sidebar: var(--sidebar);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-active: var(--active);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-input-line: var(--input-line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-nav: var(--nav);
+  --color-amber: var(--amber);
+  --color-on-amber: var(--on-amber);
+  --color-amber-text: var(--amber-text);
+  --color-amber-text-strong: var(--amber-text-strong);
+  --color-amber-bg: var(--amber-bg);
+  --color-red: var(--red);
+  --color-red-bg: var(--red-bg);
+  --color-green: var(--green);
+  --color-green-bg: var(--green-bg);
+  --color-badge: var(--badge);
+
+  /* The charcoal total-owed card on phones. */
+  --color-hero: var(--hero);
+  --color-hero-border: var(--hero-border);
+  --color-hero-ink: var(--hero-ink);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-soft: var(--hero-soft);
+  --color-hero-chip: var(--hero-chip);
+  --color-hero-amber: var(--hero-amber);
+
+  /* Paycheck flow chart nodes. */
+  --color-flow-income: var(--flow-income);
+  --color-flow-bnpl: var(--flow-bnpl);
+
+  /* Providers: swatches, rings, flow nodes. */
   --color-provider-afterpay: var(--provider-afterpay);
   --color-provider-klarna: var(--provider-klarna);
   --color-provider-affirm: var(--provider-affirm);
@@ -33,181 +54,205 @@
   --color-provider-sezzle: var(--provider-sezzle);
   --color-provider-zip: var(--provider-zip);
   --color-provider-other: var(--provider-other);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Store avatars: a tinted background and a darker letter per provider. */
+  --color-avatar-afterpay-bg: var(--avatar-afterpay-bg);
+  --color-avatar-afterpay-fg: var(--avatar-afterpay-fg);
+  --color-avatar-klarna-bg: var(--avatar-klarna-bg);
+  --color-avatar-klarna-fg: var(--avatar-klarna-fg);
+  --color-avatar-affirm-bg: var(--avatar-affirm-bg);
+  --color-avatar-affirm-fg: var(--avatar-affirm-fg);
+  --color-avatar-paypal-bg: var(--avatar-paypal-bg);
+  --color-avatar-paypal-fg: var(--avatar-paypal-fg);
+  --color-avatar-sezzle-bg: var(--avatar-sezzle-bg);
+  --color-avatar-sezzle-fg: var(--avatar-sezzle-fg);
+  --color-avatar-zip-bg: var(--avatar-zip-bg);
+  --color-avatar-zip-fg: var(--avatar-zip-fg);
+  --color-avatar-other-bg: var(--avatar-other-bg);
+  --color-avatar-other-fg: var(--avatar-other-fg);
+
+  /* shadcn/ui names, pointed at the tokens above so components/ui works. */
+  --color-background: var(--page);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--amber);
+  --color-primary-foreground: var(--on-amber);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--ink);
+  --color-accent: var(--active);
+  --color-accent-foreground: var(--ink);
+  --color-muted-foreground: var(--muted);
+  --color-destructive: var(--red);
+  --color-border: var(--line);
+  --color-input: var(--input-line);
+  --color-ring: var(--amber-text);
+
+  --shadow-card: var(--card-shadow);
+
+  /* Radius: buttons and inputs 10px, tiles 14px, cards 16px. */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 24px;
 }
 
 :root {
   /* Native controls (date picker icon, scrollbars, selects) match the theme. */
   color-scheme: light dark;
-  /* Tokens: see DESIGN.md. Light mode. */
-  --background: #eef1ea;
-  --foreground: #1f2a24;
-  --card: #ffffff;
-  --card-foreground: #1f2a24;
-  /* Transparent in light mode: invisible, but still drawn in forced-colors mode. */
-  --card-border: transparent;
-  --popover: #ffffff;
-  --popover-foreground: #1f2a24;
-  /* Sage. A fill colour: only 4.23:1 on the background, so text uses --sage-ink. */
-  --primary: #4d7c5a;
-  --primary-foreground: #ffffff;
-  --sage-ink: #446f50;
-  --secondary: #e3e8df;
-  --secondary-foreground: #1f2a24;
-  --muted: #e3e8df;
-  --muted-foreground: #4b5a51;
-  --accent: #e3e8df;
-  --accent-foreground: #1f2a24;
-  --destructive: #8a2f1a;
-  --border: #dce2d7;
-  /* 3.5:1 on a card, 3.1:1 on the background. */
-  --input: #7f8c83;
-  --ring: #4d7c5a;
 
-  --overdue: #fbede7;
-  --overdue-border: transparent;
-  --overdue-ink: #8a2f1a;
-  --overdue-ink-2: #6e3324;
-  /* Amber is reserved for stacked weeks and the logo. */
-  --stacked: #d97706;
-  /* Busy-week card: built like the overdue card but a step quieter, so
-     overdue stays the loudest card. Amber #F59E0B at 12% over white. */
-  --stacked-surface: #fef3e2;
-  --stacked-border: transparent;
-  --stacked-heading: #965a00;
-  --stacked-body: #654716;
-  --logo-bar: #d97706;
+  /* Light mode. Tokens: see DESIGN.md. */
+  --page: #f4f5f7;
+  --sidebar: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #eef0f3;
+  --active: #e8eaee;
+  --line: #e4e6ea;
+  --line-2: #d3d6dc;
+  /* Form-field edges: 3.4:1 on a card, so fields read as fields. */
+  --input-line: #868c97;
+  --ink: #16181d;
+  --muted: #5c6270;
+  --nav: #3d424d;
+  /* Brand amber: the primary button and the logo's top bar. */
+  --amber: #f59e0b;
+  --on-amber: #1a1206;
+  /* Amber text on white or the page (5.0:1 / 4.6:1). */
+  --amber-text: #b45309;
+  /* Amber text on a tinted fill (amber-bg, surface-2): 5.3:1. */
+  --amber-text-strong: #a14a08;
+  --amber-bg: #fef0d3;
+  --red: #c62d2d;
+  --red-bg: #fde8e8;
+  /* 4.4:1 on white: icons and graphics only, never text. */
+  --green: #0e8a5f;
+  --green-bg: #ddf4ea;
+  /* White text on it is 4.67:1, in both themes. */
+  --badge: #e5484d;
+  --card-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
 
-  /* Providers, light to dark so they differ by lightness, not only hue. */
-  --provider-klarna: #d9a441;
-  --provider-zip: #a88b6a;
-  --provider-afterpay: #c2410c;
-  --provider-sezzle: #7d4a6e;
-  --provider-affirm: #2f5a3b;
-  --provider-paypal: #243a55;
-  --provider-other: #22272a;
+  --hero: #17191e;
+  --hero-border: transparent;
+  --hero-ink: #ffffff;
+  --hero-muted: #a9aeb8;
+  --hero-soft: #c9cdd4;
+  --hero-chip: #2c2f36;
+  --hero-amber: #ffc65c;
 
-  --chart-1: var(--provider-afterpay);
-  --chart-2: var(--provider-klarna);
-  --chart-3: var(--provider-affirm);
-  --chart-4: var(--provider-paypal);
-  --chart-5: var(--provider-sezzle);
-  --radius: 0.625rem;
-  --sidebar: var(--card);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--muted);
-  --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
+  --flow-income: #12a372;
+  --flow-bnpl: #e08a00;
+  /* How much of a node's colour goes into its ribbon (the rest is the card). */
+  --flow-mix: 26%;
+
+  --provider-affirm: #2563eb;
+  --provider-zip: #64748b;
+  --provider-afterpay: #12a87a;
+  --provider-klarna: #e8609a;
+  --provider-paypal: #1e3a8a;
+  --provider-sezzle: #0e7490;
+  --provider-other: #8b6f55;
+
+  --avatar-afterpay-bg: #d8f7ec;
+  --avatar-afterpay-fg: #0c6b4d;
+  --avatar-klarna-bg: #ffe3ec;
+  --avatar-klarna-fg: #a8255a;
+  --avatar-affirm-bg: #e3ecfd;
+  --avatar-affirm-fg: #1d4ed8;
+  --avatar-paypal-bg: #e3e9f7;
+  --avatar-paypal-fg: #1e3a8a;
+  --avatar-sezzle-bg: #dbf2f7;
+  --avatar-sezzle-fg: #0b5f75;
+  --avatar-zip-bg: #eef1f5;
+  --avatar-zip-fg: #475569;
+  --avatar-other-bg: #f1ece7;
+  --avatar-other-fg: #6b5340;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0f1412;
-    --foreground: #ede6d6;
-    --card: #171e1b;
-    --card-foreground: #ede6d6;
-    --card-border: #26302b;
-    --popover: #171e1b;
-    --popover-foreground: #ede6d6;
-    --primary: #7fb08a;
-    --primary-foreground: #0f1412;
-    --sage-ink: #7fb08a;
-    --secondary: #1f2824;
-    --secondary-foreground: #ede6d6;
-    --muted: #1f2824;
-    --muted-foreground: #a8a08f;
-    --accent: #1f2824;
-    --accent-foreground: #ede6d6;
-    --destructive: #fca5a5;
-    --border: #26302b;
-    /* 3.3:1 on a card. */
-    --input: #647069;
-    --ring: #7fb08a;
+    --page: #141517;
+    --sidebar: #191a1d;
+    --surface: #1d1f22;
+    --surface-2: #25272b;
+    --active: #2c2e33;
+    --line: #2a2c30;
+    --line-2: #3a3d43;
+    /* 3.4:1 on a card. */
+    --input-line: #6b717c;
+    --ink: #ecedef;
+    --muted: #9aa0ab;
+    --nav: #c2c6ce;
+    --amber-text: #f5a524;
+    --amber-text-strong: #f5a524;
+    --amber-bg: #3a2a0c;
+    --red: #ff6b6b;
+    --red-bg: #3a1e20;
+    --green: #34c38f;
+    --green-bg: #14352a;
+    --card-shadow: none;
 
-    --overdue: #2a1712;
-    --overdue-border: #5c2a1e;
-    --overdue-ink: #fca5a5;
-    --overdue-ink-2: #e8c4b8;
-    --stacked: #f59e0b;
-    /* Amber at 8% (surface) and 22% (border) over the background. */
-    --stacked-surface: #211f11;
-    --stacked-border: #423210;
-    --stacked-heading: #f59e0b;
-    --stacked-body: #e5d2b0;
-    --logo-bar: #f59e0b;
+    --hero: #1d1f22;
+    --hero-border: #2a2c30;
 
-    --provider-sezzle: #ebc9e1;
-    --provider-klarna: #e5c07b;
-    --provider-afterpay: #fb923c;
-    --provider-affirm: #7fb08a;
-    --provider-paypal: #7393b3;
-    --provider-zip: #8c7a5c;
-    --provider-other: #666f69;
+    --flow-income: #34c38f;
+    --flow-bnpl: #f5a524;
+    --flow-mix: 32%;
+
+    --provider-affirm: #5b8def;
+    --provider-zip: #94a3b8;
+    --provider-afterpay: #5ee0b5;
+    --provider-klarna: #ff9bbf;
+    --provider-paypal: #a9c6f7;
+    --provider-sezzle: #5fc4d8;
+    --provider-other: #c2aa92;
+
+    --avatar-afterpay-bg: #173f35;
+    --avatar-afterpay-fg: #8ff0cf;
+    --avatar-klarna-bg: #4a2434;
+    --avatar-klarna-fg: #ffc2d6;
+    --avatar-affirm-bg: #1b2b4d;
+    --avatar-affirm-fg: #a9c3fa;
+    --avatar-paypal-bg: #1b2440;
+    --avatar-paypal-fg: #bfd2f7;
+    --avatar-sezzle-bg: #133a44;
+    --avatar-sezzle-fg: #9be3f2;
+    --avatar-zip-bg: #2a2f37;
+    --avatar-zip-fg: #cbd5e1;
+    --avatar-other-bg: #3a3029;
+    --avatar-other-fg: #e3d2c1;
   }
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring;
+    @apply border-line outline-ring;
+  }
+  html {
+    @apply font-sans;
+    /* Every amount lines up in columns. */
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-page text-ink;
   }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-  html {
-    @apply font-sans;
-    /* Instrument Serif ships one weight: never fake a bold. */
-    font-synthesis-weight: none;
-  }
   /* Visible keyboard focus for everything that doesn't style its own
      (links, the skip link, native controls). */
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 2px solid var(--amber-text);
     outline-offset: 2px;
   }
 }
 
-/* A card: see DESIGN.md. The border is transparent in light mode. */
+/* A card: white, a hairline edge, 16px corners, a soft shadow in light mode. */
 @utility surface {
-  @apply rounded-2xl border border-card-border bg-card text-card-foreground;
+  @apply rounded-2xl border border-line bg-surface text-ink shadow-card;
 }

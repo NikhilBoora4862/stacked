@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { PAGE_CONTAINER } from "@/components/layout/container";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { enterDemo } from "@/lib/demo-mode";
 import { cn } from "@/lib/utils";
@@ -44,11 +45,11 @@ export function Landing({ today }: { today: string }) {
    * beside the sidebar is too narrow for two columns, so it stays as tablet).
    */
   return (
-    <div className="pt-10 pb-12 lg:pt-16 lg:pb-20">
+    <div className={cn(PAGE_CONTAINER, "pt-10 pb-12 lg:pt-16 lg:pb-20")}>
       <div className="xl:grid xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:items-center xl:gap-16">
         <div className="flex flex-col items-center text-center xl:items-start xl:text-left">
-          <h1 className="px-2 font-display text-5xl leading-[1.05] md:max-w-2xl md:text-6xl lg:text-7xl xl:px-0">
-            All your Buy Now, Pay Later plans in <em>one place</em>.
+          <h1 className="px-2 font-bold text-5xl leading-[1.05] md:max-w-2xl md:text-6xl lg:text-7xl xl:px-0">
+            All your Buy Now, Pay Later plans in one place.
           </h1>
           <p className="mt-4 max-w-sm px-2 text-lg text-muted-foreground md:max-w-xl lg:mt-6 lg:text-xl xl:px-0">
             See what you owe, when it&apos;s due, and how much of your next
@@ -92,12 +93,12 @@ export function Landing({ today }: { today: string }) {
             >
               <span
                 aria-hidden
-                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted"
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2"
               >
-                <Icon className="size-5 text-sage-ink" />
+                <Icon className="size-5 text-amber-text" />
               </span>
               <span>
-                <span className="block font-display text-xl leading-tight md:text-2xl">
+                <span className="block font-bold text-xl leading-tight md:text-2xl">
                   {title}
                 </span>
                 <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">
@@ -112,7 +113,7 @@ export function Landing({ today }: { today: string }) {
       <div className="mt-6 flex flex-col items-center gap-6 md:mt-4 md:grid md:grid-cols-2 md:items-stretch md:gap-4 xl:mt-16">
         <div className="surface flex w-full max-w-sm flex-col justify-center p-4 md:max-w-none md:p-5">
           <p className="flex items-start gap-3 text-left text-sm text-muted-foreground">
-            <LockIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-sage-ink" />
+            <LockIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-amber-text" />
             <span>
               Your plans never leave this device. No account, no server. We
               only count anonymous page views.
@@ -127,9 +128,9 @@ export function Landing({ today }: { today: string }) {
           </p>
           <Link
             href="/about"
-            className="py-2 text-sm font-medium text-sage-ink underline underline-offset-4"
+            className="py-2 text-sm font-medium text-amber-text underline underline-offset-4"
           >
-            Why I built this <span aria-hidden>→</span>
+            Why I built this
           </Link>
         </div>
       </div>

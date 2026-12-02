@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BrowserOnly } from "@/components/browser-only";
+import { PageBody, PageHeader } from "@/components/layout/page-header";
 import { PaycheckView } from "@/components/paycheck/paycheck-view";
 
 export const metadata: Metadata = {
@@ -10,8 +11,13 @@ export const metadata: Metadata = {
 
 export default function PaycheckPage() {
   return (
-    <BrowserOnly>
-      <PaycheckView />
-    </BrowserOnly>
+    <>
+      <PageHeader title="Paycheck" />
+      <PageBody>
+        <BrowserOnly>
+          <PaycheckView />
+        </BrowserOnly>
+      </PageBody>
+    </>
   );
 }

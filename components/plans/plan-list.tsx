@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { PlusIcon } from "lucide-react";
-import { AddPlanFab } from "@/components/add-plan-fab";
 import { LoadingSkeleton } from "@/components/browser-only";
 import { buttonVariants } from "@/components/ui/button";
 import { usePlans } from "@/lib/hooks";
@@ -18,7 +17,7 @@ export function PlanList() {
   if (plans.length === 0) {
     return (
       <div className="flex flex-col items-center px-4 py-16 text-center">
-        <h1 className="font-display text-4xl leading-tight lg:text-5xl">No plans yet</h1>
+        <h2 className="text-2xl leading-tight font-bold">No plans yet</h2>
         <p className="mt-3 max-w-xs text-muted-foreground">
           Add your Afterpay, Klarna, Affirm, or other Buy Now, Pay Later plans
           to see every payment in one place.
@@ -38,9 +37,6 @@ export function PlanList() {
 
   return (
     <>
-      <h1 className="mb-5 font-display text-4xl leading-tight lg:mb-8 lg:text-5xl">
-        Your plans
-      </h1>
       {/* Phone: a list. Tablet: 2 columns. Laptop and up: 3. Past-due plans
           first, then soonest next payment, paid-off plans last. */}
       <ul className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3 lg:gap-5">
@@ -50,8 +46,6 @@ export function PlanList() {
           </li>
         ))}
       </ul>
-
-      <AddPlanFab />
     </>
   );
 }

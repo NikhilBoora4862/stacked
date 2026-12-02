@@ -12,7 +12,7 @@ export function DueSoonList({
 }) {
   return (
     <section aria-labelledby="due-soon" className={className}>
-      <h2 id="due-soon" className="mb-3 font-display text-3xl leading-tight">
+      <h2 id="due-soon" className="mb-3 font-bold text-3xl leading-tight">
         Next {DUE_SOON_DAYS} days
       </h2>
       {items.length === 0 ? (

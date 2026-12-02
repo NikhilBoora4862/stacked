@@ -28,7 +28,7 @@ export function PaymentListRow({
     <li>
       <Link
         href={`/plans/view?id=${encodeURIComponent(planId)}`}
-        className="flex min-h-16 items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+        className="flex min-h-16 items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-surface-2/40 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
       >
         <div
           className={cn(
@@ -36,7 +36,7 @@ export function PaymentListRow({
             paid && "text-muted-foreground",
           )}
         >
-          <p className="truncate font-display text-xl leading-tight">
+          <p className="truncate font-bold text-xl leading-tight">
             {merchant}
           </p>
           <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground @xl:mt-0">

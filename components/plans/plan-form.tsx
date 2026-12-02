@@ -226,13 +226,13 @@ export function PlanForm({
           !result.ok && "hidden lg:block",
         )}
       >
-        <h2 className="mb-3 hidden font-display text-2xl leading-tight lg:block">
+        <h2 className="mb-3 hidden font-bold text-2xl leading-tight lg:block">
           Payment schedule
         </h2>
         {result.ok ? (
           <SchedulePreview plan={result.plan} />
         ) : (
-          <p className="hidden rounded-2xl bg-muted p-4 text-sm text-muted-foreground lg:block">
+          <p className="hidden rounded-2xl bg-surface-2 p-4 text-sm text-muted-foreground lg:block">
             Fill in the store and purchase total to see every payment here.
           </p>
         )}

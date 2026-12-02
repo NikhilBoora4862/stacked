@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BrowserOnly } from "@/components/browser-only";
+import { PageSkeleton } from "@/components/layout/page-header";
 import { PlanDetail } from "@/components/plans/plan-detail";
 
 export const metadata: Metadata = {
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ViewPlanPage() {
   return (
-    <BrowserOnly>
+    <BrowserOnly fallback={<PageSkeleton />}>
       <PlanDetail />
     </BrowserOnly>
   );

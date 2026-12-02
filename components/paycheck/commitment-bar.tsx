@@ -15,7 +15,7 @@ export function CommitmentBar({
   return (
     <div
       aria-hidden
-      className={cn("h-2 overflow-hidden rounded-full bg-muted", className)}
+      className={cn("h-2 overflow-hidden rounded-full bg-surface-2", className)}
     >
       <div
         className={cn("h-full rounded-full", COMMITMENT_FILL[level])}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageBody, PageHeader } from "@/components/layout/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -10,14 +11,14 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="py-16 text-center lg:py-28">
-      <h1 className="font-display text-4xl leading-tight md:text-5xl lg:text-6xl">
-        Page not found
-      </h1>
-      <p className="mt-3 text-muted-foreground lg:text-lg">
+    <>
+    <PageHeader title="Page not found" />
+    <PageBody>
+    <div className="py-10 lg:py-16">
+      <p className="text-muted-foreground lg:text-lg">
         The link may be broken, or the page may have moved.
       </p>
-      <div className="mt-8 flex justify-center gap-3">
+      <div className="mt-8 flex gap-3">
         <Link
           href="/"
           className={cn(buttonVariants(), "h-12 px-6 text-base")}
@@ -36,5 +37,7 @@ export default function NotFound() {
         </Link>
       </div>
     </div>
+    </PageBody>
+    </>
   );
 }

@@ -23,9 +23,11 @@ export function BrowserOnly({
 export function LoadingSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading" className="space-y-4">
-      <div className="h-10 w-56 animate-pulse rounded-full bg-muted" />
-      <div className="h-40 animate-pulse rounded-2xl bg-card" />
-      <div className="h-28 animate-pulse rounded-2xl bg-card" />
+      <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-4">
+        <div className="h-28 animate-pulse rounded-xl bg-surface" />
+        <div className="hidden h-28 animate-pulse rounded-xl bg-surface md:block" />
+      </div>
+      <div className="h-56 animate-pulse rounded-2xl bg-surface" />
     </div>
   );
 }

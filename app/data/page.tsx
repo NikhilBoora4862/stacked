@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BrowserOnly } from "@/components/browser-only";
+import { PageBody, PageHeader } from "@/components/layout/page-header";
 import { DataView } from "@/components/data/data-view";
 
 export const metadata: Metadata = {
@@ -10,8 +11,13 @@ export const metadata: Metadata = {
 
 export default function DataPage() {
   return (
-    <BrowserOnly>
-      <DataView />
-    </BrowserOnly>
+    <>
+      <PageHeader title="Your data" />
+      <PageBody>
+        <BrowserOnly>
+          <DataView />
+        </BrowserOnly>
+      </PageBody>
+    </>
   );
 }

@@ -1,7 +1,8 @@
 import { addDaysISO, dayOfWeek } from "./dates";
 import type { BackupData } from "./backup";
+import { paymentsForPlan } from "./plan-payments";
 import { generatePayments } from "./schedule";
-import type { PaymentStatusOverride, Plan } from "./types";
+import type { Payment, PaymentStatusOverride, PaySchedule, Plan } from "./types";
 
 /*
  * Sample data for demo mode. Pure and dated relative to `today`, so whatever
@@ -98,5 +99,24 @@ export function buildDemoData(today: string): BackupData {
       nextPayDate: day(daysToFriday),
       netPayCents: 115000,
     },
+  };
+}
+
+/**
+ * The sample plans with their payments (statuses merged in), as the app's
+ * hooks would return them. Used for the landing-page preview and in tests.
+ */
+export function demoItems(today: string): {
+  items: { plan: Plan; payments: Payment[] }[];
+  paySchedule: PaySchedule;
+} {
+  const data = buildDemoData(today);
+  if (!data.paySchedule) throw new Error("Demo data has no pay schedule");
+  return {
+    items: data.plans.map((plan) => ({
+      plan,
+      payments: paymentsForPlan(plan, data.paymentStatuses),
+    })),
+    paySchedule: data.paySchedule,
   };
 }

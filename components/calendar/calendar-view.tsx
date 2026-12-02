@@ -84,7 +84,7 @@ export function CalendarView() {
           <p className="text-sm text-muted-foreground">
             <Link
               href="/plans/new"
-              className="font-medium text-sage-ink underline underline-offset-4"
+              className="font-medium text-amber-text underline underline-offset-4"
             >
               Add a plan
             </Link>{" "}

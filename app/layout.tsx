@@ -1,30 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Manrope } from "next/font/google";
 import Link from "next/link";
 import { Analytics } from "@/components/analytics";
-import { DemoBanner } from "@/components/demo-banner";
+import { AddPlanButton } from "@/components/layout/add-plan-button";
+import { BottomNav } from "@/components/layout/bottom-nav";
 import { PAGE_CONTAINER } from "@/components/layout/container";
+import { PhoneTopRow } from "@/components/layout/phone-top-row";
+import { SampleDataNote } from "@/components/layout/sample-data-note";
 import { Sidebar } from "@/components/layout/sidebar";
-import { LogoMark } from "@/components/logo-mark";
-import { NavLink } from "@/components/nav-link";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-// Display face: wordmark, headings, big numbers, store names. See DESIGN.md.
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument-serif",
-  weight: "400",
-  style: ["normal", "italic"],
+// The one typeface (variable, 400–800). See DESIGN.md.
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
 });
 
@@ -64,101 +53,60 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
   // Mobile browser toolbar matches the page background in each theme.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eef1ea" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f1412" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f5f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#141517" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
-    >
-      {/* When a page shows a floating action button (marked data-fab), reserve
-          room below the footer so it can scroll clear of the button:
-          3rem button + 1rem offset + 1rem gap + the iPhone home-bar inset. */}
-      <body className="flex min-h-full flex-col has-[[data-fab]]:pb-[calc(5rem+env(safe-area-inset-bottom))] lg:has-[[data-fab]]:pb-0">
+    <html lang="en" className={`${manrope.variable} h-full`}>
+      {/* Phones and tablets: room at the bottom so the last content scrolls
+          clear of the floating nav (24px + 72px) and the + button above it. */}
+      <body className="flex min-h-full flex-col pb-[calc(184px+env(safe-area-inset-bottom))] lg:pb-0">
         <a
           href="#main"
-          className="sr-only rounded-full bg-card px-4 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
+          className="sr-only rounded-lg bg-surface px-4 py-2 text-sm font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
         >
           Skip to content
         </a>
-        {/* Laptop and up: persistent sidebar. Phones and tablets: the header below. */}
+        {/* Laptop and up: persistent sidebar. Phones and tablets: the top
+            row, the bottom nav and the + button. */}
         <Sidebar />
 
-        <div className="flex flex-1 flex-col lg:pl-60 xl:pl-64">
-          <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur lg:hidden">
-            <nav
-              aria-label="Main"
-              className={cn(
-                PAGE_CONTAINER,
-                "flex h-14 items-center justify-between",
-              )}
-            >
-              <Link
-                href="/"
-                className="-ml-1 flex h-11 items-center gap-2 rounded-lg px-1 font-display text-2xl"
-              >
-                <LogoMark />
-                Stacked
-              </Link>
-              <div className="-mr-2.5 flex">
-                <NavLink
-                  href="/plans"
-                  className="flex h-11 items-center px-2.5 text-sm"
-                >
-                  Plans
-                </NavLink>
-                <NavLink
-                  href="/calendar"
-                  className="flex h-11 items-center px-2.5 text-sm"
-                >
-                  Calendar
-                </NavLink>
-                <NavLink
-                  href="/paycheck"
-                  className="flex h-11 items-center px-2.5 text-sm"
-                >
-                  Paycheck
-                </NavLink>
-              </div>
-            </nav>
-          </header>
-          <DemoBanner />
+        <div className="flex flex-1 flex-col lg:pl-[232px]">
+          <PhoneTopRow />
+          <div className={cn(PAGE_CONTAINER, "lg:hidden")}>
+            <SampleDataNote className="mt-3" />
+          </div>
 
-          <main
-            id="main"
-            tabIndex={-1}
-            className={cn(
-              PAGE_CONTAINER,
-              "flex-1 pt-6 pb-10 focus:outline-none lg:pt-10 lg:pb-16",
-            )}
-          >
+          <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
             {children}
           </main>
 
-          <footer className="border-t">
+          <footer className="border-t border-line">
             {/* The sidebar has these links on laptop and up. */}
             <nav
               aria-label="Footer"
               className={cn(PAGE_CONTAINER, "flex gap-1 pt-3 text-sm lg:hidden")}
             >
-              <NavLink
+              <Link
                 href="/about"
-                className="-ml-2 flex h-11 items-center px-2"
+                className="-ml-2 flex h-11 items-center rounded-md px-2 font-medium text-nav hover:text-ink"
               >
                 About
-              </NavLink>
-              <NavLink href="/data" className="flex h-11 items-center px-2">
+              </Link>
+              <Link
+                href="/data"
+                className="flex h-11 items-center rounded-md px-2 font-medium text-nav hover:text-ink"
+              >
                 Your data
-              </NavLink>
+              </Link>
             </nav>
             <p
               className={cn(
                 PAGE_CONTAINER,
-                "pt-1 pb-6 text-xs leading-relaxed text-muted-foreground lg:pt-6",
+                "pt-1 pb-6 text-xs leading-relaxed text-muted lg:pt-5",
               )}
             >
               Not financial advice. Stacked is not affiliated with any Buy Now,
@@ -168,6 +116,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </p>
           </footer>
         </div>
+
+        <BottomNav />
+        <AddPlanButton />
         <Analytics />
       </body>
     </html>

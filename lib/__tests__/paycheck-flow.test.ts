@@ -445,6 +445,27 @@ describe("flowLayout", () => {
     expect(tiny?.height).toBe(3);
   });
 
+  it("keeps left-column labels short enough for their 138px", () => {
+    // Late December: the second check is in the next year. The year is in
+    // the caption, so the label leaves it out instead of being clipped.
+    const flow = paycheckFlow(
+      [{ plan: plan("a"), payments: [pay("a", 0, "2026-12-26", 500000)] }],
+      { frequency: "biweekly", nextPayDate: "2026-12-25", netPayCents: 100000 },
+      "2026-12-20",
+    );
+    const left = flowLayout(flow, "2026-12-20").nodes.filter(
+      (n) => n.column === 0,
+    );
+    expect(left.map((n) => n.label)).toEqual([
+      "Paycheck, Dec 25",
+      "Paycheck, Jan 8",
+      "Not covered",
+    ]);
+    // "Paycheck, Dec 25" is the longest a label gets: 16 characters.
+    for (const n of left) expect(n.label.length).toBeLessThanOrEqual(16);
+    expect(flowCaption(flow, "2026-12-20")).toContain("2027");
+  });
+
   it("adds a shortfall node that feeds BNPL", () => {
     const flow = paycheckFlow(
       [{ plan: plan("a"), payments: [pay("a", 0, "2026-12-05", 130000)] }],
@@ -455,7 +476,7 @@ describe("flowLayout", () => {
     const l = flowLayout(flow, TODAY);
     expect(l.nodes.find((n) => n.id === "shortfall")).toMatchObject({
       kind: "shortfall",
-      label: "Not covered by this check",
+      label: "Not covered",
       sublabel: "$300.00",
     });
     expect(l.links.filter((x) => x.color === "shortfall")).toHaveLength(1);

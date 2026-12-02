@@ -1,4 +1,5 @@
-import { addDaysISO, compareISO } from "./dates";
+import { format } from "date-fns";
+import { addDaysISO, compareISO, toDate } from "./dates";
 import {
   formatCents,
   formatDateRange,
@@ -250,7 +251,6 @@ export function flowLayout(
   const h = (cents: number) => cents * scale;
   const percent = (cents: number) =>
     formatPercent(flow.payCents > 0 ? (cents * 100) / flow.payCents : 0);
-  const n = flow.paychecks.length;
 
   const nodes: FlowNode[] = [];
   const add = (
@@ -281,14 +281,17 @@ export function flowLayout(
     });
   };
 
-  // Column 1: the paychecks, then anything they can't cover.
+  // Column 1: the paychecks, then anything they can't cover. Labels here
+  // must fit the 138px left of the column, so they stay short: no year
+  // (the caption under the heading has it) and "Not covered", not
+  // "Not covered by these checks".
   flow.paychecks.forEach((c, i) =>
     add(0, GAP, {
       id: `paycheck-${i}`,
       kind: "paycheck",
       color: "income",
       cents: c.netPayCents,
-      label: `Paycheck, ${formatDueDate(c.payDate, today)}`,
+      label: `Paycheck, ${format(toDate(c.payDate), "MMM d")}`,
       sublabel: formatCents(c.netPayCents),
     }),
   );
@@ -298,7 +301,7 @@ export function flowLayout(
       kind: "shortfall",
       color: "shortfall",
       cents: flow.shortfallCents,
-      label: `Not covered by ${n === 1 ? "this check" : "these checks"}`,
+      label: "Not covered",
       sublabel: formatCents(flow.shortfallCents),
     });
   }

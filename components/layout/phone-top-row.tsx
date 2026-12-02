@@ -13,8 +13,10 @@ import { SearchField, SearchFieldWithQuery } from "./search-field";
  * design: a round bell and a rounded search field.
  */
 export function PhoneTopRow() {
+  // A <header> (the banner landmark), so the bell and search are reachable
+  // by landmark like the rest of the page.
   return (
-    <div
+    <header
       className={cn(PAGE_CONTAINER, "flex items-center gap-2.5 pt-5 lg:hidden")}
     >
       <Link
@@ -30,6 +32,6 @@ export function PhoneTopRow() {
       <Suspense fallback={<SearchField id="phone-search" className="flex-1" />}>
         <SearchFieldWithQuery id="phone-search" className="flex-1" />
       </Suspense>
-    </div>
+    </header>
   );
 }

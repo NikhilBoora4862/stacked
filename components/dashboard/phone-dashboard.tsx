@@ -1,0 +1,296 @@
+import Link from "next/link";
+import { ClockIcon } from "@/components/icons";
+import { PlanRing } from "@/components/plan-ring";
+import { StoreAvatar } from "@/components/store-avatar";
+import {
+  beforePayday,
+  dayHeading,
+  installmentLabel,
+  paycheckAfterBnpl,
+  type ComingUpGroup,
+  type PlanProgress,
+} from "@/lib/coming-up";
+import type { ProviderOwed } from "@/lib/dashboard";
+import { formatCents, formatDueDate, formatSignedCents } from "@/lib/format";
+import { providerLabel } from "@/lib/plan-form";
+import type { ISODate, PaySchedule, Payment, Plan } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { COMING_UP_ID, planHref } from "./coming-up-card";
+
+type Items = { plan: Plan; payments: Payment[] }[];
+
+/**
+ * The phone dashboard (R5-Phone): the charcoal total card, a sideways row of
+ * plan rings, what's due before payday, and the coming payments by day.
+ */
+export function PhoneDashboard({
+  items,
+  totalOwedCents,
+  activePlanCount,
+  owed,
+  plans,
+  groups,
+  schedule,
+  today,
+}: {
+  items: Items;
+  totalOwedCents: number;
+  activePlanCount: number;
+  owed: ProviderOwed[];
+  plans: PlanProgress[];
+  groups: ComingUpGroup[];
+  schedule: PaySchedule | null;
+  today: ISODate;
+}) {
+  return (
+    <div className="flex flex-col">
+      <TotalOwedCard
+        items={items}
+        totalOwedCents={totalOwedCents}
+        activePlanCount={activePlanCount}
+        owed={owed}
+        schedule={schedule}
+        today={today}
+      />
+      {plans.length > 0 && <RingRow plans={plans} />}
+      {schedule && (
+        <BeforePaydayCard items={items} schedule={schedule} today={today} />
+      )}
+      <ComingUpList groups={groups} today={today} />
+    </div>
+  );
+}
+
+function TotalOwedCard({
+  items,
+  totalOwedCents,
+  activePlanCount,
+  owed,
+  schedule,
+  today,
+}: {
+  items: Items;
+  totalOwedCents: number;
+  activePlanCount: number;
+  owed: ProviderOwed[];
+  schedule: PaySchedule | null;
+  today: ISODate;
+}) {
+  const after = schedule ? paycheckAfterBnpl(items, schedule, today) : null;
+  return (
+    <section
+      aria-labelledby="total-owed"
+      className="rounded-2xl border border-hero-border bg-hero px-5 pt-5 pb-4 text-hero-ink"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="total-owed" className="text-sm font-normal text-hero-muted">
+            Total owed
+          </h2>
+          <p className="mt-0.5 text-4xl font-extrabold tracking-[-0.02em]">
+            {formatCents(totalOwedCents)}
+          </p>
+        </div>
+        <span className="mt-1 rounded-md bg-hero-chip px-[9px] py-[5px] text-xs font-semibold">
+          {activePlanCount} {activePlanCount === 1 ? "plan" : "plans"}
+        </span>
+      </div>
+      {owed.length > 0 && (
+        <dl className="mt-3.5 flex flex-col gap-[7px] text-sm">
+          {owed.map((p) => (
+            <div key={p.provider} className="flex justify-between gap-3">
+              <dt className="text-hero-soft">{providerLabel(p.provider)}</dt>
+              <dd className="font-semibold">{formatCents(p.cents)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <div className="mt-3.5 flex justify-between gap-3 border-t border-hero-chip pt-3 text-[13px]">
+        {after ? (
+          <>
+            <span className="text-hero-soft">{after.label}</span>
+            <span className="font-bold text-hero-amber">{after.amount}</span>
+          </>
+        ) : (
+          <>
+            <span className="text-hero-soft">Your next paycheck</span>
+            <Link
+              href="/paycheck"
+              className="rounded-sm font-bold text-hero-amber underline underline-offset-2"
+            >
+              Add your pay schedule
+            </Link>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function RingRow({ plans }: { plans: PlanProgress[] }) {
+  return (
+    <section aria-labelledby="phone-plans" className="mt-[18px]">
+      <h2 id="phone-plans" className="sr-only">
+        Your plans
+      </h2>
+      {/* Runs to the screen edges and scrolls sideways; each ring is a link. */}
+      <ul className="-mx-[18px] flex gap-3.5 overflow-x-auto px-[18px] pb-1">
+        {plans.map((p) => (
+          <li key={p.planId} className="w-[72px] flex-none">
+            <Link
+              href={planHref(p.planId)}
+              className="flex flex-col items-center rounded-lg text-center"
+            >
+              <PlanRing
+                merchant={p.merchant}
+                provider={p.provider}
+                paidCount={p.paidCount}
+                count={p.count}
+                late={p.lateCount > 0}
+                variant="phone"
+              />
+              <span className="mt-1.5 w-full truncate text-[13px] font-semibold">
+                {p.merchant}
+              </span>
+              {p.lateCount > 0 ? (
+                <span className="text-xs text-red">
+                  {p.lateCount} late
+                  <span className="sr-only">
+                    , {p.paidCount} of {p.count} paid
+                  </span>
+                </span>
+              ) : (
+                <span className="text-xs text-muted">
+                  {p.paidCount} of {p.count}
+                  <span className="sr-only"> paid</span>
+                </span>
+              )}
+              <span className="sr-only">, {formatCents(p.leftCents)} left</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function BeforePaydayCard({
+  items,
+  schedule,
+  today,
+}: {
+  items: Items;
+  schedule: PaySchedule;
+  today: ISODate;
+}) {
+  const { totalCents, sentence } = beforePayday(items, schedule, today);
+  return (
+    <section
+      aria-labelledby="before-payday"
+      className="mt-[18px] flex items-center gap-3.5 rounded-2xl bg-surface px-[18px] py-4"
+    >
+      <span
+        aria-hidden
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-amber-bg text-amber-text"
+      >
+        <ClockIcon size={20} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 id="before-payday" className="text-[17px] font-bold">
+          Before payday
+        </h2>
+        <p className="text-sm text-muted">{sentence}</p>
+      </div>
+      <span className="text-[17px] font-bold">
+        {formatSignedCents(-totalCents)}
+      </span>
+    </section>
+  );
+}
+
+function ComingUpList({
+  groups,
+  today,
+}: {
+  groups: ComingUpGroup[];
+  today: ISODate;
+}) {
+  return (
+    <section
+      id={COMING_UP_ID}
+      aria-labelledby="phone-coming-up"
+      className="mt-[18px] scroll-mt-4"
+    >
+      <h2 id="phone-coming-up" className="sr-only">
+        Coming up
+      </h2>
+      {groups.length === 0 && (
+        <p className="rounded-2xl bg-surface px-[18px] py-4 text-sm text-muted">
+          Nothing left to pay. Every plan is paid off.
+        </p>
+      )}
+      {groups.map((group, i) => (
+        <div key={`${group.kind}-${group.date}`}>
+          <h3
+            className={cn(
+              "flex justify-between gap-3 px-1 pb-2 text-base font-semibold",
+              group.kind === "overdue" ? "text-red" : "text-muted",
+              i > 0 && "pt-[18px]",
+            )}
+          >
+            <span>
+              {group.kind === "overdue"
+                ? "Overdue"
+                : dayHeading(group.date, today)}
+              {group.busyWeek && (
+                <span className="ml-1 rounded-lg bg-amber-bg px-2 py-0.5 text-[13px] text-amber-text-strong">
+                  Busy week
+                </span>
+              )}
+            </span>
+            <span>
+              <span className="sr-only">Total </span>
+              {formatSignedCents(-group.totalCents)}
+            </span>
+          </h3>
+          <ul
+            className={cn(
+              "rounded-2xl bg-surface px-[18px]",
+              group.rows.length === 1 ? "py-0.5" : "py-1",
+            )}
+          >
+            {group.rows.map((row) => (
+              <li
+                key={row.payment.id}
+                className="flex items-center gap-3.5 border-b border-surface-2 py-3 last:border-b-0"
+              >
+                <StoreAvatar
+                  merchant={row.merchant}
+                  provider={row.provider}
+                  className="size-11 rounded-full text-[17px] font-extrabold"
+                />
+                <span className="min-w-0 flex-1">
+                  <Link
+                    href={planHref(row.planId)}
+                    className="block truncate rounded-sm text-[17px] font-bold"
+                  >
+                    {row.merchant}
+                  </Link>
+                  <span className="block text-sm text-muted">
+                    {providerLabel(row.provider)},{" "}
+                    {group.kind === "overdue"
+                      ? `due ${formatDueDate(row.payment.dueDate, today)}`
+                      : installmentLabel(row, "short")}
+                  </span>
+                </span>
+                <span className="text-[17px] font-bold">
+                  {formatSignedCents(-row.payment.amountCents)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}

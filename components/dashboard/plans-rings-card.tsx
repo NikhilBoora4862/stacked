@@ -1,0 +1,64 @@
+import Link from "next/link";
+import { PlanRing } from "@/components/plan-ring";
+import { progressText, type PlanProgress } from "@/lib/coming-up";
+import { formatCents } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { planHref } from "./coming-up-card";
+
+/** Desktop "Your plans": a progress ring per active plan, most owed first. */
+export function PlansRingsCard({
+  plans,
+  className,
+}: {
+  plans: PlanProgress[];
+  className?: string;
+}) {
+  return (
+    <section
+      aria-labelledby="your-plans"
+      className={cn("surface px-[22px] py-5", className)}
+    >
+      <div className="flex items-baseline justify-between">
+        <h2 id="your-plans" className="text-[17px] font-bold">
+          Your plans
+        </h2>
+        <Link
+          href="/plans"
+          className="rounded-sm text-[13px] font-semibold text-muted hover:text-amber-text"
+        >
+          Manage<span className="sr-only"> plans</span>
+        </Link>
+      </div>
+      {plans.length === 0 ? (
+        <p className="mt-3.5 text-sm text-muted">Every plan is paid off.</p>
+      ) : (
+        <ul className="mt-[18px] grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-x-2.5 gap-y-[18px]">
+          {plans.map((p) => (
+            <li key={p.planId}>
+              <Link
+                href={planHref(p.planId)}
+                className="group flex flex-col items-center rounded-lg text-center"
+              >
+                <PlanRing
+                  merchant={p.merchant}
+                  provider={p.provider}
+                  paidCount={p.paidCount}
+                  count={p.count}
+                  late={p.lateCount > 0}
+                  variant="card"
+                />
+                <span className="mt-2 text-sm font-semibold group-hover:text-amber-text">
+                  {p.merchant}
+                </span>
+                <span className="text-xs text-muted">{progressText(p)}</span>
+                <span className="text-xs text-muted">
+                  {formatCents(p.leftCents)} left
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

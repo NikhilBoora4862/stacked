@@ -1,0 +1,85 @@
+import { avatarColors, storeInitial } from "@/components/store-avatar";
+import type { Provider } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+/*
+ * A 64px progress ring: the share of payments made, in the provider's
+ * colour, around the store's avatar. A red dot marks a late payment. All of
+ * it is decorative; the text next to the ring says the same.
+ */
+const VARIANTS = {
+  // Desktop "Your plans" card.
+  card: {
+    radius: 26,
+    track: "var(--active)",
+    inset: "inset-3 text-[15px] font-bold",
+    dot: "bg-red ring-surface",
+  },
+  // The phone's sideways row, on the page background.
+  phone: {
+    radius: 27,
+    track: "var(--line)",
+    inset: "inset-[11px] text-base font-extrabold",
+    dot: "bg-badge ring-page",
+  },
+} as const;
+
+export function PlanRing({
+  merchant,
+  provider,
+  paidCount,
+  count,
+  late,
+  variant,
+}: {
+  merchant: string;
+  provider: Provider;
+  paidCount: number;
+  count: number;
+  late: boolean;
+  variant: keyof typeof VARIANTS;
+}) {
+  const v = VARIANTS[variant];
+  const circumference = 2 * Math.PI * v.radius;
+  const done = count > 0 ? (circumference * paidCount) / count : 0;
+  return (
+    <span aria-hidden className="relative block size-16 shrink-0">
+      <svg width="64" height="64" viewBox="0 0 64 64" className="-rotate-90">
+        <circle
+          cx="32"
+          cy="32"
+          r={v.radius}
+          fill="none"
+          strokeWidth="5"
+          style={{ stroke: v.track }}
+        />
+        {done > 0 && (
+          <circle
+            cx="32"
+            cy="32"
+            r={v.radius}
+            fill="none"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeDasharray={`${done.toFixed(1)} ${circumference.toFixed(1)}`}
+            style={{ stroke: `var(--provider-${provider})` }}
+          />
+        )}
+      </svg>
+      <span
+        style={avatarColors(provider)}
+        className={cn("absolute grid place-items-center rounded-full", v.inset)}
+      >
+        {storeInitial(merchant)}
+      </span>
+      {late && (
+        <span
+          className={cn(
+            "absolute top-0.5 right-0.5 size-3 rounded-full ring-2",
+            v.dot,
+          )}
+        />
+      )}
+    </span>
+  );
+}

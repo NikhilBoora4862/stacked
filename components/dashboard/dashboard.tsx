@@ -19,6 +19,7 @@ import { DueSoonList } from "./due-soon-list";
 import { EmptyState } from "./empty-state";
 import { OverdueList } from "./overdue-list";
 import { PaycheckHeadline } from "./paycheck-card";
+import { PaycheckFlowCard } from "./paycheck-flow-card";
 import { StackedWeeks } from "./stacked-weeks";
 import { StatTiles } from "./stat-tiles";
 import { TotalCard } from "./total-card";
@@ -65,6 +66,12 @@ export function Dashboard() {
     <div className="flex flex-col gap-6 md:grid md:grid-cols-2 lg:grid-cols-6 lg:gap-8">
       <StatTiles
         tiles={buildStatTiles(plans, today, schedule)}
+        className="hidden md:col-span-full md:block"
+      />
+      <PaycheckFlowCard
+        items={plans}
+        schedule={schedule}
+        today={today}
         className="hidden md:col-span-full md:block"
       />
       {/* Phones keep the total card until the phone layout lands. */}

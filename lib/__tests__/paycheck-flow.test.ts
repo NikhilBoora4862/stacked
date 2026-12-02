@@ -1,0 +1,428 @@
+import { describe, expect, it } from "vitest";
+import { demoItems } from "@/lib/demo";
+import {
+  flowCaption,
+  flowLayout,
+  flowSummary,
+  paycheckFlow,
+  type PaycheckFlow,
+} from "@/lib/paycheck-flow";
+import type {
+  Payment,
+  PaymentStatus,
+  PaySchedule,
+  Plan,
+  Provider,
+} from "@/lib/types";
+
+// The sample data on a Tuesday: paid Fridays Dec 4 and Dec 18, $1,150 each.
+const SAMPLE_DAY = "2026-12-01";
+
+function sample() {
+  const { items, paySchedule } = demoItems(SAMPLE_DAY);
+  return paycheckFlow(items, paySchedule, SAMPLE_DAY);
+}
+
+// Monday Nov 30 2026; paid every other Friday from Dec 4, $1,000 a check.
+const TODAY = "2026-11-30";
+const SCHEDULE: PaySchedule = {
+  frequency: "biweekly",
+  nextPayDate: "2026-12-04",
+  netPayCents: 100000,
+};
+
+function plan(id: string, provider: Provider = "afterpay"): Plan {
+  return {
+    id,
+    provider,
+    merchant: `Store ${id}`,
+    purchaseCents: 10000,
+    planType: "pay_in_4",
+    startDate: "2026-11-01",
+    installmentCount: 4,
+    firstPaymentAtPurchase: true,
+    createdAt: "2026-11-01T12:00:00.000Z",
+  };
+}
+
+function pay(
+  planId: string,
+  index: number,
+  dueDate: string,
+  amountCents: number,
+  status: PaymentStatus = "upcoming",
+): Payment {
+  return { id: `${planId}-${index}`, planId, dueDate, amountCents, status };
+}
+
+/** Every column of the chart carries the same total. */
+function expectBalanced(flow: PaycheckFlow) {
+  const pay = flow.paychecks.reduce((s, c) => s + c.netPayCents, 0);
+  expect(flow.payCents).toBe(pay);
+  expect(flow.payCents + flow.shortfallCents).toBe(
+    flow.bnplCents + flow.keptCents,
+  );
+  expect(flow.byProvider.reduce((s, p) => s + p.cents, 0)).toBe(flow.bnplCents);
+  for (const c of flow.paychecks) {
+    expect(c.bnplCents + c.keptCents).toBe(c.netPayCents);
+    expect(c.bnplCents + c.shortfallCents).toBe(c.committedCents);
+  }
+}
+
+describe("paycheckFlow: the sample data on 2026-12-01", () => {
+  it("splits the Dec 4 and Dec 18 checks into BNPL and kept", () => {
+    const flow = sample();
+    expect(flow.paychecks).toEqual([
+      {
+        payDate: "2026-12-04",
+        netPayCents: 115000,
+        committedCents: 33848,
+        bnplCents: 33848,
+        keptCents: 81152,
+        shortfallCents: 0,
+        overdueCents: 3500,
+      },
+      {
+        payDate: "2026-12-18",
+        netPayCents: 115000,
+        committedCents: 19074,
+        bnplCents: 19074,
+        keptCents: 95926,
+        shortfallCents: 0,
+        overdueCents: 0,
+      },
+    ]);
+    expect(flow.payCents).toBe(230000);
+    expect(flow.bnplCents).toBe(52922);
+    expect(flow.keptCents).toBe(177078);
+    expect(flow.shortfallCents).toBe(0);
+    expectBalanced(flow);
+  });
+
+  it("splits BNPL by provider, largest first", () => {
+    expect(sample().byProvider).toEqual([
+      { provider: "zip", cents: 22999 },
+      { provider: "affirm", cents: 11725 },
+      { provider: "afterpay", cents: 10500 },
+      { provider: "klarna", cents: 4498 },
+      { provider: "paypal", cents: 3200 },
+    ]);
+  });
+
+  it("covers Dec 4 through Dec 31, overdue included", () => {
+    const flow = sample();
+    expect(flow.startDate).toBe("2026-12-04");
+    expect(flow.endDate).toBe("2026-12-31");
+    expect(flow.includesOverdue).toBe(true);
+  });
+});
+
+describe("paycheckFlow: which payments count", () => {
+  it("leaves out paid payments and counts missed ones", () => {
+    const flow = paycheckFlow(
+      [
+        {
+          plan: plan("a"),
+          payments: [
+            pay("a", 0, "2026-12-05", 1000, "paid"),
+            pay("a", 1, "2026-12-06", 2000, "missed"),
+            pay("a", 2, "2026-12-07", 4000),
+          ],
+        },
+      ],
+      SCHEDULE,
+      TODAY,
+    );
+    expect(flow.paychecks[0].committedCents).toBe(6000);
+    expectBalanced(flow);
+  });
+
+  it("puts overdue payments on the first check only", () => {
+    const flow = paycheckFlow(
+      [
+        {
+          plan: plan("a"),
+          payments: [
+            pay("a", 0, "2026-11-20", 1500),
+            pay("a", 1, "2026-12-20", 2500),
+          ],
+        },
+      ],
+      SCHEDULE,
+      TODAY,
+    );
+    expect(flow.paychecks.map((c) => c.overdueCents)).toEqual([1500, 0]);
+    expect(flow.paychecks.map((c) => c.committedCents)).toEqual([1500, 2500]);
+    expect(flow.includesOverdue).toBe(true);
+  });
+
+  it("leaves out payments due before the first payday (paid from money on hand)", () => {
+    const flow = paycheckFlow(
+      [{ plan: plan("a"), payments: [pay("a", 0, "2026-12-02", 1500)] }],
+      SCHEDULE,
+      TODAY,
+    );
+    expect(flow.bnplCents).toBe(0);
+    expect(flow.byProvider).toEqual([]);
+    expect(flow.includesOverdue).toBe(false);
+  });
+
+  it("leaves out payments after the last check's window", () => {
+    // Windows: Dec 4–17 and Dec 18–31. Jan 1 is the third check's.
+    const flow = paycheckFlow(
+      [
+        {
+          plan: plan("a"),
+          payments: [
+            pay("a", 0, "2026-12-31", 1000),
+            pay("a", 1, "2027-01-01", 9000),
+          ],
+        },
+      ],
+      SCHEDULE,
+      TODAY,
+    );
+    expect(flow.bnplCents).toBe(1000);
+  });
+
+  it("takes any number of checks", () => {
+    const items = [
+      {
+        plan: plan("a"),
+        payments: [
+          pay("a", 0, "2026-12-05", 1000),
+          pay("a", 1, "2026-12-19", 1000),
+          pay("a", 2, "2027-01-02", 1000),
+        ],
+      },
+    ];
+    const one = paycheckFlow(items, SCHEDULE, TODAY, 1);
+    expect(one.paychecks).toHaveLength(1);
+    expect(one.bnplCents).toBe(1000);
+    expect(one.endDate).toBe("2026-12-17");
+
+    const three = paycheckFlow(items, SCHEDULE, TODAY, 3);
+    expect(three.paychecks.map((c) => c.payDate)).toEqual([
+      "2026-12-04",
+      "2026-12-18",
+      "2027-01-01",
+    ]);
+    expect(three.bnplCents).toBe(3000);
+    expect(three.endDate).toBe("2027-01-14");
+    expectBalanced(three);
+  });
+
+  it("with nothing due, keeps every dollar", () => {
+    const flow = paycheckFlow([], SCHEDULE, TODAY);
+    expect(flow.bnplCents).toBe(0);
+    expect(flow.keptCents).toBe(200000);
+    expect(flow.byProvider).toEqual([]);
+    expectBalanced(flow);
+  });
+
+  it("when BNPL is more than a check, the rest is a shortfall", () => {
+    const flow = paycheckFlow(
+      [
+        {
+          plan: plan("a"),
+          payments: [
+            pay("a", 0, "2026-12-05", 130000),
+            pay("a", 1, "2026-12-20", 40000),
+          ],
+        },
+      ],
+      SCHEDULE,
+      TODAY,
+    );
+    expect(flow.paychecks[0]).toMatchObject({
+      committedCents: 130000,
+      bnplCents: 100000,
+      keptCents: 0,
+      shortfallCents: 30000,
+    });
+    expect(flow.shortfallCents).toBe(30000);
+    expect(flow.bnplCents).toBe(170000);
+    expect(flow.keptCents).toBe(60000);
+    expectBalanced(flow);
+  });
+
+  it("breaks provider ties in the provider list order", () => {
+    const flow = paycheckFlow(
+      [
+        { plan: plan("z", "zip"), payments: [pay("z", 0, "2026-12-05", 500)] },
+        {
+          plan: plan("k", "klarna"),
+          payments: [pay("k", 0, "2026-12-06", 500)],
+        },
+        {
+          plan: plan("a", "afterpay"),
+          payments: [pay("a", 0, "2026-12-07", 500)],
+        },
+      ],
+      SCHEDULE,
+      TODAY,
+    );
+    expect(flow.byProvider.map((p) => p.provider)).toEqual([
+      "afterpay",
+      "klarna",
+      "zip",
+    ]);
+  });
+});
+
+describe("flowSummary and flowCaption", () => {
+  it("describes the sample in one sentence", () => {
+    expect(flowSummary(sample(), SAMPLE_DAY)).toBe(
+      "Where your Dec 4 and Dec 18 paychecks go: $529.22 to Buy Now, Pay Later (Zip $229.99, Affirm $117.25, Afterpay $105.00, Klarna $44.98, PayPal Pay in 4 $32.00) and $1,770.78 left for you.",
+    );
+  });
+
+  it("says so when nothing is due", () => {
+    expect(flowSummary(paycheckFlow([], SCHEDULE, TODAY, 1), TODAY)).toBe(
+      "Where your Dec 4 paycheck goes: nothing to Buy Now, Pay Later, so all $1,000.00 is left for you.",
+    );
+  });
+
+  it("names a shortfall", () => {
+    const flow = paycheckFlow(
+      [{ plan: plan("a"), payments: [pay("a", 0, "2026-12-05", 130000)] }],
+      SCHEDULE,
+      TODAY,
+      1,
+    );
+    expect(flowSummary(flow, TODAY)).toBe(
+      "Where your Dec 4 paycheck goes: $1,300.00 to Buy Now, Pay Later (Afterpay $1,300.00) and $0.00 left for you. That's $300.00 more than this check.",
+    );
+  });
+
+  it("captions the date range, with the year, and notes overdue payments", () => {
+    expect(flowCaption(sample(), SAMPLE_DAY)).toBe(
+      "Dec 4 – Dec 31, 2026, overdue payments included",
+    );
+    expect(flowCaption(paycheckFlow([], SCHEDULE, TODAY, 3), TODAY)).toBe(
+      "Dec 4, 2026 – Jan 14, 2027",
+    );
+  });
+});
+
+describe("flowLayout", () => {
+  const layout = flowLayout(sample(), SAMPLE_DAY);
+  const node = (id: string) => {
+    const n = layout.nodes.find((x) => x.id === id);
+    if (!n) throw new Error(`no node ${id}`);
+    return n;
+  };
+
+  it("uses the design's geometry: 400px for all pay, 16px gaps, 3 columns", () => {
+    expect(layout.width).toBe(905);
+    expect(node("paycheck-0")).toMatchObject({ x: 150, y: 0, height: 200 });
+    expect(node("paycheck-1")).toMatchObject({ x: 150, y: 216, height: 200 });
+    expect(node("bnpl")).toMatchObject({ x: 430, y: 0 });
+    expect(node("bnpl").height).toBeCloseTo(92.03, 1);
+    expect(node("kept").y).toBeCloseTo(108.03, 1);
+    expect(node("kept").height).toBeCloseTo(307.96, 1);
+    expect(node("provider-zip")).toMatchObject({ x: 700, y: 0 });
+    expect(node("provider-zip").height).toBeCloseTo(40, 0);
+    // 9px between providers, 17px before "Left for everything else".
+    expect(node("provider-affirm").y).toBeCloseTo(49, 0);
+    const paypal = node("provider-paypal");
+    expect(node("kept-out").y).toBeCloseTo(paypal.y + paypal.height + 17, 5);
+  });
+
+  it("labels each node with its name and amount", () => {
+    expect(node("paycheck-0")).toMatchObject({
+      label: "Paycheck, Dec 4",
+      sublabel: "$1,150.00",
+      anchor: "end",
+      labelX: 138,
+    });
+    expect(node("bnpl")).toMatchObject({
+      label: "Buy Now, Pay Later",
+      sublabel: "$529.22, 23%",
+      labelX: 420,
+    });
+    expect(node("kept")).toMatchObject({
+      label: "Yours to keep",
+      sublabel: "$1,770.78, 77%",
+    });
+    expect(node("provider-paypal")).toMatchObject({
+      label: "PayPal Pay in 4",
+      sublabel: "$32.00",
+      anchor: "start",
+      labelX: 730,
+    });
+    expect(node("kept-out")).toMatchObject({
+      label: "Left for everything else",
+      sublabel: "$1,770.78",
+    });
+  });
+
+  it("centres labels on their nodes", () => {
+    // Two-line labels: name 2px above the centre, amount 15px below.
+    expect(node("paycheck-0").labelY).toBeCloseTo(98, 5);
+    expect(node("bnpl").labelY).toBeCloseTo(46.01 - 2, 1);
+    // One-line labels sit 4.5px below the centre.
+    expect(node("provider-zip").labelY).toBeCloseTo(20 + 4.5, 0);
+  });
+
+  it("keeps provider labels 21px apart, with a leader for a moved one", () => {
+    const providers = layout.nodes.filter((n) => n.kind === "provider");
+    for (let i = 1; i < providers.length; i++) {
+      expect(
+        providers[i].labelY - providers[i - 1].labelY,
+      ).toBeGreaterThanOrEqual(21 - 1e-9);
+    }
+    // PayPal's 5.6px node sits right under Klarna's label, so it moves down.
+    expect(node("provider-paypal").leader).toMatch(
+      /^M715 [\d.]+ H720 L725 [\d.]+$/,
+    );
+    expect(node("provider-zip").leader).toBeUndefined();
+    expect(node("provider-paypal").labelY).toBeCloseTo(135.1, 0);
+  });
+
+  it("draws one ribbon per flow, each as wide at both ends", () => {
+    // 2 paychecks × (BNPL, kept) + 5 providers + kept → kept-out.
+    expect(layout.links).toHaveLength(10);
+    for (const link of layout.links) {
+      expect(link.d).toMatch(/^M[\d.]+ [\d.]+ C.* Z$/);
+      expect(link.y1 - link.y0).toBeCloseTo(link.y3 - link.y2, 5);
+    }
+    expect(layout.links.filter((l) => l.color === "bnpl")).toHaveLength(2);
+    expect(layout.links.filter((l) => l.color === "income")).toHaveLength(3);
+  });
+
+  it("is tall enough for every node and label", () => {
+    const bottom = Math.max(...layout.nodes.map((n) => n.y + n.height));
+    expect(layout.height).toBeGreaterThanOrEqual(bottom);
+  });
+
+  it("gives tiny amounts a visible node", () => {
+    const flow = paycheckFlow(
+      [{ plan: plan("a"), payments: [pay("a", 0, "2026-12-05", 1)] }],
+      SCHEDULE,
+      TODAY,
+    );
+    const tiny = flowLayout(flow, TODAY).nodes.find(
+      (n) => n.id === "provider-afterpay",
+    );
+    expect(tiny?.height).toBe(3);
+  });
+
+  it("adds a shortfall node that feeds BNPL", () => {
+    const flow = paycheckFlow(
+      [{ plan: plan("a"), payments: [pay("a", 0, "2026-12-05", 130000)] }],
+      SCHEDULE,
+      TODAY,
+      1,
+    );
+    const l = flowLayout(flow, TODAY);
+    expect(l.nodes.find((n) => n.id === "shortfall")).toMatchObject({
+      kind: "shortfall",
+      label: "Not covered by this check",
+      sublabel: "$300.00",
+    });
+    expect(l.links.filter((x) => x.color === "shortfall")).toHaveLength(1);
+    // No money kept, so no "kept" nodes or ribbons.
+    expect(l.nodes.some((n) => n.id === "kept")).toBe(false);
+  });
+});

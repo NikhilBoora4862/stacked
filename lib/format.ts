@@ -43,18 +43,24 @@ export function formatDueDate(iso: ISODate, today: ISODate): string {
  * A date range with the year shown once where possible:
  * "Dec 4 – Dec 17" (this year), "Jan 1 – Jan 14, 2027" (another year), or
  * "Dec 25, 2026 – Jan 7, 2027" when the range crosses into a new year.
+ * With `alwaysYear`, the year is shown even when it's this year:
+ * "Dec 4 – Dec 31, 2026".
  */
 export function formatDateRange(
   start: ISODate,
   end: ISODate,
   today: ISODate,
+  { alwaysYear = false }: { alwaysYear?: boolean } = {},
 ): string {
   const startYear = start.slice(0, 4);
   const endYear = end.slice(0, 4);
   if (startYear !== endYear) {
     return `${format(toDate(start), "MMM d, yyyy")} – ${format(toDate(end), "MMM d, yyyy")}`;
   }
-  return `${format(toDate(start), "MMM d")} – ${formatDueDate(end, today)}`;
+  const endText = alwaysYear
+    ? format(toDate(end), "MMM d, yyyy")
+    : formatDueDate(end, today);
+  return `${format(toDate(start), "MMM d")} – ${endText}`;
 }
 
 /** "Fri, Dec 4", or "Fri, Jan 8, 2027" when not in `today`'s year. */

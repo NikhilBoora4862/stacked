@@ -1,0 +1,435 @@
+import { addDaysISO, compareISO } from "./dates";
+import {
+  formatCents,
+  formatDateRange,
+  formatDueDate,
+  formatPercent,
+} from "./format";
+import { PROVIDERS, providerLabel } from "./plan-form";
+import { paycheckCommitment } from "./schedule";
+import type { ISODate, PaySchedule, Payment, Plan, Provider } from "./types";
+
+/*
+ * "Where your next paychecks go": the next `count` checks split into
+ * Buy Now, Pay Later and what's left, and BNPL split by provider. Pure.
+ * Each check's BNPL comes from paycheckCommitment, so overdue payments count
+ * against the first check and payments due before the first payday are left
+ * out, exactly as on the Paycheck page.
+ */
+
+export interface FlowPaycheck {
+  payDate: ISODate;
+  netPayCents: number;
+  /** BNPL due in this check's window (overdue included on the first). */
+  committedCents: number;
+  /** The part of committedCents this check can cover. */
+  bnplCents: number;
+  /** What's left of the check after BNPL. Never negative. */
+  keptCents: number;
+  /** BNPL beyond this check's pay. */
+  shortfallCents: number;
+  overdueCents: number;
+}
+
+export interface PaycheckFlow {
+  paychecks: FlowPaycheck[];
+  /** All the checks' pay. */
+  payCents: number;
+  /** All BNPL due against the checks, shortfall included. */
+  bnplCents: number;
+  keptCents: number;
+  /** BNPL the checks can't cover. payCents + shortfallCents = bnplCents + keptCents. */
+  shortfallCents: number;
+  /** BNPL by provider, largest first; ties in PROVIDERS order. */
+  byProvider: { provider: Provider; cents: number }[];
+  /** The first payday. */
+  startDate: ISODate;
+  /** The day before the payday after the last check. */
+  endDate: ISODate;
+  includesOverdue: boolean;
+}
+
+export function paycheckFlow(
+  items: { plan: Plan; payments: Payment[] }[],
+  schedule: PaySchedule,
+  today: ISODate,
+  count = 2,
+): PaycheckFlow {
+  const all = items.flatMap((i) => i.payments);
+  const commitments = paycheckCommitment(all, schedule, today, count);
+  const first = commitments[0];
+  const last = commitments[commitments.length - 1];
+
+  const paychecks = commitments.map((c): FlowPaycheck => {
+    const net = schedule.netPayCents;
+    const bnplCents = Math.min(c.committedCents, net);
+    return {
+      payDate: c.payDate,
+      netPayCents: net,
+      committedCents: c.committedCents,
+      bnplCents,
+      keptCents: net - bnplCents,
+      shortfallCents: c.committedCents - bnplCents,
+      overdueCents: c.overdueCents,
+    };
+  });
+
+  // The same payments paycheckCommitment counted: overdue, plus everything
+  // due inside the checks' windows.
+  const providerOf = new Map(items.map(({ plan }) => [plan.id, plan.provider]));
+  const counted = all.filter(
+    (p) =>
+      p.status !== "paid" &&
+      (compareISO(p.dueDate, today) < 0 ||
+        (p.dueDate >= first.payDate && p.dueDate < last.nextPayDate)),
+  );
+  const byProvider = PROVIDERS.map(({ value: provider }) => ({
+    provider,
+    cents: counted
+      .filter((p) => providerOf.get(p.planId) === provider)
+      .reduce((s, p) => s + p.amountCents, 0),
+  }))
+    .filter((p) => p.cents > 0)
+    .sort((a, b) => b.cents - a.cents);
+
+  const sum = (key: keyof FlowPaycheck) =>
+    paychecks.reduce((s, c) => s + (c[key] as number), 0);
+
+  return {
+    paychecks,
+    payCents: sum("netPayCents"),
+    bnplCents: sum("committedCents"),
+    keptCents: sum("keptCents"),
+    shortfallCents: sum("shortfallCents"),
+    byProvider,
+    startDate: first.payDate,
+    endDate: addDaysISO(last.nextPayDate, -1),
+    includesOverdue: first.overdueCents > 0,
+  };
+}
+
+const listFormat = new Intl.ListFormat("en-US", {
+  style: "long",
+  type: "conjunction",
+});
+
+/** One sentence with every number in the chart, for its aria-label. */
+export function flowSummary(flow: PaycheckFlow, today: ISODate): string {
+  const n = flow.paychecks.length;
+  const dates = listFormat.format(
+    flow.paychecks.map((c) => formatDueDate(c.payDate, today)),
+  );
+  const head = `Where your ${dates} ${n === 1 ? "paycheck goes" : "paychecks go"}`;
+  if (flow.bnplCents === 0) {
+    return `${head}: nothing to Buy Now, Pay Later, so all ${formatCents(flow.payCents)} is left for you.`;
+  }
+  const providers = flow.byProvider
+    .map((p) => `${providerLabel(p.provider)} ${formatCents(p.cents)}`)
+    .join(", ");
+  let sentence = `${head}: ${formatCents(flow.bnplCents)} to Buy Now, Pay Later (${providers}) and ${formatCents(flow.keptCents)} left for you.`;
+  if (flow.shortfallCents > 0) {
+    sentence += ` That's ${formatCents(flow.shortfallCents)} more than ${
+      n === 1 ? "this check" : "these checks"
+    }.`;
+  }
+  return sentence;
+}
+
+/** "Dec 4 – Dec 31, 2026, overdue payments included". */
+export function flowCaption(flow: PaycheckFlow, today: ISODate): string {
+  const range = formatDateRange(flow.startDate, flow.endDate, today, {
+    alwaysYear: true,
+  });
+  return flow.includesOverdue ? `${range}, overdue payments included` : range;
+}
+
+// ---------------------------------------------------------------------------
+// Layout: pure geometry for the SVG, in the design's units.
+// ---------------------------------------------------------------------------
+
+/** Column x positions, node width, and the height that all pay maps to. */
+const WIDTH = 905;
+const COLUMN_X = [150, 430, 700] as const;
+const NODE_WIDTH = 12;
+const VALUE_HEIGHT = 400;
+/** Gaps between nodes: columns 1 and 2, between providers, before "everything else". */
+const GAP = 16;
+const PROVIDER_GAP = 9;
+const KEPT_OUT_GAP = 17;
+const MIN_NODE_HEIGHT = 3;
+/** Labels sit 12px left of column 1, 10px left of column 2, 18px right of column 3. */
+const LEFT_LABEL_OFFSET = [12, 10] as const;
+const RIGHT_LABEL_OFFSET = 18;
+/** Vertical room a label needs: one line (name and amount) or two. */
+const ONE_LINE = 21;
+const TWO_LINES = 38;
+
+export type FlowNodeKind =
+  "paycheck" | "shortfall" | "bnpl" | "kept" | "provider" | "kept-out";
+
+/** What a node or ribbon is coloured by; the component maps these to tokens. */
+export type FlowColor = "income" | "bnpl" | "shortfall" | Provider;
+
+export interface FlowNode {
+  id: string;
+  kind: FlowNodeKind;
+  color: FlowColor;
+  column: 0 | 1 | 2;
+  x: number;
+  y: number;
+  height: number;
+  cents: number;
+  label: string;
+  sublabel: string;
+  /** One line ("Zip $229.99") on the right column, two lines elsewhere. */
+  lines: 1 | 2;
+  anchor: "start" | "end";
+  labelX: number;
+  /** Baseline of the first line. */
+  labelY: number;
+  /** A short leader from the node to a label that had to move. */
+  leader?: string;
+}
+
+export interface FlowLink {
+  id: string;
+  color: FlowColor;
+  d: string;
+  /** Top and bottom at the source (y0, y1) and the target (y2, y3). */
+  y0: number;
+  y1: number;
+  y2: number;
+  y3: number;
+}
+
+export interface FlowLayout {
+  width: number;
+  height: number;
+  nodes: FlowNode[];
+  links: FlowLink[];
+}
+
+const r1 = (n: number) => String(Math.round(n * 10) / 10);
+
+export function flowLayout(flow: PaycheckFlow, today: ISODate): FlowLayout {
+  const total = flow.payCents + flow.shortfallCents;
+  const scale = total > 0 ? VALUE_HEIGHT / total : 0;
+  const h = (cents: number) => cents * scale;
+  const percent = (cents: number) =>
+    formatPercent(flow.payCents > 0 ? (cents * 100) / flow.payCents : 0);
+  const n = flow.paychecks.length;
+
+  const nodes: FlowNode[] = [];
+  const add = (
+    column: 0 | 1 | 2,
+    gapBefore: number,
+    node: Omit<
+      FlowNode,
+      "column" | "x" | "y" | "height" | "lines" | "anchor" | "labelX" | "labelY"
+    >,
+  ) => {
+    const inColumn = nodes.filter((x) => x.column === column);
+    const prev = inColumn[inColumn.length - 1];
+    const y = prev ? prev.y + prev.height + gapBefore : 0;
+    const height = Math.max(MIN_NODE_HEIGHT, h(node.cents));
+    const right = column === 2;
+    nodes.push({
+      ...node,
+      column,
+      x: COLUMN_X[column],
+      y,
+      height,
+      lines: right && node.kind === "provider" ? 1 : 2,
+      anchor: right ? "start" : "end",
+      labelX: right
+        ? COLUMN_X[column] + NODE_WIDTH + RIGHT_LABEL_OFFSET
+        : COLUMN_X[column] - LEFT_LABEL_OFFSET[column === 0 ? 0 : 1],
+      labelY: 0,
+    });
+  };
+
+  // Column 1: the paychecks, then anything they can't cover.
+  flow.paychecks.forEach((c, i) =>
+    add(0, GAP, {
+      id: `paycheck-${i}`,
+      kind: "paycheck",
+      color: "income",
+      cents: c.netPayCents,
+      label: `Paycheck, ${formatDueDate(c.payDate, today)}`,
+      sublabel: formatCents(c.netPayCents),
+    }),
+  );
+  if (flow.shortfallCents > 0) {
+    add(0, GAP, {
+      id: "shortfall",
+      kind: "shortfall",
+      color: "shortfall",
+      cents: flow.shortfallCents,
+      label: `Not covered by ${n === 1 ? "this check" : "these checks"}`,
+      sublabel: formatCents(flow.shortfallCents),
+    });
+  }
+
+  // Column 2: BNPL and what's kept.
+  if (flow.bnplCents > 0) {
+    add(1, GAP, {
+      id: "bnpl",
+      kind: "bnpl",
+      color: "bnpl",
+      cents: flow.bnplCents,
+      label: "Buy Now, Pay Later",
+      sublabel: `${formatCents(flow.bnplCents)}, ${percent(flow.bnplCents)}`,
+    });
+  }
+  if (flow.keptCents > 0) {
+    add(1, GAP, {
+      id: "kept",
+      kind: "kept",
+      color: "income",
+      cents: flow.keptCents,
+      label: "Yours to keep",
+      sublabel: `${formatCents(flow.keptCents)}, ${percent(flow.keptCents)}`,
+    });
+  }
+
+  // Column 3: each provider, then everything else.
+  flow.byProvider.forEach((p) =>
+    add(2, PROVIDER_GAP, {
+      id: `provider-${p.provider}`,
+      kind: "provider",
+      color: p.provider,
+      cents: p.cents,
+      label: providerLabel(p.provider),
+      sublabel: formatCents(p.cents),
+    }),
+  );
+  if (flow.keptCents > 0) {
+    add(2, flow.byProvider.length > 0 ? KEPT_OUT_GAP : 0, {
+      id: "kept-out",
+      kind: "kept-out",
+      color: "income",
+      cents: flow.keptCents,
+      label: "Left for everything else",
+      sublabel: formatCents(flow.keptCents),
+    });
+  }
+
+  const nodeBottom = Math.max(0, ...nodes.map((x) => x.y + x.height));
+  for (const column of [0, 1, 2] as const) {
+    placeLabels(
+      nodes.filter((x) => x.column === column),
+      nodeBottom,
+    );
+  }
+
+  // Ribbons. Each source node hands out its value top-down in target order;
+  // each target node fills top-down in source order.
+  const links: FlowLink[] = [];
+  const outUsed = new Map<string, number>();
+  const inUsed = new Map<string, number>();
+  const link = (from: string, to: string, cents: number, color: FlowColor) => {
+    if (cents <= 0) return;
+    const a = nodes.find((x) => x.id === from);
+    const b = nodes.find((x) => x.id === to);
+    if (!a || !b) return;
+    const y0 = a.y + (outUsed.get(from) ?? 0);
+    const y2 = b.y + (inUsed.get(to) ?? 0);
+    const width = h(cents);
+    outUsed.set(from, (outUsed.get(from) ?? 0) + width);
+    inUsed.set(to, (inUsed.get(to) ?? 0) + width);
+    const y1 = y0 + width;
+    const y3 = y2 + width;
+    const x0 = a.x + NODE_WIDTH;
+    const x1 = b.x;
+    const xm = (x0 + x1) / 2;
+    links.push({
+      id: `${from}-${to}`,
+      color,
+      d:
+        `M${r1(x0)} ${r1(y0)} C${r1(xm)} ${r1(y0)} ${r1(xm)} ${r1(y2)} ${r1(x1)} ${r1(y2)} ` +
+        `L${r1(x1)} ${r1(y3)} C${r1(xm)} ${r1(y3)} ${r1(xm)} ${r1(y1)} ${r1(x0)} ${r1(y1)} Z`,
+      y0,
+      y1,
+      y2,
+      y3,
+    });
+  };
+
+  // Paychecks into BNPL first (so BNPL fills in check order), then kept.
+  flow.paychecks.forEach((c, i) => {
+    link(`paycheck-${i}`, "bnpl", c.bnplCents, "bnpl");
+    link(`paycheck-${i}`, "kept", c.keptCents, "income");
+  });
+  link("shortfall", "bnpl", flow.shortfallCents, "shortfall");
+  flow.byProvider.forEach((p) =>
+    link("bnpl", `provider-${p.provider}`, p.cents, p.provider),
+  );
+  link("kept", "kept-out", flow.keptCents, "income");
+
+  const labelBottom = Math.max(
+    0,
+    ...nodes.map((x) => labelCenter(x) + room(x) / 2),
+  );
+  return {
+    width: WIDTH,
+    height: Math.ceil(Math.max(nodeBottom, labelBottom) + 4),
+    nodes,
+    links,
+  };
+}
+
+function room(node: FlowNode): number {
+  return node.lines === 1 ? ONE_LINE : TWO_LINES;
+}
+
+/** The label's vertical centre, from its first baseline. */
+function labelCenter(node: FlowNode): number {
+  return node.lines === 1 ? node.labelY - 4.5 : node.labelY + 2;
+}
+
+/**
+ * Centres each label on its node, then nudges labels apart so none overlap:
+ * a pass down the column, then a pass up from the bottom edge. A label that
+ * ends up away from its node gets a short leader line.
+ */
+function placeLabels(column: FlowNode[], bottom: number) {
+  const centers = column.map((x) => x.y + x.height / 2);
+  const gap = (i: number) => (room(column[i - 1]) + room(column[i])) / 2;
+  const pushDown = () => {
+    for (let i = 0; i < column.length; i++) {
+      const min = i === 0 ? room(column[0]) / 2 : centers[i - 1] + gap(i);
+      centers[i] = Math.max(centers[i], min);
+    }
+  };
+
+  pushDown();
+  // If the last label now hangs below the chart, lift it back to the bottom
+  // edge and push the ones above it up to make room.
+  const last = column.length - 1;
+  if (last >= 0) {
+    centers[last] = Math.min(
+      centers[last],
+      Math.max(
+        bottom - room(column[last]) / 2,
+        column[last].y + column[last].height / 2,
+      ),
+    );
+    for (let i = last - 1; i >= 0; i--) {
+      centers[i] = Math.min(centers[i], centers[i + 1] - gap(i + 1));
+    }
+  }
+  // The top edge wins over the bottom one.
+  pushDown();
+
+  column.forEach((node, i) => {
+    const c = centers[i];
+    node.labelY = node.lines === 1 ? c + 4.5 : c - 2;
+    const nodeCenter = node.y + node.height / 2;
+    if (Math.abs(c - nodeCenter) > 1) {
+      node.leader =
+        node.anchor === "start"
+          ? `M${r1(node.x + NODE_WIDTH + 3)} ${r1(nodeCenter)} H${r1(node.x + NODE_WIDTH + 8)} L${r1(node.x + NODE_WIDTH + 13)} ${r1(c)}`
+          : `M${r1(node.x - 3)} ${r1(nodeCenter)} L${r1(node.x - 9)} ${r1(c)}`;
+    }
+  });
+}

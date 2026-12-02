@@ -142,3 +142,16 @@ describe("paycheckName", () => {
     expect(paycheckName(payDate, "2026-12-01")).toBe(expected);
   });
 });
+
+describe("formatDateRange with alwaysYear", () => {
+  it("shows this year once, at the end", () => {
+    expect(
+      formatDateRange("2026-12-04", "2026-12-31", "2026-12-01", { alwaysYear: true }),
+    ).toBe("Dec 4 – Dec 31, 2026");
+  });
+  it("still writes both years when the range crosses into a new one", () => {
+    expect(
+      formatDateRange("2026-12-18", "2027-01-14", "2026-12-01", { alwaysYear: true }),
+    ).toBe("Dec 18, 2026 – Jan 14, 2027");
+  });
+});

@@ -148,22 +148,25 @@ export function PlanDetail() {
           </ul>
         </section>
 
-        <div className="mt-7 flex gap-2 lg:col-start-1 lg:row-start-3 lg:mt-4">
+        {/* Edit is the plan's main action, full width. Delete sits on its own
+            row below as a small red text button, well away from it. (Mark
+            paid stays the page's amber button, so Edit is outline.) */}
+        <div className="mt-7 flex flex-col gap-3 lg:col-start-1 lg:row-start-3 lg:mt-4">
           <Link
             href={`/plans/edit?id=${encodeURIComponent(plan.id)}`}
             className={cn(
               buttonVariants({ variant: "outline" }),
-              "h-11 flex-1 lg:h-[38px]",
+              "h-11 w-full lg:h-[38px]",
             )}
           >
-            <PencilIcon strokeWidth={1.8} /> Edit
+            <PencilIcon strokeWidth={1.8} /> Edit plan
           </Link>
           <Button
-            variant="destructive"
-            className="h-11 flex-1 lg:h-[38px]"
+            variant="ghost"
+            className="h-11 self-center px-3 text-[13px] text-red hover:bg-red-bg hover:text-red lg:h-8"
             onClick={() => setConfirmDelete(true)}
           >
-            <Trash2Icon strokeWidth={1.8} /> Delete
+            <Trash2Icon strokeWidth={1.8} className="size-3.5" /> Delete plan
           </Button>
         </div>
       </div>

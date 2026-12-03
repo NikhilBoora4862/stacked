@@ -5,7 +5,10 @@ one typeface (Manrope), brand amber for the main action, and colour that
 always means something: red for late, amber for busy weeks and the brand,
 green for money that's still yours, and one colour per provider. Every
 number in the Round 5 mockups comes from the built-in sample data on
-Dec 1, 2026, and the app reproduces them (see the tests in `lib/__tests__/`).
+Dec 1, 2026, and the app reproduces them (see the tests in `lib/__tests__/`),
+with one change: Target's sample payments fall two days earlier than drawn
+(Dec 10, not Dec 12), so that only two December weeks are busy weeks and the
+calendar's shading still means something.
 
 ## Hard rules
 

@@ -4,7 +4,7 @@ import { buildDashboard } from "@/lib/dashboard";
 import { addDaysISO, compareISO } from "@/lib/dates";
 import { buildDemoData, demoItems } from "@/lib/demo";
 import { paymentsForPlan } from "@/lib/plan-payments";
-import { upcomingPayDates } from "@/lib/schedule";
+import { stackedWeeks, upcomingPayDates } from "@/lib/schedule";
 
 function everyDay(from: string, to: string): string[] {
   const days: string[] = [];
@@ -37,6 +37,16 @@ describe("buildDemoData", () => {
     expect(compareISO(payday, today)).toBeGreaterThanOrEqual(0);
     expect(compareISO(payday, addDaysISO(today, 13))).toBeLessThanOrEqual(0);
 
+    // Busy weeks mean something: 2 or 3 of the five weeks from this one,
+    // never every week.
+    const busy = stackedWeeks(items.flatMap((i) => i.payments)).filter(
+      (w) =>
+        compareISO(w.weekStart, addDaysISO(today, -6)) >= 0 &&
+        compareISO(w.weekStart, addDaysISO(today, 28)) <= 0,
+    );
+    expect(busy.length).toBeGreaterThanOrEqual(2);
+    expect(busy.length).toBeLessThanOrEqual(3);
+
     // Paid statuses only on payments that are actually in the past.
     for (const s of data.paymentStatuses) {
       expect(compareISO(s.paidAt!, today)).toBeLessThan(0);
@@ -54,6 +64,30 @@ describe("buildDemoData", () => {
   it("only uses demo- ids", () => {
     const data = buildDemoData("2026-11-30");
     expect(data.plans.every((p) => p.id.startsWith("demo-"))).toBe(true);
+  });
+});
+
+describe("the sample data in December 2026", () => {
+  it.each(["2026-12-01", "2026-12-03"])(
+    "viewed on %s, only the weeks of Dec 6 and Dec 20 are busy",
+    (today) => {
+      const { items } = demoItems(today);
+      const weeks = stackedWeeks(items.flatMap((i) => i.payments))
+        .filter((w) => w.weekStart >= "2026-11-29" && w.weekStart <= "2026-12-27")
+        .map((w) => [w.weekStart, w.payments.length]);
+      expect(weeks).toEqual([
+        ["2026-12-06", 3],
+        ["2026-12-20", 3],
+      ]);
+    },
+  );
+
+  it("keeps the overdue Nike payment and Zara's Jan 2, 2027 payment", () => {
+    const { items } = demoItems("2026-12-03");
+    const nike = items.find((i) => i.plan.merchant === "Nike")!;
+    const zara = items.find((i) => i.plan.merchant === "Zara")!;
+    expect(nike.payments[1]).toMatchObject({ dueDate: "2026-11-27", status: "upcoming" });
+    expect(zara.payments.at(-1)?.dueDate).toBe("2027-01-02");
   });
 });
 

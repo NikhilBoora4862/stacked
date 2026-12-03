@@ -7,7 +7,8 @@ import type { Payment, PaymentStatusOverride, PaySchedule, Plan } from "./types"
 /*
  * Sample data for demo mode. Pure and dated relative to `today`, so whatever
  * day it's loaded there is always an overdue payment, a stacked week on the
- * dashboard, and a payday within the next week.
+ * dashboard, and a payday within the next week. Payments are spread so that
+ * only about every other week is a busy week (two or more unpaid payments).
  */
 
 export function buildDemoData(today: string): BackupData {
@@ -49,13 +50,15 @@ export function buildDemoData(today: string): BackupData {
       installmentCount: 1,
       firstPaymentAtPurchase: false,
     }),
-    // Payments: -3 (paid), +11, +25, +39.
+    // Payments: -5 (paid), +9, +23, +37. The day after Nike's +8 and +22,
+    // so the busy weeks are the ones that really stack (three payments
+    // each) and the weeks between them, with only Zara due, are not.
     plan("home", {
       provider: "paypal",
       merchant: "Target",
       purchaseCents: 6400,
       planType: "pay_in_4",
-      startDate: day(-3),
+      startDate: day(-5),
       installmentCount: 4,
       firstPaymentAtPurchase: true,
     }),

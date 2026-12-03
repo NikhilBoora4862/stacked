@@ -85,7 +85,7 @@ describe("comingUp: the sample data on 2026-12-01", () => {
       ["overdue", "2026-11-25", 3500, false, ["Nike 2/4"]],
       ["day", "2026-12-09", 26499, true, ["Best Buy 1/1", "Nike 3/4"]],
       // Same busy week as Dec 9, so only Dec 9 is tagged.
-      ["day", "2026-12-12", 1600, false, ["Target 2/4"]],
+      ["day", "2026-12-10", 1600, false, ["Target 2/4"]],
     ]);
   });
 

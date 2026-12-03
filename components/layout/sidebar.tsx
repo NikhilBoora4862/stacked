@@ -10,6 +10,7 @@ import {
   SearchIcon,
 } from "@/components/icons";
 import { LogoMark } from "@/components/logo-mark";
+import { Tip } from "@/components/tip";
 import { OverdueBadge } from "./overdue-badge";
 import { SettingsGear } from "./settings-gear";
 import { SidebarIndicator } from "./nav-indicator";
@@ -38,9 +39,10 @@ export function Sidebar() {
         <Link
           href="/plans#search"
           aria-label="Search plans"
-          className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-ink"
+          className="press tip-host grid size-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-ink"
         >
           <SearchIcon />
+          <Tip align="end">Search plans</Tip>
         </Link>
       </div>
 

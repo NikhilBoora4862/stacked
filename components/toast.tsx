@@ -90,11 +90,11 @@ function ToastList() {
       <Toast.Content className="flex min-w-0 flex-1 items-center gap-2 py-2 pr-2 pl-4">
         <Toast.Title className="min-w-0 flex-1 text-sm font-semibold" />
         {toast.actionProps && (
-          <Toast.Action className="h-10 shrink-0 rounded-lg px-3 text-sm font-bold text-hero-amber hover:bg-hero-chip focus-visible:outline-2 focus-visible:outline-hero-amber" />
+          <Toast.Action className="press h-10 shrink-0 rounded-lg px-3 text-sm font-bold text-hero-amber hover:bg-hero-chip focus-visible:outline-2 focus-visible:outline-hero-amber" />
         )}
         <Toast.Close
           aria-label="Dismiss"
-          className="grid size-10 shrink-0 place-items-center rounded-lg text-hero-muted hover:bg-hero-chip hover:text-hero-ink focus-visible:outline-2 focus-visible:outline-hero-amber"
+          className="press grid size-10 shrink-0 place-items-center rounded-lg text-hero-muted hover:bg-hero-chip hover:text-hero-ink focus-visible:outline-2 focus-visible:outline-hero-amber"
         >
           <XIcon className="size-4" strokeWidth={2} aria-hidden />
         </Toast.Close>

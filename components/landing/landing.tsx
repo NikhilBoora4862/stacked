@@ -120,7 +120,7 @@ export function Landing({ today }: { today: string }) {
           plans are so easy to lose track of.{" "}
           <Link
             href="/about"
-            className="relative font-semibold whitespace-nowrap text-amber-text underline underline-offset-4 after:absolute after:-inset-x-1 after:-inset-y-3.5"
+            className="link-draw link-draw-rest font-semibold whitespace-nowrap text-amber-text after:absolute after:-inset-x-1 after:-inset-y-3.5"
           >
             Why I built this
           </Link>

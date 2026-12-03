@@ -120,15 +120,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             >
               <Link
                 href="/about"
-                className="-ml-2 flex h-11 items-center rounded-md px-2 font-medium text-nav hover:text-ink"
+                className="link-draw-host -ml-2 flex h-11 items-center rounded-md px-2 font-medium text-nav transition-colors duration-(--motion-fast) ease-motion hover:text-ink"
               >
-                About
+                <span className="link-draw">About</span>
               </Link>
               <Link
                 href="/data"
-                className="flex h-11 items-center rounded-md px-2 font-medium text-nav hover:text-ink"
+                className="link-draw-host flex h-11 items-center rounded-md px-2 font-medium text-nav transition-colors duration-(--motion-fast) ease-motion hover:text-ink"
               >
-                Your data
+                <span className="link-draw">Your data</span>
               </Link>
             </nav>
             <p
@@ -140,7 +140,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               Built by{" "}
               <a
                 href={AUTHOR_URL}
-                className="font-semibold text-ink underline underline-offset-2 hover:text-amber-text"
+                className="link-draw link-draw-rest font-semibold text-ink hover:text-amber-text"
               >
                 {AUTHOR_NAME}
               </a>

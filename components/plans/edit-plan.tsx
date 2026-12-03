@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { navigateWithTransition } from "@/components/page-transitions";
 import { useState } from "react";
 import { LoadingSkeleton } from "@/components/browser-only";
 import { updatePlanWithUndo } from "@/components/plan-actions";
@@ -35,7 +36,7 @@ export function EditPlan() {
   ) {
     await updatePlanWithUndo(next, { clearStatuses });
     await saved?.();
-    router.push(viewHref);
+    navigateWithTransition(viewHref, router);
   }
 
   async function handleSubmit(

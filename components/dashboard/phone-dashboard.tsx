@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { CheckIcon, EllipsisIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { BottomSheet } from "@/components/bottom-sheet";
+import { Collapse } from "@/components/collapse";
 import { CrossFade } from "@/components/cross-fade";
 import { ClockIcon } from "@/components/icons";
 import { Money } from "@/components/money";
 import { PlanLink } from "@/components/plan-link";
 import { PlanRing } from "@/components/plan-ring";
+import { PresenceList } from "@/components/presence-list";
 import { RowButton } from "@/components/row-button";
 import { changePaymentStatus } from "@/components/plan-actions";
 import { StoreAvatar } from "@/components/store-avatar";
@@ -30,7 +32,7 @@ import { SAVE_FAILED } from "@/lib/messages";
 import { providerLabel } from "@/lib/plan-form";
 import type { ISODate, PaySchedule, Payment, Plan } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { COMING_UP_ID, planHref } from "./coming-up-card";
+import { COMING_UP_ID, groupKey, planHref, rowKey } from "./coming-up-card";
 
 type Items = { plan: Plan; payments: Payment[] }[];
 
@@ -178,12 +180,13 @@ function RingRow({ plans }: { plans: PlanProgress[] }) {
       {/* Runs to the screen edges and scrolls sideways; each ring is a link.
           `relative` keeps the absolutely positioned screen-reader text inside
           the scroller, so it can't widen the page. */}
-      <ul className="relative -mx-5 flex gap-3.5 overflow-x-auto px-5 pb-1">
+      {/* pt-1: room for a ring lifting on keyboard focus (.lift). */}
+      <ul className="relative -mx-5 -mt-1 flex gap-3.5 overflow-x-auto px-5 pt-1 pb-1">
         {plans.map((p) => (
           <li key={p.planId} className="w-[72px] flex-none">
             <PlanLink
               href={planHref(p.planId)}
-              className="flex flex-col items-center rounded-lg text-center"
+              className="lift flex flex-col items-center rounded-lg text-center"
             >
               <PlanRing
                 merchant={p.merchant}
@@ -307,99 +310,113 @@ function ComingUpList({
           Nothing left to pay. Every plan is paid off.
         </p>
       )}
-      {groups.map((group, i) => (
-        <div key={`${group.kind}-${group.date}`}>
-          <h3
-            className={cn(
-              "flex justify-between gap-3 px-1 pb-2 text-base font-semibold",
-              group.kind === "overdue" ? "text-red" : "text-muted",
-              i > 0 && "pt-[18px]",
-            )}
-          >
-            <span>
-              {/* The date stays in one piece; the chip can wrap instead. */}
-              <span className="whitespace-nowrap">
-                {group.kind === "overdue"
-                  ? "Overdue"
-                  : dayHeading(group.date, today)}
-              </span>
-              {group.busyWeek && (
-                <span className="ml-1 rounded-lg bg-amber-bg px-2 py-0.5 text-[13px] text-amber-text-strong">
-                  Busy week
-                </span>
+      {/* A paid row (and a group left empty) collapses its height. */}
+      <PresenceList items={groups} keyOf={groupKey}>
+        {(group, groupLeaving, i) => (
+          <Collapse open={!groupLeaving} speed="medium">
+            <h3
+              className={cn(
+                "flex justify-between gap-3 px-1 pb-2 text-base font-semibold",
+                group.kind === "overdue" ? "text-red" : "text-muted",
+                i > 0 && "pt-[18px]",
               )}
-            </span>
-            <span>
-              <span className="sr-only">Total </span>
-              {formatSignedCents(-group.totalCents)}
-            </span>
-          </h3>
-          <ul className="overflow-hidden rounded-2xl bg-surface">
-            {group.rows.map((row) => (
-              <li
-                key={row.payment.id}
-                className="border-b border-surface-2 last:border-b-0"
-              >
-                {/* Swipe right past 40% to mark paid (phones); the button
+            >
+              <span>
+                {/* The date stays in one piece; the chip can wrap instead. */}
+                <span className="whitespace-nowrap">
+                  {group.kind === "overdue"
+                    ? "Overdue"
+                    : dayHeading(group.date, today)}
+                </span>
+                {group.busyWeek && (
+                  <span className="ml-1 rounded-lg bg-amber-bg px-2 py-0.5 text-[13px] text-amber-text-strong">
+                    Busy week
+                  </span>
+                )}
+              </span>
+              <span>
+                <span className="sr-only">Total </span>
+                {formatSignedCents(-group.totalCents)}
+              </span>
+            </h3>
+            <ul className="overflow-hidden rounded-2xl bg-surface">
+              <PresenceList items={group.rows} keyOf={rowKey}>
+                {(row, leaving) => (
+                  <li
+                    // row-host: with a mouse, More slides in on hover or focus.
+                    className="row-host border-b border-surface-2 last:border-b-0"
+                  >
+                    <Collapse open={!leaving} speed="medium">
+                      {/* Swipe right past 40% to mark paid (phones); the button
                     below the amount does the same with a tap. */}
-                <SwipeToPay enabled onPaid={() => markPaid(row)}>
-                  <div className="relative flex items-center gap-3.5 px-[18px] py-3">
-                    <StoreAvatar
-                      merchant={row.merchant}
-                      provider={row.provider}
-                      className="size-11 rounded-full text-[17px] font-extrabold"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <Link
-                        href={planHref(row.planId)}
-                        // The link's ::after covers the row: a 68px tap target.
-                        className="block truncate rounded-sm text-[17px] font-bold after:absolute after:inset-0"
-                      >
-                        {row.merchant}
-                      </Link>
-                      <span className="block text-sm text-muted">
-                        {providerLabel(row.provider)},{" "}
-                        {group.kind === "overdue"
-                          ? <>due <span className="whitespace-nowrap">{formatDueDate(row.payment.dueDate, today)}</span></>
-                          : installmentLabel(row, "short")}
-                      </span>
-                    </span>
-                    {/* On the store name's baseline (the text block is taller
+                      <SwipeToPay enabled onPaid={() => markPaid(row)}>
+                        <div className="relative flex items-center gap-3.5 px-[18px] py-3">
+                          <StoreAvatar
+                            merchant={row.merchant}
+                            provider={row.provider}
+                            className="size-11 rounded-full text-[17px] font-extrabold"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <Link
+                              href={planHref(row.planId)}
+                              // The link's ::after covers the row: a 68px tap target.
+                              className="block truncate rounded-sm text-[17px] font-bold after:absolute after:inset-0"
+                            >
+                              {row.merchant}
+                            </Link>
+                            <span className="block text-sm text-muted">
+                              {providerLabel(row.provider)},{" "}
+                              {group.kind === "overdue" ? (
+                                <>
+                                  due{" "}
+                                  <span className="whitespace-nowrap">
+                                    {formatDueDate(row.payment.dueDate, today)}
+                                  </span>
+                                </>
+                              ) : (
+                                installmentLabel(row, "short")
+                              )}
+                            </span>
+                          </span>
+                          {/* On the store name's baseline (the text block is taller
                     than the avatar, so both start at the row's top). */}
-                    <span className="flex shrink-0 flex-col items-end gap-1.5 self-start">
-                      <span className="text-right text-[17px] font-bold">
-                        {formatSignedCents(-row.payment.amountCents)}
-                      </span>
-                      {/* Above the row's link (its ::after covers the row). */}
-                      {/* 44px tall to the touch, drawn at 32px. More is
+                          <span className="flex shrink-0 flex-col items-end gap-1.5 self-start">
+                            <span className="text-right text-[17px] font-bold">
+                              {formatSignedCents(-row.payment.amountCents)}
+                            </span>
+                            {/* Above the row's link (its ::after covers the row). */}
+                            {/* 44px tall to the touch, drawn at 32px. More is
                           44px wide, pulled 6px left, and sits flush with Mark
                           paid: the icon stays where the 32px button had it. */}
-                      <span className="relative flex">
-                        <RowButton
-                          variant="ghost"
-                          icon
-                          aria-label={`More options: ${row.merchant}, ${formatCents(row.payment.amountCents)}`}
-                          className="-ml-1.5"
-                          onClick={() => setOptions(row)}
-                        >
-                          <EllipsisIcon aria-hidden className="size-4" />
-                        </RowButton>
-                        <RowButton onClick={() => markPaid(row)}>
-                          Mark paid
-                          <span className="sr-only">
-                            : {row.merchant},{" "}
-                            {formatCents(row.payment.amountCents)}
+                            <span className="relative flex">
+                              <RowButton
+                                variant="ghost"
+                                icon
+                                aria-label={`More options: ${row.merchant}, ${formatCents(row.payment.amountCents)}`}
+                                className="row-reveal -ml-1.5"
+                                onClick={() => setOptions(row)}
+                              >
+                                <EllipsisIcon aria-hidden className="size-4" />
+                              </RowButton>
+                              <RowButton onClick={() => markPaid(row)}>
+                                Mark paid
+                                <span className="sr-only">
+                                  : {row.merchant},{" "}
+                                  {formatCents(row.payment.amountCents)}
+                                </span>
+                              </RowButton>
+                            </span>
                           </span>
-                        </RowButton>
-                      </span>
-                    </span>
-                  </div>
-                </SwipeToPay>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+                        </div>
+                      </SwipeToPay>
+                    </Collapse>
+                  </li>
+                )}
+              </PresenceList>
+            </ul>
+          </Collapse>
+        )}
+      </PresenceList>
       <PaymentOptionsSheet
         row={options}
         today={today}
@@ -434,7 +451,7 @@ function PaymentOptionsSheet({
   if (row && row !== shown) setShown(row);
   const r = row ?? shown;
   const option =
-    "flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold hover:bg-surface-2";
+    "press flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold hover:bg-surface-2";
   return (
     <BottomSheet
       open={row !== null}
@@ -448,7 +465,11 @@ function PaymentOptionsSheet({
             {formatDueDate(r.payment.dueDate, today)}
           </p>
           <div className="flex flex-col gap-1">
-            <button type="button" className={option} onClick={() => onMarkPaid(r)}>
+            <button
+              type="button"
+              className={option}
+              onClick={() => onMarkPaid(r)}
+            >
               <CheckIcon aria-hidden className="size-5 text-paid" /> Mark paid
             </button>
             <Link

@@ -29,7 +29,7 @@ export function SidebarLink({
       href={href}
       aria-current={current ? "page" : undefined}
       className={cn(
-        "relative flex items-center justify-between gap-2 rounded-md px-2.5 text-nav transition-colors duration-(--motion-fast) hover:bg-surface-2 hover:text-ink",
+        "press relative flex items-center justify-between gap-2 rounded-md px-2.5 text-nav hover:bg-surface-2 hover:text-ink",
         size === "main" ? "h-[38px]" : "h-9",
         current && "font-semibold text-ink hover:bg-transparent",
       )}

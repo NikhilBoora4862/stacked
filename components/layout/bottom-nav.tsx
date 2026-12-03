@@ -9,6 +9,7 @@ import {
   HomeIcon,
   PlansIcon,
 } from "@/components/icons";
+import { useJustBecame } from "@/components/use-just-became";
 import { isCurrent } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { NavIndicator, useNavIndicator } from "./nav-indicator";
@@ -53,23 +54,36 @@ export function BottomNav() {
         className="top-1.5 bottom-1.5 left-1.5 w-[calc((100%-12px)/4)] rounded-[30px] bg-surface-2"
         style={{ transform: `translateX(${index * 100}%)` }}
       />
-      {ITEMS.map(({ href, label, icon }) => {
-        const active = isCurrent(pathname, href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "relative flex flex-col items-center justify-center gap-1 rounded-[30px] text-ink transition-colors duration-(--motion-base) ease-motion",
-              active && "text-amber-text-strong",
-            )}
-          >
-            {icon(active)}
-            {label}
-          </Link>
-        );
-      })}
+      {ITEMS.map((item) => (
+        <NavItem
+          key={item.href}
+          {...item}
+          active={isCurrent(pathname, item.href)}
+        />
+      ))}
     </nav>
+  );
+}
+
+function NavItem({
+  href,
+  label,
+  icon,
+  active,
+}: (typeof ITEMS)[number] & { active: boolean }) {
+  // The icon pops once when its tab is chosen (not on load).
+  const chosen = useJustBecame(active);
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "press relative flex flex-col items-center justify-center gap-1 rounded-[30px] text-ink",
+        active && "text-amber-text-strong",
+      )}
+    >
+      <span className={cn("grid", chosen && "nav-pop")}>{icon(active)}</span>
+      {label}
+    </Link>
   );
 }

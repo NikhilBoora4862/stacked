@@ -18,7 +18,8 @@ import { cn } from "@/lib/utils";
 /**
  * One plan in the list. The whole card opens the plan (a stretched link on
  * the store name); Show schedule expands the payments in place. On desktop
- * (fine pointers) the card lifts 3px with a stronger edge on hover or focus.
+ * the card lifts (the shared .lift: 3px and a stronger edge on hover or
+ * keyboard focus, 98% while pressed).
  */
 export function PlanCard({
   item,
@@ -38,7 +39,7 @@ export function PlanCard({
     (isOverdue(s.nextPayment, today) || s.nextPayment.status === "missed");
 
   return (
-    <div data-morph-scope className="surface relative flex flex-col p-[18px] transition-[translate,border-color,box-shadow] duration-(--motion-fast) ease-motion pointer-fine:hover:-translate-y-[3px] pointer-fine:hover:border-line-2 pointer-fine:focus-within:-translate-y-[3px] pointer-fine:focus-within:border-line-2">
+    <div data-morph-scope className="surface lift relative flex flex-col p-[18px]">
       <div className="mb-4 flex items-center gap-3">
         <StoreAvatar
           merchant={plan.merchant}

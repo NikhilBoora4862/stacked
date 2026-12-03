@@ -43,7 +43,7 @@ export function BottomSheet({
                   </Drawer.Title>
                   <Drawer.Close
                     aria-label="Close"
-                    className="-mr-2 grid size-11 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink"
+                    className="press -mr-2 grid size-11 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink"
                   >
                     <XIcon className="size-5" aria-hidden />
                   </Drawer.Close>

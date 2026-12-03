@@ -121,9 +121,9 @@ export default function AboutPage() {
 
       <Link
         href="/"
-        className="inline-flex min-h-11 items-center justify-self-start text-sm font-semibold text-amber-text underline underline-offset-4 lg:col-start-1"
+        className="link-draw-host inline-flex min-h-11 items-center justify-self-start text-sm font-semibold text-amber-text lg:col-start-1"
       >
-        Back to Stacked
+        <span className="link-draw link-draw-rest">Back to Stacked</span>
       </Link>
 
       <p className="text-sm text-muted lg:col-start-1">

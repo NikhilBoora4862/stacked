@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Collapse } from "@/components/collapse";
+import { pageTransitionRunning } from "@/components/page-transitions";
 import { arrivedByNavigation } from "@/components/route-memory";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
 ];
 
 const LINK =
-  "inline-flex min-h-11 items-center text-sm font-semibold text-amber-text underline underline-offset-4";
+  "link-draw-host inline-flex min-h-11 items-center text-sm font-semibold text-amber-text";
 
 function Section({
   id,
@@ -48,7 +49,11 @@ function Section({
 export function SettingsView() {
   const theme = useThemePreference();
   const sample = useSampleData();
-  const [arrived] = useState(() => arrivedByNavigation("/settings"));
+  // Fades up when opened from another page, unless the page transition
+  // is already sliding it in (browsers without View Transitions).
+  const [arrived] = useState(
+    () => arrivedByNavigation("/settings") && !pageTransitionRunning(),
+  );
 
   return (
     <div
@@ -98,7 +103,9 @@ export function SettingsView() {
           Everything is stored only in this browser.
         </p>
         <Link href="/data" className={`${LINK} mt-2`}>
-          Export or import your data
+          <span className="link-draw link-draw-rest">
+            Export or import your data
+          </span>
         </Link>
       </Section>
 
@@ -107,7 +114,7 @@ export function SettingsView() {
           Why Stacked exists, and the research behind it.
         </p>
         <Link href="/about" className={`${LINK} mt-2`}>
-          Why I built this
+          <span className="link-draw link-draw-rest">Why I built this</span>
         </Link>
       </Section>
     </div>

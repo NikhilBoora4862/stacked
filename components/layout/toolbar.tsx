@@ -28,9 +28,9 @@ export function Toolbar({ className }: { className?: string }) {
       </Link>
       <Link
         href="/plans/new"
-        className={cn(buttonVariants(), "gap-1.5 px-[15px]")}
+        className={cn(buttonVariants(), "turn-host gap-1.5 px-[15px]")}
       >
-        <PlusIcon size={15} />
+        <PlusIcon size={15} className="turn" />
         Add plan
       </Link>
     </div>

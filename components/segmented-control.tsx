@@ -1,5 +1,6 @@
 "use client";
 
+import { Glide } from "@/components/glide";
 import { cn } from "@/lib/utils";
 
 /**
@@ -37,10 +38,9 @@ export function SegmentedControl<T extends string>({
       )}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
-      <span
-        aria-hidden
+      <Glide
         className={cn(
-          "pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 rounded-md transition-[translate] duration-(--motion-base) ease-motion",
+          "top-0.5 bottom-0.5 left-0.5 rounded-md",
           tone === "hero" ? "bg-hero" : "bg-surface shadow-sm",
         )}
         style={{
@@ -57,7 +57,7 @@ export function SegmentedControl<T extends string>({
             aria-pressed={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative h-11 rounded-md px-3 text-xs whitespace-nowrap transition-colors duration-(--motion-fast) ease-motion",
+              "press relative h-11 rounded-md px-3 text-xs whitespace-nowrap",
               on
                 ? "font-bold"
                 : tone === "hero"

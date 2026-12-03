@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { Collapse } from "@/components/collapse";
 import { changePaymentStatus } from "@/components/plan-actions";
+import { PresenceList } from "@/components/presence-list";
 import { StoreAvatar } from "@/components/store-avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +20,10 @@ import type { ISODate } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const COMING_UP_ID = "coming-up";
+
+/** Keys for Coming up's groups and rows (PresenceList). */
+export const groupKey = (g: ComingUpGroup) => `${g.kind}-${g.date}`;
+export const rowKey = (r: ComingUpRow) => r.payment.id;
 
 export function planHref(planId: string): string {
   return `/plans/view?id=${encodeURIComponent(planId)}`;
@@ -67,7 +73,7 @@ export function ComingUpCard({
         </h2>
         <Link
           href="/calendar"
-          className="rounded-sm text-[13px] font-semibold text-muted hover:text-amber-text"
+          className="link-draw rounded-sm text-[13px] font-semibold text-muted hover:text-amber-text"
         >
           See all<span className="sr-only"> payments in the calendar</span>
         </Link>
@@ -84,78 +90,89 @@ export function ComingUpCard({
           Nothing left to pay. Every plan is paid off.
         </p>
       ) : (
-        groups.map((group, i) => (
-          <div key={`${group.kind}-${group.date}`}>
-            <h3
-              className={cn(
-                "flex justify-between py-1.5 text-[13px] font-semibold",
-                group.kind === "overdue" ? "text-red" : "text-muted",
-                i === 0 ? "mt-3.5" : "mt-2 border-t border-line pt-3",
-              )}
-            >
-              <span>
-                {/* The date stays in one piece; the chip can wrap instead. */}
-                <span className="whitespace-nowrap">
-                  {group.kind === "overdue"
-                    ? `Overdue since ${formatDueDate(group.date, today)}`
-                    : dayHeading(group.date, today)}
-                </span>
-                {group.busyWeek && (
-                  <span className="ml-1.5 rounded-md bg-amber-bg px-[7px] py-0.5 text-xs text-amber-text-strong">
-                    Busy week
-                  </span>
+        // A paid row (and a group left empty) collapses its height.
+        <PresenceList items={groups} keyOf={groupKey}>
+          {(group, groupLeaving, i) => (
+            <Collapse open={!groupLeaving} speed="medium">
+              <h3
+                className={cn(
+                  "flex justify-between py-1.5 text-[13px] font-semibold",
+                  group.kind === "overdue" ? "text-red" : "text-muted",
+                  i === 0 ? "mt-3.5" : "mt-2 border-t border-line pt-3",
                 )}
-              </span>
-              <span>
-                <span className="sr-only">Total </span>
-                {formatSignedCents(-group.totalCents)}
-              </span>
-            </h3>
-            <ul>
-              {group.rows.map((row) => (
-                <li
-                  key={row.payment.id}
-                  className="flex items-center gap-3 py-[9px]"
-                >
-                  <StoreAvatar
-                    merchant={row.merchant}
-                    provider={row.provider}
-                    className="size-[38px] rounded-xl text-sm font-bold"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <Link
-                      href={planHref(row.planId)}
-                      className="block truncate rounded-sm text-[15px] font-semibold hover:text-amber-text"
-                    >
-                      {row.merchant}
-                    </Link>
-                    <span className="block text-[13px] text-muted">
-                      {providerLabel(row.provider)}, {installmentLabel(row)}
+              >
+                <span>
+                  {/* The date stays in one piece; the chip can wrap instead. */}
+                  <span className="whitespace-nowrap">
+                    {group.kind === "overdue"
+                      ? `Overdue since ${formatDueDate(group.date, today)}`
+                      : dayHeading(group.date, today)}
+                  </span>
+                  {group.busyWeek && (
+                    <span className="ml-1.5 rounded-md bg-amber-bg px-[7px] py-0.5 text-xs text-amber-text-strong">
+                      Busy week
                     </span>
-                  </span>
-                  {group.kind === "overdue" && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="bg-transparent font-semibold"
-                      onClick={() => markPaid(row)}
-                    >
-                      Mark paid
-                      <span className="sr-only">
-                        : {row.merchant}, {formatCents(row.payment.amountCents)}
-                      </span>
-                    </Button>
                   )}
-                  {/* On the store name's baseline: the text block is taller
+                </span>
+                <span>
+                  <span className="sr-only">Total </span>
+                  {formatSignedCents(-group.totalCents)}
+                </span>
+              </h3>
+              <ul>
+                <PresenceList items={group.rows} keyOf={rowKey}>
+                  {(row, leaving) => (
+                    <li>
+                      <Collapse open={!leaving} speed="medium">
+                        {/* The whole row opens the plan (the link's ::after) and
+                    fills on hover or focus (.lift-row); Mark paid sits
+                    above the link. */}
+                        <div className="lift-row relative -mx-2 flex items-center gap-3 rounded-lg px-2 py-[9px]">
+                          <StoreAvatar
+                            merchant={row.merchant}
+                            provider={row.provider}
+                            className="size-[38px] rounded-xl text-sm font-bold"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <Link
+                              href={planHref(row.planId)}
+                              className="block truncate rounded-sm text-[15px] font-semibold outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-amber-text"
+                            >
+                              {row.merchant}
+                            </Link>
+                            <span className="block text-[13px] text-muted">
+                              {providerLabel(row.provider)},{" "}
+                              {installmentLabel(row)}
+                            </span>
+                          </span>
+                          {group.kind === "overdue" && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="relative z-10 bg-transparent font-semibold"
+                              onClick={() => markPaid(row)}
+                            >
+                              Mark paid
+                              <span className="sr-only">
+                                : {row.merchant},{" "}
+                                {formatCents(row.payment.amountCents)}
+                              </span>
+                            </Button>
+                          )}
+                          {/* On the store name's baseline: the text block is taller
                       than the avatar, so both start at the row's top. */}
-                  <span className="min-w-[68px] shrink-0 self-start text-right text-[15px] font-semibold">
-                    {formatCents(row.payment.amountCents)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
+                          <span className="min-w-[68px] shrink-0 self-start text-right text-[15px] font-semibold">
+                            {formatCents(row.payment.amountCents)}
+                          </span>
+                        </div>
+                      </Collapse>
+                    </li>
+                  )}
+                </PresenceList>
+              </ul>
+            </Collapse>
+          )}
+        </PresenceList>
       )}
     </section>
   );

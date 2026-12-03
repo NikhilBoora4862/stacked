@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { CountBadge } from "@/components/count-badge";
+import { Glide } from "@/components/glide";
 import { useIndicator } from "@/components/use-indicator";
 import { PLAN_TABS, type PlanTab } from "@/lib/plan-payments";
 import { cn } from "@/lib/utils";
@@ -60,10 +61,9 @@ export function PlanTabs({
           );
         })}
         {box && (
-          <span
-            aria-hidden
-            // 1px wide, scaled to the tab: it moves by transform only.
-            className="pointer-events-none absolute bottom-0 left-0 h-0.5 w-px origin-left bg-amber transition-[translate,scale] duration-(--motion-base) ease-motion"
+          // 1px wide, scaled to the tab: it moves by transform only.
+          <Glide
+            className="bottom-0 left-0 h-0.5 w-px origin-left bg-amber"
             style={{ translate: `${box.left}px 0`, scale: `${box.width} 1` }}
           />
         )}

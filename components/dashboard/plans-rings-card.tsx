@@ -29,7 +29,7 @@ export function PlansRingsCard({
         </h2>
         <Link
           href="/plans"
-          className="rounded-sm text-[13px] font-semibold text-muted hover:text-amber-text"
+          className="link-draw rounded-sm text-[13px] font-semibold text-muted hover:text-amber-text"
         >
           Manage<span className="sr-only"> plans</span>
         </Link>
@@ -45,7 +45,7 @@ export function PlansRingsCard({
             <li key={p.planId}>
               <PlanLink
                 href={planHref(p.planId)}
-                className="group flex flex-col items-center rounded-lg text-center"
+                className="group lift flex flex-col items-center rounded-lg text-center"
               >
                 <PlanRing
                   merchant={p.merchant}
@@ -56,7 +56,7 @@ export function PlansRingsCard({
                   variant="card"
                   morph="source"
                 />
-                <span className="mt-2 w-full text-sm font-semibold wrap-anywhere group-hover:text-amber-text">
+                <span className="mt-2 w-full text-sm font-semibold wrap-anywhere transition-colors duration-(--motion-fast) ease-motion group-hover:text-amber-text">
                   {p.merchant}
                 </span>
                 <span className="text-xs text-muted">{progressText(p)}</span>

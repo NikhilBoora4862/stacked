@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BrowserOnly } from "@/components/browser-only";
 import { BellIcon } from "@/components/icons";
+import { Tip } from "@/components/tip";
 import { cn } from "@/lib/utils";
 import { BellStatus } from "./bell-status";
 import { PAGE_CONTAINER } from "./container";
@@ -23,10 +24,11 @@ export function PhoneTopRow() {
     >
       <Link
         href="/#coming-up"
-        className="relative grid size-12 flex-none place-items-center rounded-full border border-line bg-surface text-ink"
+        className="press tip-host relative grid size-12 flex-none place-items-center rounded-full border border-line bg-surface text-ink hover:bg-surface-2"
       >
         <BellIcon size={20} />
         <span className="sr-only">Coming up</span>
+        <Tip align="start">Coming up</Tip>
         <BrowserOnly fallback={null}>
           <BellStatus />
         </BrowserOnly>

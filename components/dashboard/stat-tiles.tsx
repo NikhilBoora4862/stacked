@@ -38,10 +38,19 @@ const TILE_MEMORY: Record<StatTileKey, string> = {
   left: "left-from-check",
 };
 
+/** Where each tile opens: the page with the detail behind its number. */
+const TILE_HREF: Record<StatTileKey, string> = {
+  total: "/plans",
+  month: "/calendar",
+  overdue: "/plans?show=overdue",
+  left: "/paycheck",
+};
+
 /**
  * The four summary tiles: label, icon chip, big amount, one line of context.
  * Sized by the width they get, not the screen: 4 across from 880px, 2 from
- * 400px, otherwise 1 (never 3 and an orphan).
+ * 400px, otherwise 1 (never 3 and an orphan). Each tile opens the page
+ * behind its number (a stretched link on the label) and lifts like a card.
  */
 export function StatTiles({
   tiles,
@@ -59,12 +68,15 @@ export function StatTiles({
         {tiles.map((tile) => (
           <div
             key={tile.key}
-            className="flex flex-col rounded-xl border border-line bg-surface px-[18px] pt-[18px] pb-4 shadow-card"
+            className="lift relative flex flex-col rounded-xl border border-line bg-surface px-[18px] pt-[18px] pb-4 shadow-card"
           >
             <dt className="flex items-start justify-between gap-2.5">
-              <span className="text-sm font-semibold text-muted">
+              <Link
+                href={TILE_HREF[tile.key]}
+                className="text-sm font-semibold text-muted outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-amber-text"
+              >
                 {tile.label}
-              </span>
+              </Link>
               <span
                 aria-hidden
                 className={cn(
@@ -99,16 +111,7 @@ export function StatTiles({
               )}
             </dd>
             <dd className="mt-1 text-[13px] text-muted wrap-anywhere">
-              {tile.cents === null ? (
-                <Link
-                  href="/paycheck"
-                  className="rounded-sm font-semibold text-ink underline underline-offset-2 hover:text-amber-text"
-                >
-                  {tile.context}
-                </Link>
-              ) : (
-                tile.context
-              )}
+              {tile.context}
             </dd>
           </div>
         ))}

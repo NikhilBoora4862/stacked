@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { navigateWithTransition } from "@/components/page-transitions";
 import { useState } from "react";
 import { todayISO } from "@/lib/format";
 import { defaultFormValues } from "@/lib/plan-form";
@@ -17,7 +18,10 @@ export function NewPlan() {
       <BackLink href="/plans" label="All plans" className="mb-3" />
       <NewPlanForm
         onSaved={(plan) =>
-          router.push(`/plans/view?id=${encodeURIComponent(plan.id)}`)
+          navigateWithTransition(
+            `/plans/view?id=${encodeURIComponent(plan.id)}`,
+            router,
+          )
         }
       />
     </>

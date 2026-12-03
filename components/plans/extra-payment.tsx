@@ -164,7 +164,7 @@ export function ExtraPayment({
                   setShowError(false);
                 }}
                 className={cn(
-                  "h-11 min-w-11 rounded-lg border px-3.5 text-sm font-semibold tabular-nums transition-colors duration-(--motion-fast) ease-motion",
+                  "press h-11 min-w-11 rounded-lg border px-3.5 text-sm font-semibold tabular-nums",
                   on
                     ? "border-amber bg-amber-bg text-amber-text"
                     : "border-line-2 bg-surface hover:bg-surface-2",

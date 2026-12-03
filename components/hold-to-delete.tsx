@@ -67,7 +67,7 @@ export function HoldToDelete({
       onContextMenu={(e) => e.preventDefault()}
       aria-label={`${label}: hold for one second, or press Enter to confirm`}
       className={cn(
-        "relative isolate inline-flex h-11 touch-manipulation items-center justify-center gap-1.5 overflow-hidden rounded-lg px-3 text-[13px] font-medium text-red select-none hover:bg-red-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red lg:h-8",
+        "press relative isolate inline-flex h-11 touch-manipulation items-center justify-center gap-1.5 overflow-hidden rounded-lg px-3 text-[13px] font-medium text-red select-none hover:bg-red-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red lg:h-8",
         className,
       )}
     >

@@ -19,13 +19,14 @@ import {
   type PaletteItem,
 } from "@/lib/palette";
 import { cn } from "@/lib/utils";
+import { navigateWithTransition } from "./page-transitions";
 import { exitSampleData, useSampleData } from "./use-sample-data";
 import { setThemePreference } from "./use-theme";
 
 const BACKDROP =
-  "fixed inset-0 z-50 bg-black/30 transition-opacity duration-(--motion-fast) ease-motion supports-backdrop-filter:backdrop-blur-xs data-ending-style:opacity-0 data-starting-style:opacity-0";
+  "dialog-backdrop fixed inset-0 z-50 bg-black/30 supports-backdrop-filter:backdrop-blur-xs";
 const POPUP =
-  "fixed left-1/2 z-50 w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl border border-line bg-popover text-popover-foreground shadow-[0_1px_2px_rgba(22,24,29,0.06),0_24px_48px_-12px_rgba(22,24,29,0.3)] outline-none transition-[scale,opacity] duration-(--motion-fast) ease-motion data-ending-style:scale-[.98] data-ending-style:opacity-0 data-starting-style:scale-[.98] data-starting-style:opacity-0";
+  "fixed left-1/2 z-50 w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl border border-line bg-popover text-popover-foreground shadow-[0_1px_2px_rgba(22,24,29,0.06),0_24px_48px_-12px_rgba(22,24,29,0.3)] outline-none dialog-popup";
 
 /** True while some other dialog (a confirm, a sheet) has the page. */
 function anotherDialogOpen(): boolean {
@@ -56,7 +57,7 @@ export function CommandPalette() {
       if (isTypingTarget(e.target as HTMLElement) || anotherDialogOpen()) return;
       if (isBareKey(e, "n")) {
         e.preventDefault();
-        router.push("/plans/new");
+        navigateWithTransition("/plans/new", router);
       } else if (isBareKey(e, "?")) {
         e.preventDefault();
         setHelpOpen(true);
@@ -73,7 +74,7 @@ export function CommandPalette() {
     else if (item.action === "theme-light") setThemePreference("light");
     else if (item.action === "theme-dark") setThemePreference("dark");
     else if (item.action === "exit-sample-data") void exitSampleData();
-    else if (item.href) router.push(item.href);
+    else if (item.href) navigateWithTransition(item.href, router);
   }
 
   return (
@@ -82,7 +83,8 @@ export function CommandPalette() {
         <Dialog.Portal>
           <Dialog.Backdrop className={BACKDROP} />
           <Dialog.Popup
-            className={cn(POPUP, "top-[12vh] max-w-lg overflow-hidden")}
+            // The palette opens from 96% (palette-popup), other dialogs from 95%.
+            className={cn(POPUP, "palette-popup top-[12vh] max-w-lg overflow-hidden")}
           >
             <Dialog.Title className="sr-only">Command palette</Dialog.Title>
             <PaletteBody onRun={run} />
@@ -114,7 +116,7 @@ export function CommandPalette() {
                 </div>
               ))}
             </dl>
-            <Dialog.Close className="mt-4 h-11 w-full rounded-lg border border-line-2 bg-surface text-sm font-semibold hover:bg-surface-2">
+            <Dialog.Close className="press mt-4 h-11 w-full rounded-lg border border-line-2 bg-surface text-sm font-semibold hover:bg-surface-2">
               Done
             </Dialog.Close>
           </Dialog.Popup>
@@ -211,7 +213,12 @@ function PaletteBody({ onRun }: { onRun: (item: PaletteItem) => void }) {
           const inGroup = items.filter((i) => i.group === group);
           if (inGroup.length === 0) return null;
           return (
-            <li key={group} role="presentation">
+            // Keyed by the search, so each new set of results fades in.
+            <li
+              key={`${group}:${query.trim()}`}
+              role="presentation"
+              className="swap-in"
+            >
               <p
                 id={`${listId}-${group}`}
                 className="px-3 pt-2 pb-1 text-xs font-semibold text-muted"
@@ -230,7 +237,7 @@ function PaletteBody({ onRun }: { onRun: (item: PaletteItem) => void }) {
                       onPointerMove={() => setActive(items.indexOf(item))}
                       onClick={() => onRun(item)}
                       className={cn(
-                        "flex h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-sm transition-colors duration-(--motion-fast)",
+                        "flex h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-sm transition-colors duration-(--motion-fast) ease-motion",
                         selected && "bg-surface-2",
                       )}
                     >

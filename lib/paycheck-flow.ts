@@ -205,6 +205,13 @@ export interface FlowLink {
   id: string;
   color: FlowColor;
   d: string;
+  /** What flows along this ribbon. */
+  cents: number;
+  /** "Paycheck, Dec 4 to Buy Now, Pay Later, $123.45": the ribbon's name. */
+  label: string;
+  /** The middle of the ribbon, where its amount is shown on hover. */
+  midX: number;
+  midY: number;
   /** Top and bottom at the source (y0, y1) and the target (y2, y3). */
   y0: number;
   y1: number;
@@ -381,6 +388,12 @@ export function flowLayout(
     links.push({
       id: `${from}-${to}`,
       color,
+      cents,
+      label: `${a.label} to ${b.label}, ${formatCents(cents)}`,
+      // A ribbon's edges are symmetric cubics, so t = 0.5 lands at xm, halfway
+      // between each edge's ends.
+      midX: xm,
+      midY: (y0 + y1 + y2 + y3) / 4,
       d:
         `M${r1(x0)} ${r1(y0)} C${r1(xm)} ${r1(y0)} ${r1(xm)} ${r1(y2)} ${r1(x1)} ${r1(y2)} ` +
         `L${r1(x1)} ${r1(y3)} C${r1(xm)} ${r1(y3)} ${r1(xm)} ${r1(y1)} ${r1(x0)} ${r1(y1)} Z`,

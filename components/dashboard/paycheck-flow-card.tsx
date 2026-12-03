@@ -127,6 +127,10 @@ function FlowChart({
   const flow = paycheckFlow(items, schedule, today, 2);
   const layout = flowLayout(flow, today, regionWidth);
   const hasShortfall = flow.shortfallCents > 0;
+  // The ribbon being hovered or focused: the others dim and its exact
+  // amount shows in the middle of it.
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const active = layout.links.find((l) => l.id === activeId);
 
   return (
     <section
@@ -148,90 +152,115 @@ function FlowChart({
         aria-label="Paycheck flow chart"
         className="mt-[22px] overflow-x-auto rounded-md"
       >
-        <div className="min-w-[760px]">
+        <div className="relative min-w-[760px]">
+          {/* A group: each ribbon is its own focusable image with its name
+              and amount. Node labels are hidden from screen readers since the
+              ribbons and the tables below say the same. */}
           <svg
             viewBox={`0 0 ${layout.width} ${layout.height}`}
             width={layout.width}
             height={layout.height}
-            role="img"
+            role="group"
             aria-label={flowSummary(flow, today)}
             className="block"
+            onPointerLeave={() => setActiveId(null)}
           >
             {layout.links.map((link) => (
               <path
                 key={link.id}
                 d={link.d}
+                tabIndex={0}
+                role="img"
+                aria-label={link.label}
+                onPointerEnter={() => setActiveId(link.id)}
+                onFocus={() => setActiveId(link.id)}
+                onBlur={() => setActiveId((id) => (id === link.id ? null : id))}
+                className={cn(
+                  "cursor-default stroke-transparent stroke-2 outline-none transition-[opacity,stroke] duration-(--motion-fast) ease-motion focus-visible:stroke-(--amber-text)",
+                  active && active.id !== link.id && "opacity-35",
+                )}
                 style={{ fill: ribbonFill(link.color) }}
               />
             ))}
-            {layout.nodes.map((node) => (
-              <rect
-                key={node.id}
-                x={node.x}
-                y={node.y}
-                width={12}
-                height={node.height}
-                rx={2}
-                style={{ fill: colorVar(node.color) }}
-              />
-            ))}
-            {layout.nodes.map((node) =>
-              node.lines === 1 ? (
-                <g key={`${node.id}-label`}>
-                  {node.leader && (
-                    <path
-                      d={node.leader}
-                      className="fill-none stroke-muted"
-                      strokeWidth={1}
-                    />
-                  )}
-                  <text
-                    x={node.labelX}
-                    y={node.labelY}
-                    textAnchor={node.anchor}
-                    fontSize={13}
-                    fontWeight={700}
-                    className="fill-ink"
-                  >
-                    {node.label}
-                    <tspan dx={8} fontWeight={500} className="fill-muted">
+            <g aria-hidden>
+              {layout.nodes.map((node) => (
+                <rect
+                  key={node.id}
+                  x={node.x}
+                  y={node.y}
+                  width={12}
+                  height={node.height}
+                  rx={2}
+                  style={{ fill: colorVar(node.color) }}
+                />
+              ))}
+              {layout.nodes.map((node) =>
+                node.lines === 1 ? (
+                  <g key={`${node.id}-label`}>
+                    {node.leader && (
+                      <path
+                        d={node.leader}
+                        className="fill-none stroke-muted"
+                        strokeWidth={1}
+                      />
+                    )}
+                    <text
+                      x={node.labelX}
+                      y={node.labelY}
+                      textAnchor={node.anchor}
+                      fontSize={13}
+                      fontWeight={700}
+                      className="fill-ink"
+                    >
+                      {node.label}
+                      <tspan dx={8} fontWeight={500} className="fill-muted">
+                        {node.sublabel}
+                      </tspan>
+                    </text>
+                  </g>
+                ) : (
+                  <g key={`${node.id}-label`}>
+                    {node.leader && (
+                      <path
+                        d={node.leader}
+                        className="fill-none stroke-muted"
+                        strokeWidth={1}
+                      />
+                    )}
+                    <text
+                      x={node.labelX}
+                      y={node.labelY}
+                      textAnchor={node.anchor}
+                      fontSize={13}
+                      fontWeight={700}
+                      className="fill-ink"
+                    >
+                      {node.label}
+                    </text>
+                    <text
+                      x={node.labelX}
+                      y={node.labelY + 17}
+                      textAnchor={node.anchor}
+                      fontSize={12.5}
+                      fontWeight={500}
+                      className="fill-muted"
+                    >
                       {node.sublabel}
-                    </tspan>
-                  </text>
-                </g>
-              ) : (
-                <g key={`${node.id}-label`}>
-                  {node.leader && (
-                    <path
-                      d={node.leader}
-                      className="fill-none stroke-muted"
-                      strokeWidth={1}
-                    />
-                  )}
-                  <text
-                    x={node.labelX}
-                    y={node.labelY}
-                    textAnchor={node.anchor}
-                    fontSize={13}
-                    fontWeight={700}
-                    className="fill-ink"
-                  >
-                    {node.label}
-                  </text>
-                  <text
-                    x={node.labelX}
-                    y={node.labelY + 17}
-                    textAnchor={node.anchor}
-                    fontSize={12.5}
-                    fontWeight={500}
-                    className="fill-muted"
-                  >
-                    {node.sublabel}
-                  </text>
-                </g>
-              ),
-            )}
+                    </text>
+                  </g>
+                ),
+              )}
+            </g>
           </svg>
+          {active && (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 animate-[pop-in_var(--motion-fast)_var(--motion-ease)_both] rounded-md bg-hero px-2 py-1 text-xs font-bold whitespace-nowrap text-hero-ink shadow-sm"
+              style={{ left: active.midX, top: active.midY }}
+            >
+              {formatCents(active.cents)}
+            </span>
+          )}
         </div>
       </div>
 

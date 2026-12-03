@@ -394,6 +394,21 @@ describe("flowLayout", () => {
     expect(layout.links.filter((l) => l.color === "income")).toHaveLength(3);
   });
 
+  it("names each ribbon with its exact amount, for hover and screen readers", () => {
+    const flow = sample();
+    const bnplIn = layout.links.filter((l) => l.id.endsWith("-bnpl"));
+    // What flows into BNPL adds up to BNPL exactly, to the cent.
+    expect(bnplIn.reduce((s, l) => s + l.cents, 0)).toBe(flow.bnplCents);
+    const out = layout.links.filter((l) => l.id.startsWith("bnpl-"));
+    expect(out.reduce((s, l) => s + l.cents, 0)).toBe(flow.bnplCents);
+    for (const link of layout.links) {
+      expect(link.label).toMatch(/ to .*, \$[\d,]+\.\d\d$/);
+      expect(link.midY).toBeGreaterThan(Math.min(link.y0, link.y2));
+      expect(link.midY).toBeLessThan(Math.max(link.y1, link.y3));
+    }
+    expect(bnplIn[0].label).toMatch(/^Paycheck, \w{3} \d+ to Buy Now, Pay Later, \$/);
+  });
+
   it("stretches only sideways on a wide card", () => {
     const wide = flowLayout(sample(), SAMPLE_DAY, 1600);
     expect(wide.width).toBe(1600);

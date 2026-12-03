@@ -1,16 +1,10 @@
 "use client";
 
-import { LockIcon } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { PaycheckFlowCard } from "@/components/dashboard/paycheck-flow-card";
 import { StatTiles } from "@/components/dashboard/stat-tiles";
-import {
-  CalendarIcon,
-  PlansIcon,
-  PlusIcon,
-  WalletIcon,
-} from "@/components/icons";
+import { PlusIcon } from "@/components/icons";
 import { PAGE_CONTAINER } from "@/components/layout/container";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { buildStatTiles } from "@/lib/dashboard";
@@ -40,9 +34,10 @@ export function Landing({ today }: { today: string }) {
   }
 
   /*
-   * Phone: headline, buttons, what Stacked shows, privacy and the story.
-   * Tablet and up: a live preview of the dashboard (built from the same
-   * sample data the button loads) sits between the buttons and the cards.
+   * Phone: headline, buttons, what Stacked shows, then one line on privacy
+   * and the story. Tablet and up: a live preview of the dashboard (built from
+   * the same sample data the button loads) sits between the buttons and the
+   * text below it.
    */
   return (
     <div className={cn(PAGE_CONTAINER, "pt-8 pb-12 lg:pt-12 lg:pb-16")}>
@@ -94,82 +89,45 @@ export function Landing({ today }: { today: string }) {
           </div>
         </figure>
 
-        <ul
+        <div
           aria-label="What Stacked shows you"
-          className="mt-8 grid gap-3 md:mt-6 md:grid-cols-3 md:gap-3.5"
+          role="group"
+          className="mt-8 grid gap-4 md:mt-10 md:grid-cols-3 md:gap-8"
         >
-          {FEATURES.map(({ icon, chip, title, body }) => (
-            <li key={title} className="surface flex gap-3.5 p-[18px] md:flex-col">
-              <span
-                aria-hidden
-                className={cn(
-                  "grid size-[34px] shrink-0 place-items-center rounded-lg",
-                  chip,
-                )}
-              >
-                {icon}
-              </span>
-              <span>
-                <span className="block text-[15px] font-bold">{title}</span>
-                <span className="mt-1 block text-sm leading-relaxed text-muted">
-                  {body}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-3 grid gap-3 md:mt-3.5 md:grid-cols-2 md:gap-3.5">
-          <p className="surface flex items-start gap-3 p-[18px] text-sm text-muted">
-            <LockIcon
-              aria-hidden
-              className="mt-0.5 size-4 shrink-0 text-amber-text"
-              strokeWidth={1.8}
-            />
-            <span>
-              Your plans never leave this device. No account, no server. We only
-              count anonymous page views.
-            </span>
-          </p>
-          <div className="surface flex flex-col items-start justify-between gap-1 p-[18px]">
-            <p className="text-sm text-muted">
-              Stacked is the companion to a research paper on why Buy Now, Pay
-              Later plans are so easy to lose track of.
+          {FEATURES.map(({ title, body }) => (
+            <p key={title} className="text-[15px] leading-relaxed text-muted">
+              <strong className="font-bold text-ink">{title}.</strong> {body}
             </p>
-            <Link
-              href="/about"
-              className="relative after:absolute after:-inset-x-1 after:-inset-y-3.5 py-1 text-sm font-semibold text-amber-text underline underline-offset-4"
-            >
-              Why I built this
-            </Link>
-          </div>
+          ))}
         </div>
+
+        <p className="mt-8 border-t border-line pt-5 text-sm leading-relaxed text-muted md:mt-10">
+          Your plans never leave this device. You don&apos;t need an account,
+          and nothing is sent to a server. We only count anonymous page views.
+          Stacked is the companion to a research paper on why Buy Now, Pay Later
+          plans are so easy to lose track of.{" "}
+          <Link
+            href="/about"
+            className="relative font-semibold whitespace-nowrap text-amber-text underline underline-offset-4 after:absolute after:-inset-x-1 after:-inset-y-3.5"
+          >
+            Why I built this
+          </Link>
+        </p>
       </div>
     </div>
   );
 }
 
-const FEATURES: {
-  icon: ReactNode;
-  chip: string;
-  title: string;
-  body: string;
-}[] = [
+const FEATURES: { title: string; body: string }[] = [
   {
-    icon: <PlansIcon size={18} strokeWidth={2} />,
-    chip: "bg-surface-2 text-ink",
     title: "Everything you owe",
     body: "Afterpay, Klarna, Affirm, PayPal, Sezzle and Zip added up into one number.",
   },
   {
-    icon: <CalendarIcon size={18} strokeWidth={2} />,
-    chip: "bg-amber-bg text-amber-text",
     title: "Busy weeks, ahead of time",
     body: "A calendar of every due date, with the weeks where payments stack up marked.",
   },
   {
-    icon: <WalletIcon size={18} strokeWidth={2} />,
-    chip: "bg-green-bg text-green",
     title: "Your next paycheck",
     body: "How much of each check is already planned for, and how much is still yours.",
   },

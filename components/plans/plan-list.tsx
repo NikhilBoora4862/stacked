@@ -47,15 +47,13 @@ export function PlanList() {
         autoFocusOnHash
         className="mb-4 hidden max-w-md lg:block"
       />
-      {query && (
+      {query && sorted.length > 0 && (
         <p
           role="status"
           className="mb-4 flex flex-wrap items-baseline gap-x-3 text-sm text-muted"
         >
           <span>
-            {sorted.length === 0
-              ? "No plans match"
-              : `${sorted.length} ${sorted.length === 1 ? "plan matches" : "plans match"}`}{" "}
+            {sorted.length} {sorted.length === 1 ? "plan matches" : "plans match"}{" "}
             <span className="font-semibold text-ink">“{query}”</span>
           </span>
           <Link
@@ -65,6 +63,26 @@ export function PlanList() {
             Clear search
           </Link>
         </p>
+      )}
+      {/* No matches: an empty state with one way out. */}
+      {query && sorted.length === 0 && (
+        <div className="surface flex flex-col items-center px-6 py-12 text-center">
+          <h2 role="status" className="text-[17px] font-bold wrap-anywhere">
+            No plans match “{query}”
+          </h2>
+          <p className="mt-1.5 max-w-xs text-sm text-muted">
+            Search looks at store and provider names.
+          </p>
+          <Link
+            href="/plans"
+            className={cn(
+              buttonVariants({ variant: "outline" }),
+              "mt-5 h-11 lg:h-[38px]",
+            )}
+          >
+            Clear search
+          </Link>
+        </div>
       )}
       {/* As many columns as fit with cards at least 300px (a list on
           phones). Overdue plans first, then soonest next payment, paid-off

@@ -8,6 +8,7 @@ import { PlusIcon } from "@/components/icons";
 import { PAGE_CONTAINER } from "@/components/layout/container";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { buildStatTiles } from "@/lib/dashboard";
+import { Magnetic } from "./magnetic";
 import { demoItems } from "@/lib/demo";
 import { enterDemo } from "@/lib/demo-mode";
 import { DEMO_FAILED } from "@/lib/messages";
@@ -52,14 +53,16 @@ export function Landing({ today }: { today: string }) {
         </p>
 
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-          <Button
-            size="lg"
-            className={LANDING_CTA}
-            onClick={tryDemo}
-            disabled={loading}
-          >
-            {loading ? "Loading sample data…" : "Try with sample data"}
-          </Button>
+          <Magnetic>
+            <Button
+              size="lg"
+              className={LANDING_CTA}
+              onClick={tryDemo}
+              disabled={loading}
+            >
+              {loading ? "Loading sample data…" : "Try with sample data"}
+            </Button>
+          </Magnetic>
           <Link
             href="/plans/new"
             className={cn(

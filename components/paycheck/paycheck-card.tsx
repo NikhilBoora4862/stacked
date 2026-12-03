@@ -19,7 +19,7 @@ export function PaycheckCard({
 
   return (
     <li className="surface flex flex-col p-5 lg:p-[22px]">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-baseline justify-between gap-3">
         <div>
           <h3 className="text-[17px] font-bold">
             {formatPayDate(check.payDate, today)}

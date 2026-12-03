@@ -143,7 +143,9 @@ export function ComingUpCard({
                       </span>
                     </Button>
                   )}
-                  <span className="min-w-[68px] text-right text-[15px] font-semibold">
+                  {/* On the store name's baseline: the text block is taller
+                      than the avatar, so both start at the row's top. */}
+                  <span className="min-w-[68px] shrink-0 self-start text-right text-[15px] font-semibold">
                     {formatCents(row.payment.amountCents)}
                   </span>
                 </li>

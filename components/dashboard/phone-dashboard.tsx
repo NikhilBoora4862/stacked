@@ -203,7 +203,9 @@ function BeforePaydayCard({
         </h2>
         <p className="text-sm text-muted">{sentence}</p>
       </div>
-      <span className="text-[17px] font-bold">
+      {/* Top-aligned with the text block (taller than the icon), so the amount
+          shares the title's baseline. */}
+      <span className="shrink-0 self-start text-right text-[17px] font-bold">
         {formatSignedCents(-totalCents)}
       </span>
     </section>
@@ -286,7 +288,9 @@ function ComingUpList({
                       : installmentLabel(row, "short")}
                   </span>
                 </span>
-                <span className="text-[17px] font-bold">
+                {/* On the store name's baseline (the text block is taller
+                    than the avatar, so both start at the row's top). */}
+                <span className="shrink-0 self-start text-right text-[17px] font-bold">
                   {formatSignedCents(-row.payment.amountCents)}
                 </span>
               </li>

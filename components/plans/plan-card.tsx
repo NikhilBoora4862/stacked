@@ -35,7 +35,8 @@ export function PlanCard({
             {providerLabel(plan.provider)}
           </p>
         </div>
-        <div className="text-right">
+        {/* Top-aligned so the amount shares the store name's baseline. */}
+        <div className="shrink-0 self-start text-right">
           <p className="text-[15px] font-bold">
             {formatCents(s.remainingCents)}
           </p>

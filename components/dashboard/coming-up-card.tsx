@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { changePaymentStatus } from "@/components/plan-actions";
 import { StoreAvatar } from "@/components/store-avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +14,6 @@ import {
 import { formatCents, formatDueDate, formatSignedCents } from "@/lib/format";
 import { SAVE_FAILED } from "@/lib/messages";
 import { providerLabel } from "@/lib/plan-form";
-import { setPaymentStatus } from "@/lib/repo";
 import type { ISODate } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +42,7 @@ export function ComingUpCard({
   async function markPaid(row: ComingUpRow) {
     setError(null);
     try {
-      await setPaymentStatus(row.planId, row.index, "paid");
+      await changePaymentStatus(row.planId, row.index, "paid");
       // The row is gone, so put focus somewhere that still exists.
       headingRef.current?.focus();
     } catch {

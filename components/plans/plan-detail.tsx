@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { PencilIcon, Trash2Icon } from "lucide-react";
 import { Money } from "@/components/money";
+import { changePaymentStatus, deletePlanWithUndo } from "@/components/plan-actions";
 import { StoreAvatar } from "@/components/store-avatar";
 import { PageBody, PageHeader, PageSkeleton } from "@/components/layout/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,7 +14,6 @@ import { formatCents, formatDueDate, todayISO } from "@/lib/format";
 import { PLAN_TYPES, providerLabel } from "@/lib/plan-form";
 import { summarizePlan } from "@/lib/plan-payments";
 import { DELETE_FAILED, SAVE_FAILED } from "@/lib/messages";
-import { deletePlan, setPaymentStatus } from "@/lib/repo";
 import { generateSchedule } from "@/lib/schedule";
 import type { PaymentStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -50,7 +50,7 @@ export function PlanDetail() {
   async function handleSetStatus(index: number, status: PaymentStatus) {
     setError(null);
     try {
-      await setPaymentStatus(plan.id, index, status);
+      await changePaymentStatus(plan.id, index, status);
     } catch {
       setError(SAVE_FAILED);
     }
@@ -58,7 +58,7 @@ export function PlanDetail() {
 
   async function handleDelete() {
     try {
-      await deletePlan(plan.id);
+      await deletePlanWithUndo(plan.id);
       router.replace("/plans");
     } catch {
       setError(DELETE_FAILED);
@@ -176,7 +176,7 @@ export function PlanDetail() {
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title={`Delete ${plan.merchant}?`}
-        description="This removes the plan and its payment history from this device. It can't be undone."
+        description="This removes the plan and its payment history from this device. You can undo it for a few seconds afterwards."
         confirmLabel="Delete plan"
         onConfirm={handleDelete}
       />

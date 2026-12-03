@@ -3,11 +3,11 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { LoadingSkeleton } from "@/components/browser-only";
+import { updatePlanWithUndo } from "@/components/plan-actions";
 import { usePlan } from "@/lib/hooks";
 import { SAVE_FAILED } from "@/lib/messages";
 import { planToFormValues } from "@/lib/plan-form";
 import { editImpact } from "@/lib/plan-payments";
-import { updatePlan } from "@/lib/repo";
 import type { Plan } from "@/lib/types";
 import { BackLink } from "./back-link";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -29,7 +29,7 @@ export function EditPlan() {
   const viewHref = `/plans/view?id=${encodeURIComponent(plan.id)}`;
 
   async function save(next: Plan, clearStatuses: boolean) {
-    await updatePlan(next, { clearStatuses });
+    await updatePlanWithUndo(next, { clearStatuses });
     router.push(viewHref);
   }
 

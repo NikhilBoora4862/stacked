@@ -2,6 +2,7 @@
 
 import { DownloadIcon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { importWithUndo } from "@/components/plan-actions";
 import { ConfirmDialog } from "@/components/plans/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +22,7 @@ import {
   IMPORT_FAILED,
   IMPORT_READ_FAILED,
 } from "@/lib/messages";
-import { readAllData, replaceAllData } from "@/lib/repo";
+import { readAllData } from "@/lib/repo";
 
 type Pending = {
   data: BackupData;
@@ -101,10 +102,10 @@ export function DataView() {
 
   async function confirmImport() {
     if (!pending) return;
-    const { data } = pending;
+    const { data, current } = pending;
     setPending(null);
     try {
-      await replaceAllData(data);
+      await importWithUndo(data, current);
       setMessage({ tone: "ok", text: `Imported ${summarize(data)}.` });
     } catch {
       setMessage({ tone: "error", text: IMPORT_FAILED });
@@ -210,7 +211,7 @@ export function DataView() {
                 pending.exportedOn
                   ? `a backup made ${formatDueDate(pending.exportedOn, today)}`
                   : "this backup"
-              }. This can't be undone. Export first if you want to keep a copy.`
+              }. You can undo it for a few seconds afterwards; export first if you want to keep a copy.`
             : ""
         }
         confirmLabel="Replace my data"

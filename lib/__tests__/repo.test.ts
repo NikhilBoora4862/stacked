@@ -6,10 +6,14 @@ import { paymentsForPlan } from "@/lib/plan-payments";
 import {
   addPlan,
   deletePlan,
+  getPaymentStatus,
   readAllData,
   replaceAllData,
+  restorePaymentStatus,
+  restorePlan,
   savePaySchedule,
   setPaymentStatus,
+  snapshotPlan,
   updatePlan,
 } from "@/lib/repo";
 import type { Plan } from "@/lib/types";
@@ -232,6 +236,80 @@ describe("replaceAllData", () => {
       throw new Error("boom");
     });
     await expect(replaceAllData(incoming, db)).rejects.toThrow();
+    expect(await readAllData(db)).toEqual(before);
+  });
+});
+
+describe("undo", () => {
+  it.each([
+    ["upcoming → paid", undefined, "paid"],
+    ["upcoming → missed", undefined, "missed"],
+    ["paid → upcoming", "paid", "upcoming"],
+    ["missed → paid", "missed", "paid"],
+    ["paid → missed", "paid", "missed"],
+  ] as const)("puts a status change back exactly: %s", async (_, start, next) => {
+    await addPlan(plan(), db);
+    if (start) await setPaymentStatus("a", 1, start, db, "2026-03-10");
+    const before = await readAllData(db);
+
+    const previous = await getPaymentStatus("a", 1, db);
+    await setPaymentStatus("a", 1, next, db, "2026-03-20");
+    await restorePaymentStatus("a", 1, previous, db);
+
+    // paidAt included: undoing doesn't restamp the original paid date.
+    expect(await readAllData(db)).toEqual(before);
+  });
+
+  it("brings a deleted plan back with its statuses", async () => {
+    await addPlan(plan(), db);
+    await setPaymentStatus("a", 0, "paid", db, "2026-03-06");
+    await setPaymentStatus("a", 1, "missed", db);
+    const before = await readAllData(db);
+
+    const snapshot = await snapshotPlan("a", db);
+    await deletePlan("a", db);
+    expect((await readAllData(db)).plans).toEqual([]);
+
+    await restorePlan(snapshot!, db);
+    expect(await readAllData(db)).toEqual(before);
+  });
+
+  it("undoes an edit that cleared statuses", async () => {
+    await addPlan(plan(), db);
+    await setPaymentStatus("a", 0, "paid", db, "2026-03-06");
+    const before = await readAllData(db);
+
+    const snapshot = await snapshotPlan("a", db);
+    await updatePlan(
+      plan({ planType: "monthly", installmentCount: 6 }),
+      { clearStatuses: true },
+      db,
+    );
+    await restorePlan(snapshot!, db);
+    expect(await readAllData(db)).toEqual(before);
+  });
+
+  it("drops statuses an edit added when restoring the old plan", async () => {
+    await addPlan(plan(), db);
+    const snapshot = await snapshotPlan("a", db);
+    await setPaymentStatus("a", 2, "paid", db, "2026-04-03");
+    await restorePlan(snapshot!, db);
+    expect(await getPaymentStatus("a", 2, db)).toBeUndefined();
+  });
+
+  it("has no snapshot for a plan that doesn't exist", async () => {
+    expect(await snapshotPlan("nope", db)).toBeUndefined();
+  });
+
+  it("undoes an import by replacing with what was there before", async () => {
+    await addPlan(plan(), db);
+    await setPaymentStatus("a", 0, "paid", db, "2026-03-06");
+    const before = await readAllData(db);
+    await replaceAllData(
+      { plans: [plan({ id: "b", merchant: "Zara" })], paymentStatuses: [], paySchedule: null },
+      db,
+    );
+    await replaceAllData(before, db);
     expect(await readAllData(db)).toEqual(before);
   });
 });

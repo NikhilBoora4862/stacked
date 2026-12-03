@@ -22,6 +22,7 @@ The paper argues that splitting a purchase into small payments makes it feel che
 - **Calendar:** a month view with each payment on its due date, color-coded by provider. Tap a day for details. The viewed month is kept in the URL, so refresh and the back button work.
 - **Paycheck view:** enter your pay schedule (weekly, biweekly, semimonthly, or monthly) to see what percentage of each upcoming paycheck is already committed to BNPL.
 - **Plans:** add and edit plans with provider presets, preview the full schedule before saving, and mark payments paid or missed.
+- **Extra payments:** see how paying more shortens a plan, with undo.
 - **Supported plan types:** Pay in 4, pay in 30 days, and monthly installments with APR, using standard amortization.
 - **Demo mode:** "Try with sample data" loads realistic example plans without touching your own data.
 - **Export and import:** back up or restore everything as a JSON file.
@@ -34,11 +35,13 @@ All screenshots use the built-in sample data.
 
 ![Dashboard in light mode: $1,740.15 owed across five plans, a flow chart of where the next two paychecks go, and the payments coming up](docs/screenshots/dashboard-light.png)
 
+![A Klarna plan for Zara with a $25 extra payment previewed: the last payment is covered, the one before drops to $19.98, and the plan now finishes Dec 19 with $42.47 left](docs/screenshots/plan-extra-payment-light.png)
+
 | Calendar (dark mode) | Paycheck view |
 | --- | --- |
-| ![Calendar for December 2026 in dark mode, busy weeks shaded amber and December 9 selected](docs/screenshots/calendar-dark.png) | ![Six upcoming paychecks, each showing the share already committed to Buy Now, Pay Later](docs/screenshots/paycheck-light.png) |
+| ![Calendar for December 2026 in dark mode, busy weeks shaded amber and today, December 3, selected](docs/screenshots/calendar-dark.png) | ![Six upcoming paychecks, each showing the share already committed to Buy Now, Pay Later](docs/screenshots/paycheck-light.png) |
 
-<p align="center"><img src="docs/screenshots/phone-light.png" alt="The dashboard on a phone: total owed by provider, plan progress rings and what is due before payday" width="300"></p>
+<p align="center"><img src="docs/screenshots/phone-light.png" alt="The dashboard on a phone: total owed by provider with a Total and Next paycheck switch, plan progress rings and what is due before payday" width="300"></p>
 
 ## Tech stack
 

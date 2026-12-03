@@ -202,6 +202,9 @@ by segment, when you open the page (and again when the data changes).
   16px the way you pressed as it fades in (`--motion-base`); Today, links
   and the back button only fade it. Web Animations on the grid's wrapper,
   so the grid keeps its focus.
+- **Overdue cleared:** marking the last overdue payment paid counts the
+  Overdue tile down to $0.00 while its red fades to ink, both over
+  `--motion-slow`; Undo runs it back.
 - **Hold to delete** fills over 1 second, linearly, because it shows time
   held; letting go drains it on the shared curve. Enter opens the confirm
   step instead.

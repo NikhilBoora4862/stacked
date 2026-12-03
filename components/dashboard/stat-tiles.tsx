@@ -75,9 +75,13 @@ export function StatTiles({
                 {CHIP[tile.key].icon}
               </span>
             </dt>
+            {/* The colour eases as long as the count does (--motion-slow):
+                paying the last overdue payment counts Overdue down to $0.00
+                as its red fades to ink, and Undo runs it back. */}
             <dd
               className={cn(
                 "mt-1.5 text-[27px] leading-tight font-extrabold tracking-[-0.02em]",
+                animate && "transition-colors duration-(--motion-slow) ease-motion",
                 tile.tone === "danger" ? "text-red" : "text-ink",
               )}
             >

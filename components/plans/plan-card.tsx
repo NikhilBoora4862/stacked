@@ -54,9 +54,12 @@ export function PlanCard({
           <span className="flex flex-wrap items-center gap-2">
             {late && <Badge variant="destructive">Overdue</Badge>}
             {s.nextPayment && (
-              <span className="font-medium">
-                Next {formatCents(s.nextPayment.amountCents)} on{" "}
-                {formatDueDate(s.nextPayment.dueDate, today)}
+              <span>
+                Next{" "}
+                <span className="font-semibold">
+                  {formatCents(s.nextPayment.amountCents)}
+                </span>{" "}
+                on {formatDueDate(s.nextPayment.dueDate, today)}
               </span>
             )}
           </span>

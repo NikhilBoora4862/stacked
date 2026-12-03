@@ -76,7 +76,7 @@ export function StatTiles({
                 formatSignedCents(tile.cents)
               )}
             </dd>
-            <dd className="mt-1 text-[13px] font-medium text-muted wrap-anywhere">
+            <dd className="mt-1 text-[13px] text-muted wrap-anywhere">
               {tile.cents === null ? (
                 <Link
                   href="/paycheck"

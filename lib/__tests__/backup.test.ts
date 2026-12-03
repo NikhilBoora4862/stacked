@@ -43,6 +43,20 @@ const data: BackupData = {
     { planId: "a", index: 0, status: "paid", paidAt: "2026-11-01" },
     { planId: "b", index: 0, status: "missed" },
   ],
+  extraPayments: [
+    {
+      id: "x1",
+      planId: "a",
+      kind: "extra",
+      amountCents: 3000,
+      date: "2026-11-10",
+      allocations: [
+        { index: 3, cents: 2500 },
+        { index: 2, cents: 500 },
+      ],
+      createdAt: "2026-11-10T18:00:00.000Z",
+    },
+  ],
   paySchedule: {
     frequency: "biweekly",
     nextPayDate: "2026-12-04",
@@ -96,12 +110,35 @@ describe("parseBackup", () => {
       ...file(),
       plans: [],
       paymentStatuses: [],
+      extraPayments: [],
       paySchedule: null,
     });
     expect(r).toMatchObject({
       ok: true,
       data: { plans: [], paymentStatuses: [], paySchedule: null },
     });
+  });
+
+  it("imports files made before extra payments existed", () => {
+    const f = file();
+    delete f.extraPayments;
+    const r = parse(f);
+    expect(r).toMatchObject({ ok: true, data: { extraPayments: [] } });
+  });
+
+  it("rejects an extra payment whose parts don't add up", () => {
+    const f = file();
+    f.extraPayments[0].amountCents = 3001;
+    expectError(f, /Extra payment 1 doesn't add up/);
+  });
+
+  it("rejects an extra payment for a missing plan or payment", () => {
+    const f = file();
+    f.extraPayments[0].planId = "zzz";
+    expectError(f, /Extra payment 1 refers to a plan/);
+    const g = file();
+    g.extraPayments[0].allocations[0].index = 4;
+    expectError(g, /Extra payment 1 refers to a payment/);
   });
 
   it("drops unknown properties", () => {

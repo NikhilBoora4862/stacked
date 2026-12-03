@@ -3,6 +3,8 @@ import { PAY_FREQUENCIES } from "./pay-schedule-form";
 import { PLAN_TYPES, PROVIDERS } from "./plan-form";
 import { generatePayments } from "./schedule";
 import type {
+  ExtraAllocation,
+  ExtraPayment,
   PaymentStatusOverride,
   PaySchedule,
   Plan,
@@ -25,6 +27,8 @@ const MAX_TEXT = 500;
 export interface BackupData {
   plans: Plan[];
   paymentStatuses: PaymentStatusOverride[];
+  /** Absent in files made before extra payments existed. */
+  extraPayments?: ExtraPayment[];
   paySchedule: PaySchedule | null;
 }
 
@@ -199,6 +203,46 @@ function parseStatus(
   return status;
 }
 
+function parseExtra(
+  v: unknown,
+  i: number,
+  plansById: Map<string, Plan>,
+): ExtraPayment {
+  const where = `Extra payment ${i + 1}`;
+  if (!isObject(v) || v.kind !== "extra") fail(`${where} isn't valid.`);
+  const plan =
+    typeof v.planId === "string" ? plansById.get(v.planId) : undefined;
+  if (!plan) fail(`${where} refers to a plan that isn't in the file.`);
+  const amountCents = positiveInt(v.amountCents, "amount", where);
+  if (!Array.isArray(v.allocations) || v.allocations.length === 0) {
+    fail(`${where} has no allocations.`);
+  }
+  const allocations: ExtraAllocation[] = v.allocations.map((a) => {
+    if (
+      !isObject(a) ||
+      typeof a.index !== "number" ||
+      !Number.isInteger(a.index) ||
+      a.index < 0 ||
+      a.index >= plan.installmentCount
+    ) {
+      fail(`${where} refers to a payment that doesn't exist.`);
+    }
+    return { index: a.index, cents: positiveInt(a.cents, "allocation", where) };
+  });
+  if (allocations.reduce((s, a) => s + a.cents, 0) !== amountCents) {
+    fail(`${where} doesn't add up.`);
+  }
+  return {
+    id: text(v.id, "id", where, 100),
+    planId: plan.id,
+    kind: "extra",
+    amountCents,
+    date: isoDate(v.date, "date", where),
+    allocations,
+    createdAt: text(v.createdAt, "createdAt", where, 100),
+  };
+}
+
 function parsePaySchedule(v: unknown): PaySchedule | null {
   if (v === null || v === undefined) return null;
   const where = "The pay schedule";
@@ -254,6 +298,16 @@ export function parseBackup(raw: string): ParseBackupResult {
       fail("That backup lists the same payment twice.");
     }
 
+    if (json.extraPayments !== undefined && !Array.isArray(json.extraPayments)) {
+      fail("That backup's extra payments aren't valid.");
+    }
+    const extraPayments = (json.extraPayments ?? []).map((e: unknown, i: number) =>
+      parseExtra(e, i, plansById),
+    );
+    if (new Set(extraPayments.map((e) => e.id)).size !== extraPayments.length) {
+      fail("That backup lists the same extra payment twice.");
+    }
+
     const paySchedule = parsePaySchedule(json.paySchedule);
     const exportedOn =
       typeof json.exportedAt === "string" &&
@@ -263,7 +317,7 @@ export function parseBackup(raw: string): ParseBackupResult {
 
     return {
       ok: true,
-      data: { plans, paymentStatuses, paySchedule },
+      data: { plans, paymentStatuses, extraPayments, paySchedule },
       summary: {
         planCount: plans.length,
         hasPaySchedule: paySchedule !== null,

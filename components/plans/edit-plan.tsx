@@ -25,7 +25,7 @@ export function EditPlan() {
   if (data === undefined) return <LoadingSkeleton />;
   if (data === null) return <PlanNotFound />;
 
-  const { plan, overrides } = data;
+  const { plan, overrides, extras } = data;
   const viewHref = `/plans/view?id=${encodeURIComponent(plan.id)}`;
 
   async function save(next: Plan, clearStatuses: boolean) {
@@ -34,7 +34,7 @@ export function EditPlan() {
   }
 
   async function handleSubmit(next: Plan) {
-    const impact = editImpact(plan, next, overrides.length);
+    const impact = editImpact(plan, next, overrides.length + extras.length);
     if (impact.needsConfirm) {
       setPending(next);
       return;
@@ -43,6 +43,10 @@ export function EditPlan() {
   }
 
   const cleared = overrides.length;
+  const extrasNote =
+    extras.length > 0
+      ? `${cleared > 0 ? " It also removes" : " It removes"} ${extras.length} extra ${extras.length === 1 ? "payment" : "payments"}.`
+      : "";
 
   return (
     <>
@@ -67,7 +71,9 @@ export function EditPlan() {
         title="Clear payment history?"
         description={
           pending
-            ? `Changing from ${plan.installmentCount} to ${pending.installmentCount} payments will clear the paid/missed status on ${cleared} ${cleared === 1 ? "payment" : "payments"}.`
+            ? cleared > 0
+              ? `Changing from ${plan.installmentCount} to ${pending.installmentCount} payments will clear the paid/missed status on ${cleared} ${cleared === 1 ? "payment" : "payments"}.${extrasNote}`
+              : `Changing from ${plan.installmentCount} to ${pending.installmentCount} payments resets the schedule.${extrasNote}`
             : ""
         }
         confirmLabel="Clear and save"

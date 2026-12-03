@@ -2,6 +2,7 @@ import type { BackupData } from "./backup";
 import { getDb, PAY_SCHEDULE_ID, type StackedDB } from "./db";
 import { todayISO } from "./format";
 import type {
+  ExtraPayment,
   PaymentStatus,
   PaymentStatusOverride,
   PaySchedule,
@@ -23,20 +24,48 @@ export async function updatePlan(
   { clearStatuses }: { clearStatuses: boolean },
   db: StackedDB = getDb(),
 ) {
-  await db.transaction("rw", db.plans, db.paymentStatuses, async () => {
-    await db.plans.put(plan);
-    if (clearStatuses) {
-      await db.paymentStatuses.where("planId").equals(plan.id).delete();
-    }
-  });
+  await db.transaction(
+    "rw",
+    db.plans,
+    db.paymentStatuses,
+    db.extraPayments,
+    async () => {
+      await db.plans.put(plan);
+      if (clearStatuses) {
+        // Both are matched by installment index, which no longer holds.
+        await db.paymentStatuses.where("planId").equals(plan.id).delete();
+        await db.extraPayments.where("planId").equals(plan.id).delete();
+      }
+    },
+  );
 }
 
-/** Deletes the plan and all its status overrides atomically. */
+/** Deletes the plan, its status overrides and extra payments atomically. */
 export async function deletePlan(id: string, db: StackedDB = getDb()) {
-  await db.transaction("rw", db.plans, db.paymentStatuses, async () => {
-    await db.paymentStatuses.where("planId").equals(id).delete();
-    await db.plans.delete(id);
-  });
+  await db.transaction(
+    "rw",
+    db.plans,
+    db.paymentStatuses,
+    db.extraPayments,
+    async () => {
+      await db.paymentStatuses.where("planId").equals(id).delete();
+      await db.extraPayments.where("planId").equals(id).delete();
+      await db.plans.delete(id);
+    },
+  );
+}
+
+/** Stores an extra payment (see allocateExtra for how it's split). */
+export async function addExtraPayment(
+  extra: ExtraPayment,
+  db: StackedDB = getDb(),
+) {
+  await db.extraPayments.add(extra);
+}
+
+/** Undo for an extra payment: the record goes, and the schedule with it. */
+export async function deleteExtraPayment(id: string, db: StackedDB = getDb()) {
+  await db.extraPayments.delete(id);
 }
 
 /** "upcoming" removes the override; "paid" stamps today's date. */
@@ -85,6 +114,7 @@ export async function restorePaymentStatus(
 export interface PlanSnapshot {
   plan: Plan;
   overrides: PaymentStatusOverride[];
+  extras: ExtraPayment[];
 }
 
 export async function snapshotPlan(
@@ -93,8 +123,11 @@ export async function snapshotPlan(
 ): Promise<PlanSnapshot | undefined> {
   const plan = await db.plans.get(id);
   if (!plan) return undefined;
-  const overrides = await db.paymentStatuses.where("planId").equals(id).toArray();
-  return { plan, overrides };
+  const [overrides, extras] = await Promise.all([
+    db.paymentStatuses.where("planId").equals(id).toArray(),
+    db.extraPayments.where("planId").equals(id).toArray(),
+  ]);
+  return { plan, overrides, extras };
 }
 
 /**
@@ -105,11 +138,20 @@ export async function restorePlan(
   snapshot: PlanSnapshot,
   db: StackedDB = getDb(),
 ) {
-  await db.transaction("rw", db.plans, db.paymentStatuses, async () => {
-    await db.plans.put(snapshot.plan);
-    await db.paymentStatuses.where("planId").equals(snapshot.plan.id).delete();
-    await db.paymentStatuses.bulkPut(snapshot.overrides);
-  });
+  await db.transaction(
+    "rw",
+    db.plans,
+    db.paymentStatuses,
+    db.extraPayments,
+    async () => {
+      const id = snapshot.plan.id;
+      await db.plans.put(snapshot.plan);
+      await db.paymentStatuses.where("planId").equals(id).delete();
+      await db.paymentStatuses.bulkPut(snapshot.overrides);
+      await db.extraPayments.where("planId").equals(id).delete();
+      await db.extraPayments.bulkPut(snapshot.extras);
+    },
+  );
 }
 
 /** Saves the one pay schedule, replacing any earlier one. */
@@ -130,9 +172,10 @@ export async function savePaySchedule(
 export async function readAllData(
   db: StackedDB = getDb(),
 ): Promise<BackupData> {
-  const [plans, paymentStatuses, stored] = await Promise.all([
+  const [plans, paymentStatuses, extraPayments, stored] = await Promise.all([
     db.plans.orderBy("createdAt").toArray(),
     db.paymentStatuses.toArray(),
+    db.extraPayments.orderBy("id").toArray(),
     db.paySchedule.get(PAY_SCHEDULE_ID),
   ]);
   const paySchedule = stored
@@ -142,12 +185,12 @@ export async function readAllData(
         netPayCents: stored.netPayCents,
       }
     : null;
-  return { plans, paymentStatuses, paySchedule };
+  return { plans, paymentStatuses, extraPayments, paySchedule };
 }
 
 /**
- * Replaces all plans, statuses and the pay schedule in one transaction: on
- * any failure nothing changes.
+ * Replaces all plans, statuses, extra payments and the pay schedule in one
+ * transaction: on any failure nothing changes.
  */
 export async function replaceAllData(
   data: BackupData,
@@ -155,17 +198,17 @@ export async function replaceAllData(
 ) {
   await db.transaction(
     "rw",
-    db.plans,
-    db.paymentStatuses,
-    db.paySchedule,
+    [db.plans, db.paymentStatuses, db.extraPayments, db.paySchedule],
     async () => {
       await Promise.all([
         db.plans.clear(),
         db.paymentStatuses.clear(),
+        db.extraPayments.clear(),
         db.paySchedule.clear(),
       ]);
       await db.plans.bulkAdd(data.plans);
       await db.paymentStatuses.bulkAdd(data.paymentStatuses);
+      await db.extraPayments.bulkAdd(data.extraPayments ?? []);
       if (data.paySchedule) await savePaySchedule(data.paySchedule, db);
     },
   );

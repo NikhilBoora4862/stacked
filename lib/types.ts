@@ -41,6 +41,13 @@ export interface Payment {
   amountCents: number;
   status: PaymentStatus;
   paidAt?: string;
+  /**
+   * The scheduled amount, when extra payments took some of it off
+   * (amountCents is then what's left of it). Absent otherwise.
+   */
+  scheduledCents?: number;
+  /** Extra payments covered all of it: status is "paid", amountCents 0. */
+  coveredByExtra?: boolean;
 }
 
 export type PayFrequency = "weekly" | "biweekly" | "semimonthly" | "monthly";
@@ -64,4 +71,31 @@ export interface PaymentStatusOverride {
   status: "paid" | "missed";
   /** YYYY-MM-DD, set when marked paid. */
   paidAt?: ISODate;
+}
+
+/** One part of an extra payment: how much came off which installment. */
+export interface ExtraAllocation {
+  /** Installment index, matching generatePayments() order. */
+  index: number;
+  cents: number;
+}
+
+/**
+ * Money paid toward a plan on top of its schedule (or to pay it off). The
+ * schedule itself is never rewritten: payments are derived from the plan,
+ * then statuses, then these. `allocations` records how the amount was split
+ * when it was applied (last unpaid payment first), so later status changes
+ * can't move it.
+ */
+export interface ExtraPayment {
+  id: string;
+  planId: string;
+  kind: "extra";
+  /** Integer cents, more than 0. */
+  amountCents: number;
+  /** The day it was paid. */
+  date: ISODate;
+  allocations: ExtraAllocation[];
+  /** ISO timestamp, for ordering. */
+  createdAt: string;
 }

@@ -26,6 +26,12 @@ export function PaymentRow({
 }) {
   const overdue = isOverdue(payment, today);
   const paid = payment.status === "paid";
+  // Extra payments: all of it (covered) or part of it (reduced) paid early.
+  const covered = !!payment.coveredByExtra;
+  const reduced =
+    !covered &&
+    payment.scheduledCents !== undefined &&
+    payment.scheduledCents !== payment.amountCents;
   // Just marked paid here: the Mark paid button stays a moment as a green
   // "Paid" check, then gives way to the row's Undo (which takes focus if the
   // button had it, so keyboard users don't land on the page body).
@@ -65,7 +71,16 @@ export function PaymentRow({
           <div className="flex items-center justify-between gap-3">
             <div className={cn(paid && "text-muted")}>
               <p className="text-[17px] font-bold">
-                {formatCents(payment.amountCents)}
+                {covered ? (
+                  <s>{formatCents(payment.scheduledCents ?? 0)}</s>
+                ) : (
+                  formatCents(payment.amountCents)
+                )}
+                {reduced && (
+                  <span className="ml-2 text-[13px] font-medium text-muted">
+                    was <s>{formatCents(payment.scheduledCents ?? 0)}</s>
+                  </span>
+                )}
               </p>
               <p className="text-[13px] text-muted">
                 Payment {number}, due {formatDueDate(payment.dueDate, today)}
@@ -73,7 +88,8 @@ export function PaymentRow({
             </div>
             <div className="flex items-center gap-1">
               <StatusBadge payment={payment} overdue={overdue} today={today} />
-              {paid && (
+              {/* A covered payment's Undo is the extra payment's own. */}
+              {paid && !covered && (
                 <Button
                   ref={undoRef}
                   variant="ghost"
@@ -153,6 +169,9 @@ function StatusBadge({
   overdue: boolean;
   today: string;
 }) {
+  if (payment.coveredByExtra) {
+    return <Badge variant="secondary">Covered by extra</Badge>;
+  }
   if (payment.status === "paid") {
     return (
       <Badge variant="secondary">

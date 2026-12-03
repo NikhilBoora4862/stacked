@@ -171,6 +171,26 @@ describe("pay schedule", () => {
     ]);
   });
 
+  it("upgrading a v2 database adds an empty extra payments table", async () => {
+    const name = `upgrade-${n++}`;
+    const v2 = new Dexie(name);
+    v2.version(1).stores({
+      plans: "id, createdAt",
+      paymentStatuses: "[planId+index], planId",
+    });
+    v2.version(2).stores({ paySchedule: "id" });
+    await v2.table("plans").add(plan());
+    v2.close();
+
+    const upgraded = new StackedDB(name);
+    try {
+      expect(await upgraded.plans.count()).toBe(1);
+      expect(await upgraded.extraPayments.count()).toBe(0);
+    } finally {
+      await upgraded.delete();
+    }
+  });
+
   it("upgrading a v1 database keeps existing plans and statuses", async () => {
     const name = `upgrade-${n++}`;
     const v1 = new Dexie(name);
@@ -199,6 +219,17 @@ describe("replaceAllData", () => {
   const incoming = {
     plans: [plan({ id: "new", merchant: "Target" })],
     paymentStatuses: [{ planId: "new", index: 1, status: "missed" as const }],
+    extraPayments: [
+      {
+        id: "x",
+        planId: "new",
+        kind: "extra" as const,
+        amountCents: 500,
+        date: "2026-03-10",
+        allocations: [{ index: 3, cents: 500 }],
+        createdAt: "2026-03-10T12:00:00.000Z",
+      },
+    ],
     paySchedule: {
       frequency: "monthly" as const,
       nextPayDate: "2026-12-31",

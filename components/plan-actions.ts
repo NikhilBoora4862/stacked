@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  addExtraPayment,
+  deleteExtraPayment,
   deletePlan,
   getPaymentStatus,
   replaceAllData,
@@ -12,7 +14,8 @@ import {
 } from "@/lib/repo";
 import type { BackupData } from "@/lib/backup";
 import { paymentsForPlan, payoff, payoffTimeliness } from "@/lib/plan-payments";
-import type { PaymentStatus, Plan } from "@/lib/types";
+import { allocateExtra, extraToastTitle, remainingCents } from "@/lib/extra-payment";
+import type { ISODate, Payment, PaymentStatus, Plan } from "@/lib/types";
 import { showUndoToast } from "./toast";
 
 /*
@@ -44,7 +47,7 @@ async function statusToastTitle(planId: string, status: PaymentStatus) {
   if (status !== "paid") return STATUS_TOAST[status];
   const snapshot = await snapshotPlan(planId);
   const done = snapshot
-    ? payoff(paymentsForPlan(snapshot.plan, snapshot.overrides))
+    ? payoff(paymentsForPlan(snapshot.plan, snapshot.overrides, snapshot.extras))
     : null;
   if (!snapshot || !done) return STATUS_TOAST.paid;
   return `${snapshot.plan.merchant} paid off, ${payoffTimeliness(done).toLowerCase()}`;
@@ -67,7 +70,7 @@ export async function updatePlanWithUndo(
 ) {
   const snapshot = clearStatuses ? await snapshotPlan(next.id) : undefined;
   await updatePlan(next, { clearStatuses });
-  if (snapshot && snapshot.overrides.length > 0) {
+  if (snapshot && snapshot.overrides.length + snapshot.extras.length > 0) {
     showUndoToast("Payment history cleared", () => restorePlan(snapshot));
   }
 }
@@ -76,4 +79,31 @@ export async function updatePlanWithUndo(
 export async function importWithUndo(data: BackupData, current: BackupData) {
   await replaceAllData(data);
   showUndoToast("Backup imported", () => replaceAllData(current));
+}
+
+/**
+ * Stores an extra payment against `payments` (the plan's current derived
+ * schedule), split last-payment-first. Undo deletes the record, which puts
+ * every payment back exactly as it was. Returns the toast title used.
+ */
+export async function applyExtraWithUndo(
+  planId: string,
+  payments: Payment[],
+  cents: number,
+  date: ISODate,
+): Promise<string> {
+  const allocations = allocateExtra(payments, cents);
+  const id = crypto.randomUUID();
+  await addExtraPayment({
+    id,
+    planId,
+    kind: "extra",
+    amountCents: cents,
+    date,
+    allocations,
+    createdAt: new Date().toISOString(),
+  });
+  const title = extraToastTitle(cents, cents === remainingCents(payments));
+  showUndoToast(title, () => deleteExtraPayment(id));
+  return title;
 }

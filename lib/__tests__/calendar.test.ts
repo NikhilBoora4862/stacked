@@ -242,6 +242,29 @@ describe("buildCalendarMonth", () => {
     ).toBe(true);
   });
 
+  it("shows what's left after an extra payment, and drops covered ones", () => {
+    const a = plan("a");
+    const m = buildCalendarMonth(
+      [
+        item(a, [
+          pay("a", 0, "2026-12-01", 2500, "paid"),
+          { ...pay("a", 1, "2026-12-15", 1500), scheduledCents: 2500 },
+          {
+            ...pay("a", 2, "2026-12-29", 0, "paid"),
+            scheduledCents: 2500,
+            coveredByExtra: true,
+          },
+        ]),
+      ],
+      "2026-12-01",
+      TODAY,
+    );
+    expect(day(m, "2026-12-15").unpaidCents).toBe(1500);
+    expect(day(m, "2026-12-15").payments[0].index).toBe(1);
+    expect(day(m, "2026-12-29").payments).toEqual([]);
+    expect(day(m, "2026-12-01").payments).toHaveLength(1);
+  });
+
   it("marks in-month days and exactly one today", () => {
     const m = buildCalendarMonth([], TODAY, TODAY);
     const days = m.weeks.flatMap((w) => w.days);

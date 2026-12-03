@@ -1,6 +1,12 @@
 import { providerLabel } from "./plan-form";
 import { generatePayments } from "./schedule";
-import type { Payment, PaymentStatusOverride, Plan } from "./types";
+import { applyExtras } from "./extra-payment";
+import type {
+  ExtraPayment,
+  Payment,
+  PaymentStatusOverride,
+  Plan,
+} from "./types";
 
 /*
  * Merges stored statuses into freshly generated payments. Pure: the stored
@@ -24,15 +30,26 @@ export function applyStatuses(
   });
 }
 
+/**
+ * A plan's payments: generated from the plan, statuses merged in, then any
+ * extra payments taken off (see lib/extra-payment.ts).
+ */
 export function paymentsForPlan(
   plan: Plan,
   overrides: PaymentStatusOverride[],
+  extras: ExtraPayment[] = [],
 ): Payment[] {
-  return applyStatuses(
-    generatePayments(plan),
-    overrides.filter((o) => o.planId === plan.id),
+  return applyExtras(
+    applyStatuses(
+      generatePayments(plan),
+      overrides.filter((o) => o.planId === plan.id),
+    ),
+    extras.filter((e) => e.planId === plan.id),
   );
 }
+
+/** What a payment was scheduled at, before any extra payments. */
+export const scheduledAmount = (p: Payment) => p.scheduledCents ?? p.amountCents;
 
 export interface EditImpact {
   /** Keep stored statuses (matched by index) after saving. */
@@ -44,9 +61,10 @@ export interface EditImpact {
 }
 
 /**
- * Same installment count → statuses stay, matched by index (even if the
- * amount, dates, or plan type changed). Different count → statuses are
- * cleared, and the user must confirm if there were any.
+ * Same installment count → statuses (and extra payments) stay, matched by
+ * index (even if the amount, dates, or plan type changed). Different count
+ * → both are cleared, and the user must confirm if there were any.
+ * `overrideCount` counts stored statuses and extra payments together.
  */
 export function editImpact(
   oldPlan: Plan,
@@ -78,7 +96,8 @@ export function summarizePlan(payments: Payment[]): PlanSummary {
     paidCount: payments.length - unpaid.length,
     totalCount: payments.length,
     remainingCents: unpaid.reduce((s, p) => s + p.amountCents, 0),
-    totalCents: payments.reduce((s, p) => s + p.amountCents, 0),
+    // The whole plan as scheduled (extra payments don't change it).
+    totalCents: payments.reduce((s, p) => s + scheduledAmount(p), 0),
     // Generated payments are already in date order.
     nextPayment: unpaid[0],
   };
@@ -98,7 +117,7 @@ export function payoff(payments: Payment[]): Payoff | null {
     return null;
   }
   return {
-    totalCents: payments.reduce((s, p) => s + p.amountCents, 0),
+    totalCents: payments.reduce((s, p) => s + scheduledAmount(p), 0),
     count: payments.length,
     lateCount: payments.filter((p) => p.paidAt && p.paidAt > p.dueDate).length,
   };

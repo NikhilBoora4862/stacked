@@ -115,7 +115,7 @@ export function demoItems(today: string): {
   return {
     items: data.plans.map((plan) => ({
       plan,
-      payments: paymentsForPlan(plan, data.paymentStatuses),
+      payments: paymentsForPlan(plan, data.paymentStatuses, data.extraPayments),
     })),
     paySchedule: data.paySchedule,
   };

@@ -138,15 +138,22 @@ export function buildCalendarMonth(
   const first = startOfMonthISO(anchor);
   const month = first.slice(0, 7);
 
+  // A payment an extra payment covered no longer falls due: it's left off.
   const joined: CalendarPayment[] = items.flatMap(({ plan, payments }) =>
-    payments.map((payment, index) => ({
-      payment,
-      index,
-      planId: plan.id,
-      merchant: plan.merchant,
-      provider: plan.provider,
-      tone: paymentTone(payment, today),
-    })),
+    payments.flatMap((payment, index) =>
+      payment.coveredByExtra
+        ? []
+        : [
+            {
+              payment,
+              index,
+              planId: plan.id,
+              merchant: plan.merchant,
+              provider: plan.provider,
+              tone: paymentTone(payment, today),
+            },
+          ],
+    ),
   );
   const byDate = groupByDate(joined);
 

@@ -144,7 +144,7 @@ export function PlanDetail() {
           >
             Payments
           </h2>
-          <ul className="surface divide-y divide-line px-5">
+          <ul className="surface divide-y divide-line overflow-hidden px-5">
             {payments.map((payment, index) => (
               <PaymentRow
                 key={payment.id}

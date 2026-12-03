@@ -36,6 +36,12 @@ export function Dashboard() {
   // here keeps its ring (closed, with a check) instead of vanishing.
   const [seenActive, setSeenActive] = useState<ReadonlySet<string>>(new Set());
   useScrollToComingUp(plans !== undefined && schedule !== undefined);
+  // Whether there were plans when the data first loaded: the empty state
+  // only fades in if the plans went away while the dashboard was showing.
+  const [hadPlansAtLoad, setHadPlansAtLoad] = useState<boolean | null>(null);
+  if (plans !== undefined && hadPlansAtLoad === null) {
+    setHadPlansAtLoad(plans.length > 0);
+  }
 
   if (plans === undefined || schedule === undefined) return <PageSkeleton />;
   if (plans.length === 0 && !isDemoMode()) {
@@ -48,7 +54,7 @@ export function Dashboard() {
       <>
         <PageHeader title="Dashboard" hideTitleOnPhone />
         <PageBody>
-          <EmptyState />
+          <EmptyState reveal={hadPlansAtLoad === true} />
         </PageBody>
       </>
     );

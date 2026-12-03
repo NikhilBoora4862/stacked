@@ -3,9 +3,15 @@ import { PlusIcon } from "@/components/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export function EmptyState() {
+/** `reveal`: it appeared after a change (not on load), so it fades up 8px. */
+export function EmptyState({ reveal = false }: { reveal?: boolean }) {
   return (
-    <div className="surface flex flex-col items-center px-6 py-12 text-center">
+    <div
+      className={cn(
+        "surface flex flex-col items-center px-6 py-12 text-center",
+        reveal && "animate-[fade-up_var(--motion-base)_var(--motion-ease)_both]",
+      )}
+    >
       <h2 className="text-[17px] font-bold">
         See everything you owe
       </h2>

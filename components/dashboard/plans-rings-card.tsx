@@ -2,10 +2,14 @@ import Link from "next/link";
 import { PlanRing } from "@/components/plan-ring";
 import { progressText, type PlanProgress } from "@/lib/coming-up";
 import { formatCents } from "@/lib/format";
+import { RING_GRID_CLASSES, ringGridStyle } from "@/lib/ring-grid";
 import { cn } from "@/lib/utils";
 import { planHref } from "./coming-up-card";
 
-/** Desktop "Your plans": a progress ring per active plan, most owed first. */
+/**
+ * Desktop "Your plans": a progress ring per active plan, most owed first.
+ * One row when they all fit, otherwise balanced rows (see lib/ring-grid).
+ */
 export function PlansRingsCard({
   plans,
   className,
@@ -16,7 +20,7 @@ export function PlansRingsCard({
   return (
     <section
       aria-labelledby="your-plans"
-      className={cn("surface px-[22px] py-5", className)}
+      className={cn("surface @container px-[22px] py-5", className)}
     >
       <div className="flex items-baseline justify-between">
         <h2 id="your-plans" className="text-[17px] font-bold">
@@ -32,7 +36,10 @@ export function PlansRingsCard({
       {plans.length === 0 ? (
         <p className="mt-3.5 text-sm text-muted">Every plan is paid off.</p>
       ) : (
-        <ul className="mt-[18px] grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-x-2.5 gap-y-[18px]">
+        <ul
+          className={cn("mt-[18px] grid gap-x-2.5 gap-y-[18px]", RING_GRID_CLASSES)}
+          style={ringGridStyle(plans.length)}
+        >
           {plans.map((p) => (
             <li key={p.planId}>
               <Link

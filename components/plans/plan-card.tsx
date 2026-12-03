@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Disclosure } from "@/components/disclosure";
+import { PlanLink } from "@/components/plan-link";
 import { StoreAvatar } from "@/components/store-avatar";
 import { Badge } from "@/components/ui/badge";
 import { formatCents, formatDueDate } from "@/lib/format";
@@ -38,21 +38,22 @@ export function PlanCard({
     (isOverdue(s.nextPayment, today) || s.nextPayment.status === "missed");
 
   return (
-    <div className="surface relative flex flex-col p-[18px] transition-[translate,border-color,box-shadow] duration-(--motion-fast) ease-motion pointer-fine:hover:-translate-y-[3px] pointer-fine:hover:border-line-2 pointer-fine:focus-within:-translate-y-[3px] pointer-fine:focus-within:border-line-2">
+    <div data-morph-scope className="surface relative flex flex-col p-[18px] transition-[translate,border-color,box-shadow] duration-(--motion-fast) ease-motion pointer-fine:hover:-translate-y-[3px] pointer-fine:hover:border-line-2 pointer-fine:focus-within:-translate-y-[3px] pointer-fine:focus-within:border-line-2">
       <div className="mb-4 flex items-center gap-3">
         <StoreAvatar
           merchant={plan.merchant}
           provider={plan.provider}
           className="size-[38px] rounded-xl text-sm font-bold"
+          morph
         />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-semibold">
-            <Link
+            <PlanLink
               href={`/plans/view?id=${encodeURIComponent(plan.id)}`}
               className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-amber"
             >
               {plan.merchant}
-            </Link>
+            </PlanLink>
           </p>
           <p className="truncate text-[13px] text-muted">
             {providerLabel(plan.provider)}
@@ -61,7 +62,9 @@ export function PlanCard({
         {/* Top-aligned so the amount shares the store name's baseline. */}
         <div className="shrink-0 self-start text-right">
           <p className="text-[15px] font-bold">
-            {formatCents(s.remainingCents)}
+            <span data-morph="amount" className="inline-block">
+              {formatCents(s.remainingCents)}
+            </span>
           </p>
           <p className="text-xs text-muted">of {formatCents(s.totalCents)}</p>
         </div>

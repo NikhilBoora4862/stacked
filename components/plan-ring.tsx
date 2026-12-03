@@ -38,6 +38,7 @@ export function PlanRing({
   count,
   late,
   variant,
+  morph,
 }: {
   merchant: string;
   provider: Provider;
@@ -45,12 +46,20 @@ export function PlanRing({
   count: number;
   late: boolean;
   variant: keyof typeof VARIANTS;
+  /** The avatar moves between a ring link and the plan page (PlanLink). */
+  morph?: "source" | "target";
 }) {
   const v = VARIANTS[variant];
   const circumference = 2 * Math.PI * v.radius;
   const done = count > 0 ? (circumference * paidCount) / count : 0;
   const paidOff = count > 0 && paidCount === count;
   const justPaidOff = useJustBecame(paidOff);
+  const morphProps =
+    morph === "source"
+      ? { "data-morph": "avatar" }
+      : morph === "target"
+        ? { "data-morph-target": "avatar" }
+        : {};
   return (
     <span aria-hidden className="relative block size-16 shrink-0">
       <svg width="64" height="64" viewBox="0 0 64 64" className="-rotate-90">
@@ -82,6 +91,7 @@ export function PlanRing({
       </svg>
       {paidOff ? (
         <span
+          {...morphProps}
           className={cn(
             "absolute grid place-items-center rounded-full bg-paid text-on-paid",
             v.inset,
@@ -93,6 +103,7 @@ export function PlanRing({
         </span>
       ) : (
         <span
+          {...morphProps}
           style={avatarColors(provider)}
           className={cn("absolute grid place-items-center rounded-full", v.inset)}
         >

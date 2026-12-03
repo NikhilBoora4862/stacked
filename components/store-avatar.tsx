@@ -24,14 +24,18 @@ export function StoreAvatar({
   merchant,
   provider,
   className,
+  morph = false,
 }: {
   merchant: string;
   provider: Provider;
   className?: string;
+  /** Moves into the plan page's avatar when its card is opened (PlanLink). */
+  morph?: boolean;
 }) {
   return (
     <span
       aria-hidden
+      data-morph={morph ? "avatar" : undefined}
       style={avatarColors(provider)}
       className={cn("grid shrink-0 place-items-center select-none", className)}
     >

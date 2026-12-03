@@ -7,6 +7,7 @@ import { BottomSheet } from "@/components/bottom-sheet";
 import { CrossFade } from "@/components/cross-fade";
 import { ClockIcon } from "@/components/icons";
 import { Money } from "@/components/money";
+import { PlanLink } from "@/components/plan-link";
 import { PlanRing } from "@/components/plan-ring";
 import { RowButton } from "@/components/row-button";
 import { changePaymentStatus } from "@/components/plan-actions";
@@ -180,7 +181,7 @@ function RingRow({ plans }: { plans: PlanProgress[] }) {
       <ul className="relative -mx-5 flex gap-3.5 overflow-x-auto px-5 pb-1">
         {plans.map((p) => (
           <li key={p.planId} className="w-[72px] flex-none">
-            <Link
+            <PlanLink
               href={planHref(p.planId)}
               className="flex flex-col items-center rounded-lg text-center"
             >
@@ -191,6 +192,7 @@ function RingRow({ plans }: { plans: PlanProgress[] }) {
                 count={p.count}
                 late={p.lateCount > 0}
                 variant="phone"
+                morph="source"
               />
               <span className="mt-1.5 w-full truncate text-[13px] font-semibold">
                 {p.merchant}
@@ -213,7 +215,7 @@ function RingRow({ plans }: { plans: PlanProgress[] }) {
                 </span>
               )}
               <span className="sr-only">, {formatCents(p.leftCents)} left</span>
-            </Link>
+            </PlanLink>
           </li>
         ))}
       </ul>

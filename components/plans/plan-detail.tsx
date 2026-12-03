@@ -99,6 +99,7 @@ export function PlanDetail() {
               count={s.totalCount}
               late={needsAttention(payments, today)}
               variant="card"
+              morph="target"
             />
             <p className="min-w-0 text-sm text-muted">
               <span className="block text-[15px] font-semibold text-ink">
@@ -237,7 +238,9 @@ function PlanTotal({
           Paid off
         </p>
         <p className="mt-1 text-[34px] leading-tight font-extrabold tracking-[-0.02em]">
-          <Money cents={done.totalCents} />
+          <span data-morph-target="amount" className="inline-block">
+            <Money cents={done.totalCents} />
+          </span>
         </p>
         <p className="text-sm text-muted">
           {done.count} {done.count === 1 ? "payment" : "payments"},{" "}
@@ -250,10 +253,12 @@ function PlanTotal({
     <>
       <p className="mt-5 text-sm font-semibold text-muted">Still to pay</p>
       <p className="mt-1 text-[34px] leading-tight font-extrabold tracking-[-0.02em]">
-        <Money
-          cents={summarizePlan(payments).remainingCents}
-          countUp={`plan-left-${planId}`}
-        />
+        <span data-morph-target="amount" className="inline-block">
+          <Money
+            cents={summarizePlan(payments).remainingCents}
+            countUp={`plan-left-${planId}`}
+          />
+        </span>
       </p>
     </>
   );

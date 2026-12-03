@@ -463,3 +463,35 @@
 @utility surface {
   @apply rounded-2xl border border-line bg-surface text-ink shadow-card;
 }
+
+/* Opening a plan from its card or ring (components/plan-link.tsx): the
+   store avatar and the amount move into place on the plan page, on the
+   shared curve; the rest of the page cross-fades. The card or ring names
+   its parts only for the moment of the click; the plan page's are named
+   here. */
+[data-morph-target="avatar"] {
+  view-transition-name: plan-avatar;
+}
+[data-morph-target="amount"] {
+  view-transition-name: plan-amount;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--motion-base);
+  animation-timing-function: var(--motion-ease);
+}
+/* Text changes size, not shape: each snapshot keeps its own proportions,
+   scaled to the moving box's height. */
+::view-transition-old(plan-amount),
+::view-transition-new(plan-amount) {
+  width: auto;
+  height: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

@@ -193,6 +193,11 @@ by segment, when you open the page (and again when the data changes).
   `useIndicator` (sliding underline), `SegmentedControl` (gliding
   highlight), `Disclosure`, `BottomSheet`, `HoldToDelete`, and
   `useSaveProgress` (thin amber bar, then "Saved").
+- **Opening a plan** from a plan card or a ring (`PlanLink`): the store
+  avatar and the amount move into place on the plan page with the View
+  Transitions API, at `--motion-base` on the shared curve, and the rest
+  cross-fades. Without the API, with reduced motion, or on a click that
+  opens a new tab, it's an ordinary navigation.
 - **Hold to delete** fills over 1 second, linearly, because it shows time
   held; letting go drains it on the shared curve. Enter opens the confirm
   step instead.

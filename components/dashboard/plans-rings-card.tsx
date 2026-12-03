@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PlanLink } from "@/components/plan-link";
 import { PlanRing } from "@/components/plan-ring";
 import { progressText, type PlanProgress } from "@/lib/coming-up";
 import { formatCents } from "@/lib/format";
@@ -42,7 +43,7 @@ export function PlansRingsCard({
         >
           {plans.map((p) => (
             <li key={p.planId}>
-              <Link
+              <PlanLink
                 href={planHref(p.planId)}
                 className="group flex flex-col items-center rounded-lg text-center"
               >
@@ -53,6 +54,7 @@ export function PlansRingsCard({
                   count={p.count}
                   late={p.lateCount > 0}
                   variant="card"
+                  morph="source"
                 />
                 <span className="mt-2 w-full text-sm font-semibold wrap-anywhere group-hover:text-amber-text">
                   {p.merchant}
@@ -60,10 +62,13 @@ export function PlansRingsCard({
                 <span className="text-xs text-muted">{progressText(p)}</span>
                 {p.paidCount < p.count && (
                   <span className="text-xs text-muted">
-                    {formatCents(p.leftCents)} left
+                    <span data-morph="amount" className="inline-block">
+                      {formatCents(p.leftCents)}
+                    </span>{" "}
+                    left
                   </span>
                 )}
-              </Link>
+              </PlanLink>
             </li>
           ))}
         </ul>

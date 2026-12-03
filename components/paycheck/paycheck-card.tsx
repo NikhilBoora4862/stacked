@@ -5,6 +5,7 @@ import {
   formatPercent,
 } from "@/lib/format";
 import type { PaycheckRow } from "@/lib/paycheck";
+import { providerLabel } from "@/lib/plan-form";
 import { cn } from "@/lib/utils";
 import { RollingAmount } from "@/components/rolling";
 import { CommitmentBar } from "./commitment-bar";
@@ -42,11 +43,16 @@ export function PaycheckCard({
         </p>
       </div>
 
-      <CommitmentBar
-        percent={check.percentOfPay}
-        level={check.level}
-        className="mt-3 mb-4"
-      />
+      <CommitmentBar segments={check.byProvider} className="mt-3 mb-4" />
+      {check.byProvider.length > 0 && (
+        <p className="sr-only">
+          By provider:{" "}
+          {check.byProvider
+            .map((s) => `${providerLabel(s.provider)} ${formatCents(s.cents)}`)
+            .join(", ")}
+          .
+        </p>
+      )}
 
       {/* Above the stats (not below) so the stats rows line up across a row
           of cards whether or not a card has this note. */}

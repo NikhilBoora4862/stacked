@@ -141,8 +141,9 @@ were not in the mockups; they follow the same pattern.
 | `flow-bnpl` (Buy Now, Pay Later) | #E08A00 | #F5A524 |
 | `flow-mix` (ribbon strength) | 26% | 32% |
 
-Commitment bars on the Paycheck page: green under 50%, amber from 50%, red
-at 100% and over (`components/paycheck/commitment-colors.ts`).
+Commitment bars on the Paycheck page are split by provider, in provider
+colours, each segment a share of take-home pay (an over-committed check
+fills the bar). The percentage beside it turns red at 100% and over.
 
 ## Shape
 

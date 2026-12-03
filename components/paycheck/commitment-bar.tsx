@@ -1,26 +1,45 @@
-import type { CommitmentLevel } from "@/lib/paycheck";
+import type { ProviderSegment } from "@/lib/paycheck";
 import { cn } from "@/lib/utils";
-import { COMMITMENT_FILL } from "./commitment-colors";
 
-/** Decorative: the percentage is always printed next to it. */
+/**
+ * A check's bar, split by provider in provider colours. Decorative: the
+ * percentage is printed beside it and the split is listed for screen
+ * readers in the card.
+ *
+ * The segments slide in one after another (--motion-stagger apart) when the
+ * page opens and whenever the split changes: the bar is keyed by its
+ * contents, so new data replays it. Reduced motion shows them at once.
+ */
 export function CommitmentBar({
-  percent,
-  level,
+  segments,
   className,
 }: {
-  percent: number;
-  level: CommitmentLevel;
+  segments: ProviderSegment[];
   className?: string;
 }) {
+  const key = segments.map((s) => `${s.provider}:${s.cents}`).join(",");
   return (
     <div
       aria-hidden
-      className={cn("h-2 overflow-hidden rounded-sm bg-surface-2", className)}
+      className={cn(
+        "flex h-2 overflow-hidden rounded-sm bg-surface-2",
+        className,
+      )}
     >
-      <div
-        className={cn("h-full rounded-sm", COMMITMENT_FILL[level])}
-        style={{ width: `${Math.min(percent, 100)}%` }}
-      />
+      <div key={key} className="flex h-full w-full">
+        {segments.map((s, i) => (
+          <div
+            key={s.provider}
+            // A 2px card-coloured gap between providers.
+            className="h-full origin-left animate-[grow-x_var(--motion-slow)_var(--motion-ease)_both] border-r-2 border-surface last:border-r-0"
+            style={{
+              width: `${s.widthPercent}%`,
+              backgroundColor: `var(--provider-${s.provider})`,
+              animationDelay: `calc(var(--motion-stagger) * ${i})`,
+            }}
+          />
+        ))}
+      </div>
     </div>
   );
 }

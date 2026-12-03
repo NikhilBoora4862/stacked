@@ -117,6 +117,52 @@ describe("buildPaycheckView", () => {
     const [first] = buildPaycheckView(items, schedule, TODAY).paychecks;
     expect(first.level).toBe("over");
     expect(first.remainingCents).toBe(-25000);
+    // Over the check: the one segment fills the bar.
+    expect(first.byProvider).toEqual([
+      { provider: "afterpay", cents: 125000, widthPercent: 100 },
+    ]);
+  });
+
+  it("splits each check's bar by provider, adding up to the cent", () => {
+    const items = [
+      {
+        plan: plan("a", { provider: "afterpay" }),
+        payments: [
+          pay("a", 0, "2026-11-20", 20001, "missed"), // overdue → check 1
+          pay("a", 1, "2026-12-02", 5000), // before payday → no check
+          pay("a", 2, "2026-12-05", 10000),
+          pay("a", 3, "2026-12-06", 9999, "paid"), // paid → left out
+        ],
+      },
+      {
+        plan: plan("b", { provider: "klarna" }),
+        payments: [pay("b", 0, "2026-12-10", 30000)],
+      },
+      {
+        plan: plan("c", { provider: "zip" }),
+        payments: [pay("c", 0, "2026-12-10", 30000), pay("c", 1, "2026-12-18", 2500)],
+      },
+    ];
+    const v = buildPaycheckView(items, schedule, TODAY);
+    const [one, two, three] = v.paychecks;
+    // Largest first; the klarna/zip tie keeps the PROVIDERS order.
+    expect(one.byProvider.map((s) => [s.provider, s.cents])).toEqual([
+      ["afterpay", 30001],
+      ["klarna", 30000],
+      ["zip", 30000],
+    ]);
+    expect(one.byProvider.reduce((s, x) => s + x.cents, 0)).toBe(
+      one.committedCents,
+    );
+    // Widths are shares of take-home ($1,000), so they add up to the %.
+    expect(
+      one.byProvider.reduce((s, x) => s + x.widthPercent, 0),
+    ).toBeCloseTo(one.percentOfPay, 10);
+    // Overdue only counts on the first check.
+    expect(two.byProvider).toEqual([
+      { provider: "zip", cents: 2500, widthPercent: 2.5 },
+    ]);
+    expect(three.byProvider).toEqual([]);
   });
 });
 
@@ -138,7 +184,8 @@ describe("buildDashboard nextPaycheck", () => {
 
   it("matches the first paycheck on the paycheck view", () => {
     const d = buildDashboard(items, TODAY, schedule);
-    const { level, netPayCents, windowEndDate, ...first } = buildPaycheckView(
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { level, netPayCents, windowEndDate, byProvider, ...first } = buildPaycheckView(
       items,
       schedule,
       TODAY,

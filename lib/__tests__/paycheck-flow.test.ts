@@ -6,6 +6,8 @@ import {
   FLOW_MIN_WIDTH,
   flowColumns,
   flowLayout,
+  flowNodeLabel,
+  flowPath,
   flowSummary,
   paycheckFlow,
   type PaycheckFlow,
@@ -497,5 +499,59 @@ describe("flowLayout", () => {
     expect(l.links.filter((x) => x.color === "shortfall")).toHaveLength(1);
     // No money kept, so no "kept" nodes or ribbons.
     expect(l.nodes.some((n) => n.id === "kept")).toBe(false);
+  });
+});
+
+describe("flowPath", () => {
+  const layout = () => flowLayout(sample(), SAMPLE_DAY);
+  const sorted = (set: Set<string>) => [...set].sort();
+
+  it("lights a provider, Buy Now, Pay Later and the paychecks feeding it", () => {
+    const path = flowPath(layout(), { kind: "node", id: "provider-afterpay" });
+    expect(sorted(path.nodes)).toEqual(["bnpl", "paycheck-0", "paycheck-1", "provider-afterpay"]);
+    expect(sorted(path.links)).toEqual(["bnpl-provider-afterpay", "paycheck-0-bnpl", "paycheck-1-bnpl"]);
+  });
+
+  it("doesn't spread sideways to the money that's kept", () => {
+    const path = flowPath(layout(), { kind: "node", id: "provider-zip" });
+    expect(path.nodes.has("kept")).toBe(false);
+    expect(path.nodes.has("provider-afterpay")).toBe(false);
+  });
+
+  it("lights everything downstream of a paycheck", () => {
+    const l = layout();
+    const path = flowPath(l, { kind: "node", id: "paycheck-0" });
+    expect(path.nodes.has("paycheck-1")).toBe(false);
+    expect(path.nodes.has("kept-out")).toBe(true);
+    for (const p of sample().byProvider) {
+      expect(path.nodes.has(`provider-${p.provider}`)).toBe(true);
+    }
+  });
+
+  it("lights a ribbon, its two ends and their paths", () => {
+    const path = flowPath(layout(), { kind: "link", id: "bnpl-provider-klarna" });
+    expect(sorted(path.nodes)).toEqual(["bnpl", "paycheck-0", "paycheck-1", "provider-klarna"]);
+    expect(path.links.has("bnpl-provider-afterpay")).toBe(false);
+  });
+
+  it("lights nothing for a ribbon that isn't there", () => {
+    const path = flowPath(layout(), { kind: "link", id: "nope" });
+    expect(path.nodes.size + path.links.size).toBe(0);
+  });
+
+  it("gives every link its two ends", () => {
+    const l = layout();
+    const ids = new Set(l.nodes.map((n) => n.id));
+    for (const link of l.links) {
+      expect(ids.has(link.source) && ids.has(link.target)).toBe(true);
+      expect(link.id).toBe(`${link.source}-${link.target}`);
+    }
+  });
+});
+
+describe("flowNodeLabel", () => {
+  it("says the node's name and amount", () => {
+    const node = flowLayout(sample(), SAMPLE_DAY).nodes.find((n) => n.id === "provider-afterpay")!;
+    expect(flowNodeLabel(node)).toMatch(/^Afterpay, \$\d/);
   });
 });

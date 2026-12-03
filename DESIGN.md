@@ -280,8 +280,14 @@ split by provider. Plain SVG, no chart library.
 - Overdue payments count against the first check, exactly as on the
   Paycheck page. If BNPL is more than a check, a red "Not covered" source
   keeps every column balanced.
-- The SVG is `role="img"` with a one-sentence summary of every number, and
-  visually hidden tables repeat them.
+- The SVG is a group labelled with a one-sentence summary of every number,
+  and visually hidden tables repeat them.
+- **Highlighting a path:** hovering, focusing or tapping a node (a
+  provider, a paycheck...) or a ribbon keeps its path lit (`flowPath`:
+  where the money comes from and where it goes, never sideways) and dims
+  the rest to 25%, at `--motion-fast`. Every node and ribbon is focusable
+  and announced with its amount ("Afterpay, $105.00"). A mouse leaving the
+  chart, a tap or click anywhere else, or moving focus away clears it.
 
 **Coming up**: overdue payments first (with Mark paid; focus moves to the
 card's heading once the row disappears), then whole days until four

@@ -1,16 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { formatCents, formatDueDate } from "@/lib/format";
 import {
   FLOW_DESIGN_WIDTH,
   flowCaption,
   flowLayout,
+  flowNodeLabel,
+  flowPath,
   flowSummary,
   paycheckFlow,
   type FlowColor,
+  type FlowFocus,
+  type FlowNode,
 } from "@/lib/paycheck-flow";
 import { providerLabel } from "@/lib/plan-form";
 import type { ISODate, PaySchedule, Payment, Plan } from "@/lib/types";
@@ -127,10 +131,32 @@ function FlowChart({
   const flow = paycheckFlow(items, schedule, today, 2);
   const layout = flowLayout(flow, today, regionWidth);
   const hasShortfall = flow.shortfallCents > 0;
-  // The ribbon being hovered or focused: the others dim and its exact
-  // amount shows in the middle of it.
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const active = layout.links.find((l) => l.id === activeId);
+  // The node or ribbon hovered, focused or tapped: its path through the
+  // chart stays lit and the rest dims to 25% (flowPath). A ribbon also shows
+  // its exact amount in the middle of it.
+  const [focus, setFocus] = useState<FlowFocus | null>(null);
+  const path = focus ? flowPath(layout, focus) : null;
+  const active =
+    focus?.kind === "link" ? layout.links.find((l) => l.id === focus.id) : undefined;
+  const dim = (kind: FlowFocus["kind"], id: string) =>
+    path !== null && !(kind === "node" ? path.nodes : path.links).has(id);
+  const pick = (next: FlowFocus) => () => setFocus(next);
+  const unpick = (kind: FlowFocus["kind"], id: string) => () =>
+    setFocus((f) => (f?.kind === kind && f.id === id ? null : f));
+
+  // Tapping or clicking anywhere that isn't a node or ribbon clears it.
+  const svgRef = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    if (!focus) return;
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (!target?.closest?.("[data-flow-item]") || !svgRef.current?.contains(target)) {
+        setFocus(null);
+      }
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [focus]);
 
   return (
     <section
@@ -153,104 +179,51 @@ function FlowChart({
         className="mt-[22px] overflow-x-auto rounded-md"
       >
         <div className="relative min-w-[760px]">
-          {/* A group: each ribbon is its own focusable image with its name
-              and amount. Node labels are hidden from screen readers since the
-              ribbons and the tables below say the same. */}
+          {/* A group: each ribbon and each node is its own focusable image
+              with its name and amount, so arrowing or tabbing through the
+              chart reads every number. The tables below repeat them. */}
           <svg
+            ref={svgRef}
             viewBox={`0 0 ${layout.width} ${layout.height}`}
             width={layout.width}
             height={layout.height}
             role="group"
             aria-label={flowSummary(flow, today)}
             className="block"
-            onPointerLeave={() => setActiveId(null)}
+            // A mouse leaving the chart clears it; a finger lifting doesn't
+            // (touch pointers "leave" on every tap).
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") setFocus(null);
+            }}
           >
             {layout.links.map((link) => (
               <path
                 key={link.id}
+                data-flow-item
                 d={link.d}
                 tabIndex={0}
                 role="img"
                 aria-label={link.label}
-                onPointerEnter={() => setActiveId(link.id)}
-                onFocus={() => setActiveId(link.id)}
-                onBlur={() => setActiveId((id) => (id === link.id ? null : id))}
+                onPointerEnter={pick({ kind: "link", id: link.id })}
+                onClick={pick({ kind: "link", id: link.id })}
+                onFocus={pick({ kind: "link", id: link.id })}
+                onBlur={unpick("link", link.id)}
                 className={cn(
                   "cursor-default stroke-transparent stroke-2 outline-none transition-[opacity,stroke] duration-(--motion-fast) ease-motion focus-visible:stroke-(--amber-text)",
-                  active && active.id !== link.id && "opacity-35",
+                  dim("link", link.id) && "opacity-25",
                 )}
                 style={{ fill: ribbonFill(link.color) }}
               />
             ))}
-            <g aria-hidden>
-              {layout.nodes.map((node) => (
-                <rect
-                  key={node.id}
-                  x={node.x}
-                  y={node.y}
-                  width={12}
-                  height={node.height}
-                  rx={2}
-                  style={{ fill: colorVar(node.color) }}
-                />
-              ))}
-              {layout.nodes.map((node) =>
-                node.lines === 1 ? (
-                  <g key={`${node.id}-label`}>
-                    {node.leader && (
-                      <path
-                        d={node.leader}
-                        className="fill-none stroke-muted"
-                        strokeWidth={1}
-                      />
-                    )}
-                    <text
-                      x={node.labelX}
-                      y={node.labelY}
-                      textAnchor={node.anchor}
-                      fontSize={13}
-                      fontWeight={700}
-                      className="fill-ink"
-                    >
-                      {node.label}
-                      <tspan dx={8} fontWeight={500} className="fill-muted">
-                        {node.sublabel}
-                      </tspan>
-                    </text>
-                  </g>
-                ) : (
-                  <g key={`${node.id}-label`}>
-                    {node.leader && (
-                      <path
-                        d={node.leader}
-                        className="fill-none stroke-muted"
-                        strokeWidth={1}
-                      />
-                    )}
-                    <text
-                      x={node.labelX}
-                      y={node.labelY}
-                      textAnchor={node.anchor}
-                      fontSize={13}
-                      fontWeight={700}
-                      className="fill-ink"
-                    >
-                      {node.label}
-                    </text>
-                    <text
-                      x={node.labelX}
-                      y={node.labelY + 17}
-                      textAnchor={node.anchor}
-                      fontSize={12.5}
-                      fontWeight={500}
-                      className="fill-muted"
-                    >
-                      {node.sublabel}
-                    </text>
-                  </g>
-                ),
-              )}
-            </g>
+            {layout.nodes.map((node) => (
+              <FlowNodeMark
+                key={node.id}
+                node={node}
+                dimmed={dim("node", node.id)}
+                onPick={pick({ kind: "node", id: node.id })}
+                onUnpick={unpick("node", node.id)}
+              />
+            ))}
           </svg>
           {active && (
             <span
@@ -316,5 +289,97 @@ function FlowChart({
         </table>
       )}
     </section>
+  );
+}
+
+/**
+ * A node: its bar and label, one focusable image ("Afterpay, $105.00").
+ * The hit area is a little wider than the 12px bar, and the label counts too.
+ */
+function FlowNodeMark({
+  node,
+  dimmed,
+  onPick,
+  onUnpick,
+}: {
+  node: FlowNode;
+  dimmed: boolean;
+  onPick: () => void;
+  onUnpick: () => void;
+}) {
+  const hitHeight = Math.max(node.height, 24);
+  return (
+    <g
+      data-flow-item
+      tabIndex={0}
+      role="img"
+      aria-label={flowNodeLabel(node)}
+      onPointerEnter={onPick}
+      onClick={onPick}
+      onFocus={onPick}
+      onBlur={onUnpick}
+      className={cn(
+        "group/node cursor-default outline-none transition-opacity duration-(--motion-fast) ease-motion",
+        dimmed && "opacity-25",
+      )}
+    >
+      <rect
+        x={node.x - 6}
+        y={node.y + node.height / 2 - hitHeight / 2}
+        width={24}
+        height={hitHeight}
+        className="fill-transparent"
+      />
+      <rect
+        x={node.x}
+        y={node.y}
+        width={12}
+        height={node.height}
+        rx={2}
+        className="stroke-transparent stroke-2 group-focus-visible/node:stroke-(--amber-text)"
+        style={{ fill: colorVar(node.color) }}
+      />
+      {node.leader && (
+        <path d={node.leader} className="fill-none stroke-muted" strokeWidth={1} />
+      )}
+      {node.lines === 1 ? (
+        <text
+          x={node.labelX}
+          y={node.labelY}
+          textAnchor={node.anchor}
+          fontSize={13}
+          fontWeight={700}
+          className="fill-ink"
+        >
+          {node.label}
+          <tspan dx={8} fontWeight={500} className="fill-muted">
+            {node.sublabel}
+          </tspan>
+        </text>
+      ) : (
+        <>
+          <text
+            x={node.labelX}
+            y={node.labelY}
+            textAnchor={node.anchor}
+            fontSize={13}
+            fontWeight={700}
+            className="fill-ink"
+          >
+            {node.label}
+          </text>
+          <text
+            x={node.labelX}
+            y={node.labelY + 17}
+            textAnchor={node.anchor}
+            fontSize={12.5}
+            fontWeight={500}
+            className="fill-muted"
+          >
+            {node.sublabel}
+          </text>
+        </>
+      )}
+    </g>
   );
 }

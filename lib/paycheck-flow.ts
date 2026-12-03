@@ -203,6 +203,9 @@ export interface FlowNode {
 
 export interface FlowLink {
   id: string;
+  /** The node ids it runs from and to. */
+  source: string;
+  target: string;
   color: FlowColor;
   d: string;
   /** What flows along this ribbon. */
@@ -387,6 +390,8 @@ export function flowLayout(
     const xm = (x0 + x1) / 2;
     links.push({
       id: `${from}-${to}`,
+      source: from,
+      target: to,
       color,
       cents,
       label: `${a.label} to ${b.label}, ${formatCents(cents)}`,
@@ -481,4 +486,55 @@ function placeLabels(column: FlowNode[], bottom: number) {
           : `M${r1(node.x - 3)} ${r1(nodeCenter)} L${r1(node.x - 9)} ${r1(c)}`;
     }
   });
+}
+
+/** A node or a ribbon picked in the chart (hovered, focused or tapped). */
+export type FlowFocus = { kind: "node" | "link"; id: string };
+
+/**
+ * What stays lit when `focus` is picked: its path through the chart.
+ * Everything upstream of it (where the money comes from) and downstream
+ * (where it goes), but not sideways: Afterpay lights up Buy Now, Pay Later
+ * and the paychecks feeding it, not what's kept. A ribbon lights its own
+ * two ends and their paths.
+ */
+export function flowPath(
+  layout: Pick<FlowLayout, "links">,
+  focus: FlowFocus,
+): { nodes: Set<string>; links: Set<string> } {
+  const nodes = new Set<string>();
+  const links = new Set<string>();
+
+  const walk = (start: string, direction: "up" | "down") => {
+    const queue = [start];
+    while (queue.length) {
+      const id = queue.shift()!;
+      nodes.add(id);
+      for (const l of layout.links) {
+        const from = direction === "up" ? l.target : l.source;
+        const to = direction === "up" ? l.source : l.target;
+        if (from === id && !links.has(l.id)) {
+          links.add(l.id);
+          queue.push(to);
+        }
+      }
+    }
+  };
+
+  if (focus.kind === "node") {
+    walk(focus.id, "up");
+    walk(focus.id, "down");
+  } else {
+    const link = layout.links.find((l) => l.id === focus.id);
+    if (!link) return { nodes, links };
+    links.add(link.id);
+    walk(link.source, "up");
+    walk(link.target, "down");
+  }
+  return { nodes, links };
+}
+
+/** A node's name for screen readers, with its amount: "Afterpay, $105.00". */
+export function flowNodeLabel(node: Pick<FlowNode, "label" | "sublabel">): string {
+  return `${node.label}, ${node.sublabel}`;
 }

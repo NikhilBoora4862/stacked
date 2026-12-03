@@ -6,11 +6,13 @@ import { cn } from "@/lib/utils";
 import { BellStatus } from "./bell-status";
 import { PAGE_CONTAINER } from "./container";
 import { SearchField, SearchFieldWithQuery } from "./search-field";
+import { SettingsLink } from "./settings-link";
 
 /**
  * Phones and tablets: the bell (jumps to what's coming up, with a red dot
- * when something is overdue) and the plan search. Shapes follow the phone
- * design: a round bell and a rounded search field.
+ * when something is overdue), the plan search and Settings. Shapes follow
+ * the phone design: a round bell and a rounded search field; the gear
+ * matches the bell.
  */
 export function PhoneTopRow() {
   // A <header> (the banner landmark), so the bell and search are reachable
@@ -32,6 +34,7 @@ export function PhoneTopRow() {
       <Suspense fallback={<SearchField id="phone-search" className="flex-1" />}>
         <SearchFieldWithQuery id="phone-search" className="flex-1" />
       </Suspense>
+      <SettingsLink />
     </header>
   );
 }

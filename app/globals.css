@@ -2,10 +2,10 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Dark mode follows the OS setting. A media query (not a .dark class set by
-   script) means the right theme is in the first paint and live changes apply
-   instantly. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* Dark mode: <html data-theme="dark">. An inline script in the head sets
+   data-theme before first paint, from the saved choice (Settings) or, by
+   default, the device's setting (lib/theme.ts). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* Motion: one curve for everything (Tailwind's ease-motion). Durations are
    the --motion-* variables below. */
@@ -205,66 +205,85 @@
   --avatar-other-fg: #6b5340;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #141517;
-    --sidebar: #191a1d;
-    --surface: #1d1f22;
-    --surface-2: #25272b;
-    --active: #2c2e33;
-    --line: #2a2c30;
-    --line-2: #3a3d43;
-    /* 3.4:1 on a card. */
-    --input-line: #6b717c;
-    --ink: #ecedef;
-    --muted: #9aa0ab;
-    --nav: #c2c6ce;
-    /* Brand amber, a little softer and darker on a dark page (75% saturation,
-       48% lightness, against 92% / 50% in light mode). on-amber text on it
-       is 7.1:1, 6.2:1 on hover. */
-    --amber: #d6931f;
-    --amber-text: #f5a524;
-    --amber-text-strong: #f5a524;
-    --amber-bg: #3a2a0c;
-    --red: #ff6b6b;
-    --red-bg: #3a1e20;
-    --green: #34c38f;
-    --green-bg: #14352a;
-    /* 7.7:1. */
-    --paid: #34c38f;
-    --on-paid: #0b1f17;
-    --card-shadow: none;
+/* Dark mode, set by data-theme (see the top of this file). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #141517;
+  --sidebar: #191a1d;
+  --surface: #1d1f22;
+  --surface-2: #25272b;
+  --active: #2c2e33;
+  --line: #2a2c30;
+  --line-2: #3a3d43;
+  /* 3.4:1 on a card. */
+  --input-line: #6b717c;
+  --ink: #ecedef;
+  --muted: #9aa0ab;
+  --nav: #c2c6ce;
+  /* Brand amber, a little softer and darker on a dark page (75% saturation,
+     48% lightness, against 92% / 50% in light mode). on-amber text on it
+     is 7.1:1, 6.2:1 on hover. */
+  --amber: #d6931f;
+  --amber-text: #f5a524;
+  --amber-text-strong: #f5a524;
+  --amber-bg: #3a2a0c;
+  --red: #ff6b6b;
+  --red-bg: #3a1e20;
+  --green: #34c38f;
+  --green-bg: #14352a;
+  /* 7.7:1. */
+  --paid: #34c38f;
+  --on-paid: #0b1f17;
+  --card-shadow: none;
 
-    --hero: #1d1f22;
-    --hero-border: #2a2c30;
+  --hero: #1d1f22;
+  --hero-border: #2a2c30;
 
-    --flow-income: #34c38f;
-    --flow-bnpl: #f5a524;
-    --flow-mix: 32%;
+  --flow-income: #34c38f;
+  --flow-bnpl: #f5a524;
+  --flow-mix: 32%;
 
-    --provider-affirm: #5b8def;
-    --provider-zip: #94a3b8;
-    --provider-afterpay: #5ee0b5;
-    --provider-klarna: #ff9bbf;
-    --provider-paypal: #a9c6f7;
-    --provider-sezzle: #5fc4d8;
-    --provider-other: #c2aa92;
+  --provider-affirm: #5b8def;
+  --provider-zip: #94a3b8;
+  --provider-afterpay: #5ee0b5;
+  --provider-klarna: #ff9bbf;
+  --provider-paypal: #a9c6f7;
+  --provider-sezzle: #5fc4d8;
+  --provider-other: #c2aa92;
 
-    --avatar-afterpay-bg: #173f35;
-    --avatar-afterpay-fg: #8ff0cf;
-    --avatar-klarna-bg: #4a2434;
-    --avatar-klarna-fg: #ffc2d6;
-    --avatar-affirm-bg: #1b2b4d;
-    --avatar-affirm-fg: #a9c3fa;
-    --avatar-paypal-bg: #1b2440;
-    --avatar-paypal-fg: #bfd2f7;
-    --avatar-sezzle-bg: #133a44;
-    --avatar-sezzle-fg: #9be3f2;
-    --avatar-zip-bg: #2a2f37;
-    --avatar-zip-fg: #cbd5e1;
-    --avatar-other-bg: #3a3029;
-    --avatar-other-fg: #e3d2c1;
-  }
+  --avatar-afterpay-bg: #173f35;
+  --avatar-afterpay-fg: #8ff0cf;
+  --avatar-klarna-bg: #4a2434;
+  --avatar-klarna-fg: #ffc2d6;
+  --avatar-affirm-bg: #1b2b4d;
+  --avatar-affirm-fg: #a9c3fa;
+  --avatar-paypal-bg: #1b2440;
+  --avatar-paypal-fg: #bfd2f7;
+  --avatar-sezzle-bg: #133a44;
+  --avatar-sezzle-fg: #9be3f2;
+  --avatar-zip-bg: #2a2f37;
+  --avatar-zip-fg: #cbd5e1;
+  --avatar-other-bg: #3a3029;
+  --avatar-other-fg: #e3d2c1;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* Changing the theme in Settings: colours cross-fade for --motion-base
+   while the theme-fade class is on (components/use-theme.ts adds it for that
+   long).
+   Never on page load: the head script applies the theme with no class. */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition-property:
+    background-color, color, border-color, outline-color, fill, stroke,
+    box-shadow !important;
+  transition-duration: var(--motion-base) !important;
+  transition-timing-function: var(--motion-ease) !important;
+  transition-delay: 0s !important;
 }
 
 @layer base {

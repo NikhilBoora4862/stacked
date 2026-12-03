@@ -76,7 +76,9 @@ function SearchForm({
           type="search"
           name="q"
           defaultValue={query}
-          placeholder="Search plans and stores"
+          // Shorter on the phone row, which shares its width with the bell
+          // and the Settings gear. The label says it in full.
+          placeholder={variant === "phone" ? "Search plans" : "Search plans and stores"}
           autoComplete="off"
           className="w-full min-w-0 bg-transparent text-[15px] text-ink outline-none placeholder:text-muted"
         />

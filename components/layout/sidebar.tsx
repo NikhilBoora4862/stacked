@@ -12,11 +12,12 @@ import {
 import { LogoMark } from "@/components/logo-mark";
 import { OverdueBadge } from "./overdue-badge";
 import { SampleDataNote } from "./sample-data-note";
+import { SettingsGear } from "./settings-gear";
 import { SidebarIndicator } from "./nav-indicator";
 import { SidebarLink } from "./sidebar-link";
 
 const MAIN_HREFS = ["/", "/plans", "/calendar", "/paycheck"];
-const MORE_HREFS = ["/data", "/about"];
+const MORE_HREFS = ["/settings", "/data", "/about"];
 
 /**
  * Persistent navigation on laptop and desktop (1024px and up). Phones and
@@ -83,6 +84,11 @@ export function Sidebar() {
           <ul className="relative flex flex-col gap-0.5">
             {/* 36px rows, 2px apart. */}
             <SidebarIndicator hrefs={MORE_HREFS} rowHeight={36} step={38} />
+            <li>
+              <SidebarLink href="/settings" icon={<SettingsGear />} size="small">
+                Settings
+              </SidebarLink>
+            </li>
             <li>
               <SidebarLink href="/data" icon={<DataIcon />} size="small">
                 Your data

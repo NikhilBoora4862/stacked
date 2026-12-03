@@ -8,6 +8,12 @@ import type { Plan } from "./types";
 
 export type PaletteGroup = "Go to" | "Actions" | "Plans";
 
+export type PaletteAction =
+  | "shortcuts"
+  | "theme-system"
+  | "theme-light"
+  | "theme-dark";
+
 export interface PaletteItem {
   id: string;
   group: PaletteGroup;
@@ -18,7 +24,7 @@ export interface PaletteItem {
   keywords?: string;
   /** Where Enter goes, or an action the palette runs. */
   href?: string;
-  action?: "shortcuts";
+  action?: PaletteAction;
   /** A key that does the same from anywhere ("N"). */
   shortcut?: string;
 }
@@ -28,6 +34,7 @@ const PAGES: PaletteItem[] = [
   { id: "page-plans", group: "Go to", label: "Plans", keywords: "list search", href: "/plans" },
   { id: "page-calendar", group: "Go to", label: "Calendar", keywords: "month due dates", href: "/calendar" },
   { id: "page-paycheck", group: "Go to", label: "Paycheck", keywords: "pay schedule paychecks", href: "/paycheck" },
+  { id: "page-settings", group: "Go to", label: "Settings", keywords: "preferences appearance theme", href: "/settings" },
   { id: "page-data", group: "Go to", label: "Your data", keywords: "backup", href: "/data" },
   { id: "page-about", group: "Go to", label: "About", keywords: "research why", href: "/about" },
 ];
@@ -38,6 +45,9 @@ const ACTIONS: PaletteItem[] = [
   { id: "import", group: "Actions", label: "Import data", keywords: "restore upload json", href: "/data" },
   { id: "pay-schedule", group: "Actions", label: "Edit pay schedule", keywords: "paycheck net pay salary", href: "/paycheck" },
   { id: "shortcuts", group: "Actions", label: "Keyboard shortcuts", keywords: "keys help", action: "shortcuts", shortcut: "?" },
+  { id: "theme-system", group: "Actions", label: "Theme: System", keywords: "appearance device automatic", action: "theme-system" },
+  { id: "theme-light", group: "Actions", label: "Theme: Light", keywords: "appearance light mode", action: "theme-light" },
+  { id: "theme-dark", group: "Actions", label: "Theme: Dark", keywords: "appearance dark mode night", action: "theme-dark" },
 ];
 
 /** Pages, actions, then every plan (by store), in that order. */

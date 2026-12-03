@@ -12,7 +12,9 @@ import { SampleDataNote } from "@/components/layout/sample-data-note";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Toaster } from "@/components/toast";
 import { CommandPalette } from "@/components/command-palette";
+import { ThemeSync } from "@/components/theme-sync";
 import { SITE_URL } from "@/lib/site";
+import { THEME_PAGE_COLOR, THEME_SCRIPT } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
@@ -53,19 +55,31 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  // Tells the browser both themes are supported before any CSS loads, so the
-  // first paint and native controls already match the OS setting.
+  // Tells the browser both themes are supported before any CSS loads. The
+  // head script then sets the one in use (Settings, or the OS setting).
   colorScheme: "light dark",
-  // Mobile browser toolbar matches the page background in each theme.
+  // Mobile browser toolbar matches the page background in each theme. The
+  // head script rewrites both to the chosen theme's colour.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f5f7" },
-    { media: "(prefers-color-scheme: dark)", color: "#141517" },
+    { media: "(prefers-color-scheme: light)", color: THEME_PAGE_COLOR.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_PAGE_COLOR.dark },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${manrope.variable} h-full`}>
+    // suppressHydrationWarning: the head script sets data-theme and
+    // color-scheme on <html> before React hydrates.
+    <html
+      lang="en"
+      className={`${manrope.variable} h-full`}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* Light or dark before first paint, so a saved choice never
+            flashes the other theme (lib/theme.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       {/* Phones and tablets: room at the bottom so the last content scrolls
           clear of the floating nav (24px + 72px) and the + button above it. */}
       <body className="flex min-h-full flex-col pb-[calc(184px+env(safe-area-inset-bottom))] lg:pb-0">
@@ -133,6 +147,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <CommandPalette />
         <Analytics />
         <DemoModeSync />
+        <ThemeSync />
       </body>
     </html>
   );

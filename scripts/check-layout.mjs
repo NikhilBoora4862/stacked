@@ -31,7 +31,7 @@ const CHROME =
   process.env.CHROME_PATH ??
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
-const EMPTY_PAGES = ["/", "/plans", "/plans/new", "/calendar", "/paycheck", "/data", "/about"];
+const EMPTY_PAGES = ["/", "/plans", "/plans/new", "/calendar", "/paycheck", "/data", "/about", "/settings"];
 const SAMPLE_PAGES = [
   "/",
   "/plans",
@@ -44,6 +44,7 @@ const SAMPLE_PAGES = [
   "/paycheck",
   "/data",
   "/about",
+  "/settings",
   "/not-a-page",
 ];
 

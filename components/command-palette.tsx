@@ -19,6 +19,7 @@ import {
   type PaletteItem,
 } from "@/lib/palette";
 import { cn } from "@/lib/utils";
+import { setThemePreference } from "./use-theme";
 
 const BACKDROP =
   "fixed inset-0 z-50 bg-black/30 transition-opacity duration-(--motion-fast) ease-motion supports-backdrop-filter:backdrop-blur-xs data-ending-style:opacity-0 data-starting-style:opacity-0";
@@ -67,6 +68,9 @@ export function CommandPalette() {
   function run(item: PaletteItem) {
     setOpen(false);
     if (item.action === "shortcuts") setHelpOpen(true);
+    else if (item.action === "theme-system") setThemePreference("system");
+    else if (item.action === "theme-light") setThemePreference("light");
+    else if (item.action === "theme-dark") setThemePreference("dark");
     else if (item.href) router.push(item.href);
   }
 

@@ -13,6 +13,20 @@ describe("paletteItems", () => {
     expect(items.filter((i) => i.group === "Plans").map((i) => i.label)).toEqual(["Café Nero", "Zara"]);
     expect(items.at(-1)?.href).toBe("/plans/view?id=b");
   });
+
+  it("goes to Settings and switches the theme", () => {
+    expect(items.find((i) => i.label === "Settings")).toMatchObject({
+      group: "Go to",
+      href: "/settings",
+    });
+    expect(
+      items.filter((i) => i.label.startsWith("Theme:")).map((i) => [i.label, i.action]),
+    ).toEqual([
+      ["Theme: System", "theme-system"],
+      ["Theme: Light", "theme-light"],
+      ["Theme: Dark", "theme-dark"],
+    ]);
+  });
 });
 
 describe("filterPalette", () => {
@@ -32,6 +46,7 @@ describe("filterPalette", () => {
   it("needs every word, and puts labels starting with the query first", () => {
     expect(labels("export backup")).toEqual(["Export data"]);
     expect(labels("pay")[0]).toBe("Paycheck");
+    expect(labels("dark mode")).toEqual(["Theme: Dark"]);
   });
 });
 

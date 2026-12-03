@@ -163,6 +163,23 @@ Icons are 1.8px-stroke line icons: `components/icons.tsx` (paths from the
 mockups) and lucide with `strokeWidth={1.8}`. Icons in the 34px chips are
 18px at a 2px stroke, as drawn.
 
+## Motion
+
+Motion only answers something the user did or a change in their data:
+never on page load, never on scroll. No glows, pulses or sparkles.
+
+- **One curve:** `cubic-bezier(.2,.8,.2,1)` (`--motion-ease`, Tailwind
+  `ease-motion`, `easeMotion` in `lib/motion.ts` for JavaScript).
+- **Durations:** `--motion-fast` 200ms (hovers, presses), `--motion-base`
+  320ms (indicators, sheets), `--motion-slow` 600ms (count-up, rolling
+  digits, bars), `--motion-slower` 700ms (rings). `--motion-stagger` 90ms
+  between staggered items.
+- **Reduced motion:** the `prefers-reduced-motion` block in `globals.css`
+  zeroes every token, duration and delay. JavaScript reads its durations
+  from the tokens (`motionDuration()`), so it stops too.
+- **Undo:** every status change and every destructive action shows a toast
+  with Undo for 5 seconds (Ctrl/Cmd+Z works while it's up).
+
 ## Shell and breakpoints
 
 | Width | Shell | Dashboard |

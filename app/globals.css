@@ -7,6 +7,12 @@
    instantly. */
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
+/* Motion: one curve for everything (Tailwind's ease-motion). Durations are
+   the --motion-* variables below. */
+@theme {
+  --ease-motion: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 @theme inline {
   --font-sans: var(--font-manrope), system-ui, sans-serif;
 
@@ -105,6 +111,17 @@
 :root {
   /* Native controls (date picker icon, scrollbars, selects) match the theme. */
   color-scheme: light dark;
+
+  /* Motion tokens. Motion only answers a user action or a data change. CSS
+     uses them directly; JavaScript animations (count-up) read the durations
+     from here, so the reduced-motion block below turns those off too. */
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-fast: 200ms;
+  --motion-base: 320ms;
+  --motion-slow: 600ms;
+  --motion-slower: 700ms;
+  /* The gap between staggered items (paycheck bar segments). */
+  --motion-stagger: 90ms;
 
   /* Light mode. Tokens: see DESIGN.md. */
   --page: #f4f5f7;
@@ -264,13 +281,59 @@
 /* Reduced motion: dialogs appear without fading or zooming, the loading
    skeleton stops pulsing, and hovers change without easing. */
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+    --motion-slower: 0ms;
+    --motion-stagger: 0ms;
+  }
   *,
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Keyframes for the motion above. Each runs once, on an action or a data
+   change. */
+@keyframes roll-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+@keyframes roll-down {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes pop-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 

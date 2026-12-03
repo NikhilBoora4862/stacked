@@ -17,7 +17,7 @@ export function AddPlanButton() {
       <Link
         href="/plans/new"
         aria-label="Add a plan"
-        className="fixed right-[max(18px,calc(50%-206px))] bottom-[calc(max(24px,env(safe-area-inset-bottom))+88px)] z-30 grid size-[60px] place-items-center rounded-full bg-amber text-on-amber shadow-[0_8px_20px_-6px_rgba(180,83,9,0.55)] lg:hidden"
+        className="fixed right-[max(20px,calc(50%-204px))] bottom-[calc(max(24px,env(safe-area-inset-bottom))+88px)] z-30 grid size-[60px] place-items-center rounded-full bg-amber text-on-amber shadow-[0_8px_20px_-6px_rgba(180,83,9,0.55)] lg:hidden"
       >
         <PlusIcon size={26} />
       </Link>

@@ -182,7 +182,7 @@ mockups) and lucide with `strokeWidth={1.8}`. Icons in the 34px chips are
 - **Phone shell**: the bell links to the dashboard's Coming up list and
   shows a red dot (and the count, for screen readers) when something is
   overdue. Search submits to `/plans?q=`.
-- **Container** (`PAGE_CONTAINER`): 448px max with 18px sides on phones.
+- **Container** (`PAGE_CONTAINER`): 448px max with 20px sides on phones.
   From tablets up it is fluid, filling the space (beside the sidebar from
   1024px) with 24px sides, 28px from 1024px and 40px from 1536px. No max
   width.

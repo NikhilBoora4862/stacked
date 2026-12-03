@@ -136,7 +136,7 @@ function RingRow({ plans }: { plans: PlanProgress[] }) {
       {/* Runs to the screen edges and scrolls sideways; each ring is a link.
           `relative` keeps the absolutely positioned screen-reader text inside
           the scroller, so it can't widen the page. */}
-      <ul className="relative -mx-[18px] flex gap-3.5 overflow-x-auto px-[18px] pb-1">
+      <ul className="relative -mx-5 flex gap-3.5 overflow-x-auto px-5 pb-1">
         {plans.map((p) => (
           <li key={p.planId} className="w-[72px] flex-none">
             <Link

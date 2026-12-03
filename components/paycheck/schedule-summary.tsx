@@ -13,10 +13,11 @@ export function ScheduleSummary({
   return (
     <div className="surface flex items-center justify-between gap-3 py-2 pr-2.5 pl-5">
       <p className="text-sm">
-        <span className="font-semibold">
+        {/* Phones: frequency, then take-home, on two lines. */}
+        <span className="block font-semibold md:inline">
           {frequencyLabel(schedule.frequency)}
         </span>
-        <span className="text-muted">, </span>
+        <span className="hidden text-muted md:inline">, </span>
         <span className="font-semibold">
           {formatCents(schedule.netPayCents)}
         </span>

@@ -44,9 +44,16 @@ export function showsYear(iso: ISODate, today: ISODate): boolean {
   return iso.slice(0, 4) !== today.slice(0, 4);
 }
 
+/** "Mar 6, 2027": always with the year, for dates that stand alone. */
+export function formatDateWithYear(iso: ISODate): string {
+  return format(toDate(iso), "MMM d, yyyy");
+}
+
 /** "Mar 6", or "Mar 6, 2027" when not in `today`'s year. */
 export function formatDueDate(iso: ISODate, today: ISODate): string {
-  return format(toDate(iso), showsYear(iso, today) ? "MMM d, yyyy" : "MMM d");
+  return showsYear(iso, today)
+    ? formatDateWithYear(iso)
+    : format(toDate(iso), "MMM d");
 }
 
 /**

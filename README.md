@@ -4,6 +4,8 @@
 
 **Live: [stackedtracker.vercel.app](https://stackedtracker.vercel.app)** · no sign-up. Tap "Try with sample data" to look around first.
 
+Built by [Nikhil Boora](https://github.com/NikhilBoora4862). Published Dec 4, 2026.
+
 Stacked is a free web app that shows all of your Buy Now, Pay Later (BNPL) plans in one place. You add your plans from Afterpay, Klarna, Affirm, PayPal Pay in 4, Sezzle, Zip, or any other provider. Stacked then works out every upcoming payment and shows what you owe in total, when each payment is due, and how much of your next paycheck is already committed.
 
 Everything runs in your browser. There's no account and no server, and your financial data never leaves your device.

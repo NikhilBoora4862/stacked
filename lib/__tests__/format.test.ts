@@ -3,6 +3,7 @@ import {
   formatCents,
   formatCentsCompact,
   formatDateRange,
+  formatDateWithYear,
   formatDueDate,
   formatLongDate,
   formatMonthYear,
@@ -191,5 +192,13 @@ describe("formatDateRange with alwaysYear", () => {
     expect(
       formatDateRange("2026-12-18", "2027-01-14", "2026-12-01", { alwaysYear: true }),
     ).toBe("Dec 18, 2026 – Jan 14, 2027");
+  });
+});
+
+describe("formatDateWithYear", () => {
+  it("always shows the year, with no leading zero on the day", () => {
+    expect(formatDateWithYear("2026-12-04")).toBe("Dec 4, 2026");
+    expect(formatDateWithYear("2027-01-31")).toBe("Jan 31, 2027");
+    expect(formatDateWithYear("2028-02-29")).toBe("Feb 29, 2028");
   });
 });

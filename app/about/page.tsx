@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PageBody, PageHeader } from "@/components/layout/page-header";
-import { AUTHOR_NAME } from "@/lib/site";
+import { formatDateWithYear } from "@/lib/format";
+import { AUTHOR_NAME, PUBLISHED } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Why I built this",
@@ -112,7 +113,10 @@ export default function AboutPage() {
         >
           {PAPER_TITLE} (PDF)
         </a>
-        <p className="text-sm text-muted">Built by {AUTHOR_NAME}</p>
+        <p className="text-sm text-muted">
+          Built by {AUTHOR_NAME}. Published{" "}
+          <time dateTime={PUBLISHED}>{formatDateWithYear(PUBLISHED)}</time>.
+        </p>
       </section>
 
       <Link

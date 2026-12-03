@@ -13,7 +13,8 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Toaster } from "@/components/toast";
 import { CommandPalette } from "@/components/command-palette";
 import { ThemeSync } from "@/components/theme-sync";
-import { AUTHOR_NAME, AUTHOR_URL, SITE_URL } from "@/lib/site";
+import { formatDateWithYear } from "@/lib/format";
+import { AUTHOR_NAME, AUTHOR_URL, PUBLISHED, SITE_URL } from "@/lib/site";
 import { THEME_PAGE_COLOR, THEME_SCRIPT } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -141,6 +142,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               >
                 {AUTHOR_NAME}
               </a>
+              . Published{" "}
+              <time dateTime={PUBLISHED}>{formatDateWithYear(PUBLISHED)}</time>.
             </p>
             <p
               className={cn(

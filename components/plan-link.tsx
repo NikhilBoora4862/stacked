@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { ComponentProps, MouseEvent } from "react";
 import { motionDuration } from "@/lib/motion";
 import { morphName, shouldMorph } from "@/lib/view-transition";
+import { pageShown, startPageTransition } from "./page-transitions";
 
 /** How long the plan page gets to show its avatar before the morph gives up. */
 const TARGET_TIMEOUT_MS = 1500;
@@ -14,7 +15,8 @@ const TARGET_TIMEOUT_MS = 1500;
  * is allowed), the store avatar and the amount on the card or ring move
  * into place on the plan page: the parts marked data-morph inside the
  * nearest data-morph-scope (or the link) are named for the old snapshot,
- * and the plan page names its own with data-morph-target (globals.css).
+ * and the plan page names its own with data-morph-target (globals.css),
+ * while the rest of the page slides in as on any route change (forward).
  * Otherwise, or on a click that opens a new tab, it's a normal Link.
  */
 export function PlanLink({ href, onClick, ...props }: ComponentProps<typeof Link> & { href: string }) {
@@ -43,17 +45,23 @@ export function PlanLink({ href, onClick, ...props }: ComponentProps<typeof Link
     const parts = [...scope.querySelectorAll<HTMLElement>("[data-morph]")];
     for (const el of parts) el.style.viewTransitionName = morphName(el.dataset.morph!);
 
-    const transition = document.startViewTransition(async () => {
+    startPageTransition("forward", async () => {
       // The old snapshot is taken; the names now belong to the plan page.
       for (const el of parts) el.style.viewTransitionName = "";
       router.push(href);
-      await planPageShown();
+      await Promise.all([planPageShown(), pageShown("/plans/view")]);
     });
-    // A skipped transition (another navigation, a timeout) still navigates.
-    transition.finished.catch(() => {});
   }
 
-  return <Link href={href} onClick={handleClick} {...props} />;
+  // data-page-transition="manual": the shared click handler leaves it be.
+  return (
+    <Link
+      href={href}
+      onClick={handleClick}
+      data-page-transition="manual"
+      {...props}
+    />
+  );
 }
 
 /** Resolves once the plan page's avatar is in the document, or on timeout. */

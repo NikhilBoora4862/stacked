@@ -1,9 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
+import { Glide } from "@/components/glide";
 import { indicatorPosition } from "@/lib/nav";
-import { cn } from "@/lib/utils";
 
 /**
  * Where a nav's indicator is: the current item, or (faded out) the last
@@ -18,32 +18,8 @@ export function useNavIndicator(hrefs: readonly string[]) {
   return position;
 }
 
-/**
- * The highlight behind a nav's current item. It slides to a new item (the
- * shared curve, --motion-base) only when the page changes; it's simply in
- * place on first load. `style` places it for item `index`.
- */
-export function NavIndicator({
-  visible,
-  className,
-  style,
-}: {
-  visible: boolean;
-  className?: string;
-  style: CSSProperties;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "pointer-events-none absolute transition-[transform,opacity] duration-(--motion-base) ease-motion",
-        !visible && "opacity-0",
-        className,
-      )}
-      style={style}
-    />
-  );
-}
+/** The highlight behind a nav's current item: the shared Glide. */
+export const NavIndicator = Glide;
 
 /** The sidebar's indicator: rows `step` px apart, inside a relative list. */
 export function SidebarIndicator({

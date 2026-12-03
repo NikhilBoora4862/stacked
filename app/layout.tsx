@@ -12,6 +12,7 @@ import { SampleDataNote } from "@/components/layout/sample-data-note";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Toaster } from "@/components/toast";
 import { CommandPalette } from "@/components/command-palette";
+import { PageTransitions } from "@/components/page-transitions";
 import { RouteMemory } from "@/components/route-memory";
 import { ThemeSync } from "@/components/theme-sync";
 import { formatDateWithYear } from "@/lib/format";
@@ -168,6 +169,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <DemoModeSync />
         <ThemeSync />
         <RouteMemory />
+        <PageTransitions />
       </body>
     </html>
   );

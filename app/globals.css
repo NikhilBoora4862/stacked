@@ -167,6 +167,10 @@
   --card-shadow:
     0 1px 2px rgba(16, 24, 40, 0.04),
     0 1px 3px rgba(16, 24, 40, 0.06);
+  /* A lifted card (hover, focus): the same contact edge, a deeper spread. */
+  --lift-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.06),
+    0 8px 20px -8px rgba(16, 24, 40, 0.18);
 
   --hero: #17191e;
   --hero-border: transparent;
@@ -235,6 +239,7 @@
   --paid: #34c38f;
   --on-paid: #0b1f17;
   --card-shadow: none;
+  --lift-shadow: none;
 
   --hero: #1d1f22;
   --hero-border: #2a2c30;
@@ -310,8 +315,8 @@ html.theme-fade *::after {
   }
 }
 
-/* Reduced motion: dialogs appear without fading or zooming, the loading
-   skeleton stops pulsing, and hovers change without easing. */
+/* Reduced motion: every transition and animation ends at once, and the
+   shared pieces keep their end state without moving. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-fast: 0ms;
@@ -331,6 +336,29 @@ html.theme-fade *::after {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+  /* The shared pieces (below) keep their end states without moving: no
+     press shrink, no rise or slide, no scale; the stronger edge, the
+     tooltip, the revealed actions and the drawn underline simply appear. */
+  .press:active,
+  .lift:active,
+  .lift-row:active,
+  .dialog-popup {
+    scale: none !important;
+  }
+  .lift,
+  .lift-nudge,
+  .tip,
+  .row-reveal {
+    translate: none !important;
+  }
+  .turn {
+    rotate: none !important;
+  }
+  .nav-pop,
+  .pop-in,
+  .swap-in {
+    animation: none !important;
   }
 }
 
@@ -475,6 +503,302 @@ html.theme-fade *::after {
   to {
     transform: translateY(0);
     opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Shared motion pieces (DESIGN.md, Motion). Components use these by class
+   name instead of writing their own effects. All of them answer a user
+   action: hover (only inside @media (hover: hover), so a tap on a phone
+   never leaves one stuck), focus, press, open, close or select. Durations
+   are the --motion-* tokens, so the reduced-motion block above stops them.
+
+   Resting styles are in the components layer, so a utility class can still
+   override them (a fixed + button, a card's own padding). The state rules
+   (hover, focus, press, open) are unlayered, so they win over utilities
+   such as a card's border-line and shadow-card.
+   ------------------------------------------------------------------------ */
+@layer components {
+  /* Press: a button shrinks to 97% while pressed; its colours ease on
+     hover. */
+  .press {
+    transition-property:
+      color, background-color, border-color, text-decoration-color, opacity,
+      scale;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--motion-ease);
+  }
+
+  /* Card lift: a card rises 3px with a stronger edge on hover or keyboard
+     focus (its own or a control's inside it); .lift-nudge inside moves 3px
+     right; pressing shrinks it to 98%. .lift-row is the same for a row in a
+     list: a fill instead of a rise. */
+  .lift,
+  .lift-row {
+    transition-property: translate, scale, border-color, box-shadow,
+      background-color;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--motion-ease);
+  }
+  .lift-nudge {
+    transition: translate var(--motion-fast) var(--motion-ease);
+  }
+
+  /* Link underline: drawn left to right on hover and keyboard focus, as
+     the colour eases. A link in running text keeps a faint resting
+     underline (.link-draw-rest), so it never relies on colour alone; the
+     drawn line covers it. When the link is a taller box (a 44px tap
+     target), .link-draw goes on the text inside and .link-draw-host on the
+     link. */
+  .link-draw {
+    position: relative;
+    text-decoration-line: none;
+    transition: color var(--motion-fast) var(--motion-ease);
+  }
+  .link-draw::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 1.5px;
+    border-radius: 1px;
+    background-color: currentColor;
+    pointer-events: none;
+    scale: 0 1;
+    transform-origin: left;
+    transition: scale var(--motion-base) var(--motion-ease);
+  }
+  .link-draw-rest {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  }
+  .link-draw-rest::before {
+    bottom: -0.5px;
+  }
+
+  /* Icon buttons: a tooltip (the button's name, aria-hidden: the button's
+     own label is what's announced) fades in and rises 4px after a short
+     wait on hover or keyboard focus, and goes at once. .turn turns 90° while
+     its .turn-host is hovered (the plus). */
+  .tip-host {
+    position: relative;
+  }
+  .tip {
+    position: absolute;
+    z-index: 40;
+    border-radius: 6px;
+    background-color: var(--ink);
+    padding: 4px 8px;
+    color: var(--page);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    translate: 0 4px;
+    transition:
+      opacity var(--motion-fast) var(--motion-ease),
+      translate var(--motion-fast) var(--motion-ease);
+  }
+  .tip[data-side="bottom"] {
+    top: calc(100% + 6px);
+  }
+  .tip[data-side="top"] {
+    bottom: calc(100% + 6px);
+  }
+  .tip[data-side="left"] {
+    top: 50%;
+    right: calc(100% + 8px);
+    transform: translateY(-50%);
+  }
+  .tip[data-align="center"] {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .tip[data-align="end"] {
+    right: 0;
+  }
+  .tip[data-align="start"] {
+    left: 0;
+  }
+  .turn {
+    transition: rotate var(--motion-base) var(--motion-ease);
+  }
+
+  /* Sliding highlight: the one highlight behind the current item of the
+     sidebar, the bottom nav, tabs and segmented controls (Glide). Placed
+     with translate (and scale for an underline), it glides to a new item
+     and is simply in place on load. */
+  .glide {
+    pointer-events: none;
+    transition-property: translate, scale, transform, opacity;
+    transition-duration: var(--motion-base);
+    transition-timing-function: var(--motion-ease);
+  }
+  /* The phone nav's icon, once, when its tab becomes current. */
+  .nav-pop {
+    animation: nav-pop var(--motion-base) var(--motion-ease);
+  }
+
+  /* Field focus: the 3px focus ring (ring-3, a box-shadow) grows out from
+     the edge as the border takes the amber. */
+  .field {
+    transition-property: border-color, box-shadow, background-color, color;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--motion-ease);
+  }
+  /* Something appearing at a tap (a search field's clear button). */
+  .pop-in {
+    animation: pop-in var(--motion-fast) var(--motion-ease) both;
+  }
+  /* New content replacing old in place (the palette's results). */
+  .swap-in {
+    animation: fade-in var(--motion-fast) var(--motion-ease) both;
+  }
+
+  /* Dialogs: the page dims and the dialog scales up from 95% (the command
+     palette from 96%); closing runs it in reverse. Base UI sets
+     data-starting-style and data-ending-style. */
+  .dialog-backdrop {
+    transition: opacity var(--motion-fast) var(--motion-ease);
+  }
+  .dialog-popup {
+    transition-property: scale, opacity;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--motion-ease);
+  }
+}
+
+/* The shared pieces' states (see above: unlayered on purpose). */
+.press:active:not(:disabled, [aria-disabled="true"], [data-disabled]) {
+  scale: 0.97;
+}
+@media (hover: hover) {
+  .lift:hover {
+    translate: 0 -3px;
+    border-color: var(--line-2);
+    box-shadow: var(--lift-shadow);
+  }
+  .lift:hover .lift-nudge {
+    translate: 3px 0;
+  }
+  .lift-row:hover {
+    background-color: var(--surface-2);
+  }
+  .link-draw:hover::before,
+  .link-draw-host:hover .link-draw::before {
+    scale: 1 1;
+  }
+  .tip-host:hover > .tip {
+    opacity: 1;
+    translate: 0 0;
+    transition-delay: var(--motion-fast);
+  }
+  .turn-host:hover .turn {
+    rotate: 90deg;
+  }
+  /* Row actions: on devices with hover, a row's secondary actions (More)
+     wait 8px to the side, faded, and slide in on hover or focus-within.
+     Touch screens always show them. */
+  .row-reveal {
+    opacity: 0;
+    translate: 8px 0;
+    transition:
+      opacity var(--motion-fast) var(--motion-ease),
+      translate var(--motion-fast) var(--motion-ease);
+  }
+  .row-host:is(:hover, :focus-within) .row-reveal {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.lift:is(:focus-visible, :has(:focus-visible)) {
+  translate: 0 -3px;
+  border-color: var(--line-2);
+  box-shadow: var(--lift-shadow);
+}
+.lift:is(:focus-visible, :has(:focus-visible)) .lift-nudge {
+  translate: 3px 0;
+}
+.lift-row:is(:focus-visible, :has(:focus-visible)) {
+  background-color: var(--surface-2);
+}
+.lift:active,
+.lift-row:active {
+  scale: 0.98;
+}
+.link-draw:focus-visible::before,
+.link-draw-host:focus-visible .link-draw::before {
+  scale: 1 1;
+}
+.tip-host:focus-visible > .tip {
+  opacity: 1;
+  translate: 0 0;
+  transition-delay: var(--motion-fast);
+}
+.dialog-backdrop:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+.dialog-popup:is([data-starting-style], [data-ending-style]) {
+  scale: 0.95;
+  opacity: 0;
+}
+.dialog-popup.palette-popup:is([data-starting-style], [data-ending-style]) {
+  scale: 0.96;
+}
+
+@keyframes nav-pop {
+  from {
+    scale: 0.8;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+/* Route changes (components/page-transitions.tsx): only <main> and the
+   footer take part, while html has data-page-transition. The old page
+   fades and slides 16px out; the new one slides in from the side you're
+   moving toward: forward from the right, back from the left. The shell
+   (sidebar, top row, bottom nav) doesn't move. */
+html[data-page-transition="forward"] {
+  --page-shift: 16px;
+}
+html[data-page-transition="back"] {
+  --page-shift: -16px;
+}
+html[data-page-transition]::view-transition-old(root) {
+  display: none;
+}
+html[data-page-transition]::view-transition-new(root) {
+  animation: none;
+}
+html[data-page-transition]::view-transition-group(page),
+html[data-page-transition]::view-transition-group(page-footer) {
+  animation: none;
+}
+html[data-page-transition]::view-transition-old(page),
+html[data-page-transition]::view-transition-old(page-footer) {
+  animation: page-out var(--motion-base) var(--motion-ease) both;
+}
+html[data-page-transition]::view-transition-new(page),
+html[data-page-transition]::view-transition-new(page-footer) {
+  animation: page-in var(--motion-base) var(--motion-ease) both;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    translate: calc(-1 * var(--page-shift)) 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: var(--page-shift) 0;
   }
 }
 

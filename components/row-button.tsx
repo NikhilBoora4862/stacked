@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
  * A small button inside a list row: a 44px phone tap target that looks like
  * the 32px small button. The button's box is 44px tall and pulled back by
  * 6px above and below (negative margins), so the row is no taller; the
- * visible outline, hover fill, focus outline and press are on the inner box.
+ * visible outline, hover fill and focus outline are on the inner box; the
+ * shared press shrinks the whole button.
  */
 export function RowButton({
   variant = "outline",
@@ -23,7 +24,7 @@ export function RowButton({
     <button
       type="button"
       className={cn(
-        "group/row relative -my-1.5 flex h-11 min-w-11 shrink-0 items-center justify-center outline-none",
+        "group/row press relative -my-1.5 flex h-11 min-w-11 shrink-0 items-center justify-center outline-none",
         className,
       )}
       {...props}
@@ -31,7 +32,7 @@ export function RowButton({
       <span
         className={cn(
           buttonVariants({ variant, size: icon ? "icon-sm" : "sm" }),
-          "pointer-events-none group-hover/row:bg-surface-2 group-focus-visible/row:outline-2 group-focus-visible/row:outline-offset-2 group-focus-visible/row:outline-amber-text group-active/row:scale-[.97]",
+          "pointer-events-none group-hover/row:bg-surface-2 group-focus-visible/row:outline-2 group-focus-visible/row:outline-offset-2 group-focus-visible/row:outline-amber-text",
           variant === "outline" && "bg-transparent font-semibold",
           icon && "rounded-[9px] text-muted",
         )}

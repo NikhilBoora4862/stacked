@@ -5,11 +5,11 @@ import { cn } from "cn"
 /*
  * Buttons are rounded rectangles (10px), never pills. Primary is brand amber
  * with near-black text; outline is a surface with a line-2 edge. Focus uses
- * the global 2px amber outline from globals.css. Pressing one scales it to
- * 97% (the shared motion curve, --motion-fast).
+ * the global 2px amber outline from globals.css. Motion is the shared
+ * `press` (globals.css): 97% while pressed, colours easing on hover.
  */
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-[color,background-color,border-color,transform] duration-(--motion-fast) ease-motion select-none active:not-aria-[haspopup]:not-aria-disabled:scale-[.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap press select-none disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {

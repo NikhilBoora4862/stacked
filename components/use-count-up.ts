@@ -3,13 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { countUpStart, interpolateCents } from "@/lib/count-up";
 import { easeMotion, motionDuration } from "@/lib/motion";
-
-/**
- * The amount each keyed number last settled on, for this browser tab. Lets
- * a total count from its old value when you come back to it after adding or
- * deleting a plan on another page.
- */
-const remembered = new Map<string, number>();
+import { recallValue, rememberValue } from "./motion-memory";
 
 /**
  * `value`, animated: when it changes, counts from the old amount to the new
@@ -18,13 +12,13 @@ const remembered = new Map<string, number>();
  */
 export function useCountUp(value: number, memoryKey?: string): number {
   const [start] = useState(() =>
-    countUpStart(memoryKey ? remembered.get(memoryKey) : undefined, value),
+    countUpStart(recallValue(memoryKey), value),
   );
   const [display, setDisplay] = useState(start ?? value);
   const shown = useRef(start ?? value);
 
   useEffect(() => {
-    if (memoryKey) remembered.set(memoryKey, value);
+    rememberValue(memoryKey, value);
     const from = shown.current;
     if (from === value) return;
     const duration = motionDuration("slow");

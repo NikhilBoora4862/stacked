@@ -87,6 +87,9 @@ export function StatTiles({
                 <Money
                   cents={tile.cents}
                   signed
+                  // What's left of the check rolls its changed digits; the
+                  // totals count up.
+                  roll={animate && tile.key === "left" ? TILE_MEMORY.left : undefined}
                   countUp={animate ? TILE_MEMORY[tile.key] : undefined}
                 />
               )}

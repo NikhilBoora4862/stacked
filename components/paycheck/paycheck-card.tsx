@@ -6,6 +6,7 @@ import {
 } from "@/lib/format";
 import type { PaycheckRow } from "@/lib/paycheck";
 import { cn } from "@/lib/utils";
+import { RollingAmount } from "@/components/rolling";
 import { CommitmentBar } from "./commitment-bar";
 
 export function PaycheckCard({
@@ -76,7 +77,10 @@ export function PaycheckCard({
               over && check.remainingCents < 0 && "text-red",
             )}
           >
-            {formatCents(Math.abs(check.remainingCents))}
+            <RollingAmount
+              cents={Math.abs(check.remainingCents)}
+              memoryKey={`paycheck-left-${check.payDate}`}
+            />
           </dd>
         </div>
       </dl>

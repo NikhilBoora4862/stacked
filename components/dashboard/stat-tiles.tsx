@@ -6,8 +6,8 @@ import {
   PlansIcon,
   WalletIcon,
 } from "@/components/icons";
+import { Money } from "@/components/money";
 import type { StatTile, StatTileKey } from "@/lib/dashboard";
-import { formatSignedCents } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Each tile's icon chip: a tinted square with a line icon. */
@@ -73,7 +73,7 @@ export function StatTiles({
               {tile.cents === null ? (
                 <span className="text-muted">Not set</span>
               ) : (
-                formatSignedCents(tile.cents)
+                <Money cents={tile.cents} signed />
               )}
             </dd>
             <dd className="mt-1 text-[13px] text-muted wrap-anywhere">

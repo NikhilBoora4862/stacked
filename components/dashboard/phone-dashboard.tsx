@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ClockIcon } from "@/components/icons";
+import { Money } from "@/components/money";
 import { PlanRing } from "@/components/plan-ring";
 import { StoreAvatar } from "@/components/store-avatar";
 import {
@@ -88,7 +89,7 @@ function TotalOwedCard({
             Total owed
           </h2>
           <p className="mt-0.5 text-4xl font-extrabold tracking-[-0.02em]">
-            {formatCents(totalOwedCents)}
+            <Money cents={totalOwedCents} />
           </p>
         </div>
         <span className="mt-1 rounded-md bg-hero-chip px-[9px] py-[5px] text-xs font-semibold">

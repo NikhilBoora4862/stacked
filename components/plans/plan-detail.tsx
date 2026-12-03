@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { PencilIcon, Trash2Icon } from "lucide-react";
+import { Money } from "@/components/money";
 import { StoreAvatar } from "@/components/store-avatar";
 import { PageBody, PageHeader, PageSkeleton } from "@/components/layout/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -94,7 +95,7 @@ export function PlanDetail() {
 
           <p className="mt-5 text-sm font-semibold text-muted">Still to pay</p>
           <p className="mt-1 text-[34px] leading-tight font-extrabold tracking-[-0.02em]">
-            {formatCents(s.remainingCents)}
+            <Money cents={s.remainingCents} />
           </p>
 
           <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4 text-[13px]">

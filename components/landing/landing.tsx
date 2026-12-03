@@ -52,14 +52,22 @@ export function Landing({ today }: { today: string }) {
         </p>
 
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-          <Button size="lg" onClick={tryDemo} disabled={loading}>
+          <Button
+            size="lg"
+            className={LANDING_CTA}
+            onClick={tryDemo}
+            disabled={loading}
+          >
             {loading ? "Loading sample data…" : "Try with sample data"}
           </Button>
           <Link
             href="/plans/new"
-            className={buttonVariants({ variant: "outline", size: "lg" })}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "lg" }),
+              LANDING_CTA,
+            )}
           >
-            <PlusIcon size={16} /> Add your own plans
+            <PlusIcon size={18} /> Add your own plans
           </Link>
         </div>
         {error && (
@@ -117,6 +125,9 @@ export function Landing({ today }: { today: string }) {
     </div>
   );
 }
+
+/** The landing page's two calls to action: larger than buttons elsewhere. */
+const LANDING_CTA = "h-[54px] gap-2 px-7 text-base md:text-[17px]";
 
 const FEATURES: { title: string; body: string }[] = [
   {

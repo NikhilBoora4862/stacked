@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { DueBeforePayday } from "./due-before-payday";
 import { PayScheduleForm } from "./pay-schedule-form";
 import { PaycheckCard } from "./paycheck-card";
+import { PaycheckDeck } from "./paycheck-deck";
 import { ScheduleSummary } from "./schedule-summary";
 
 export function PaycheckView() {
@@ -104,14 +105,11 @@ export function PaycheckView() {
           today={today}
           className="lg:sticky lg:top-10"
         />
-        <ol
-          className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3 md:gap-4"
-          aria-label="Upcoming paychecks"
-        >
+        <PaycheckDeck count={view.paychecks.length}>
           {view.paychecks.map((check) => (
             <PaycheckCard key={check.payDate} check={check} today={today} />
           ))}
-        </ol>
+        </PaycheckDeck>
       </div>
     </div>
   );

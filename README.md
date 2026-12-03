@@ -28,7 +28,8 @@ The paper argues that splitting a purchase into small payments makes it feel che
 - **Supported plan types:** Pay in 4, pay in 30 days, and monthly installments with APR, using standard amortization.
 - **Demo mode:** "Try with sample data" loads realistic example plans without touching your own data.
 - **Export and import:** back up or restore everything as a JSON file.
-- **Light and dark mode** that follow your system setting, and layouts for phone, tablet, and desktop.
+- **Light and dark mode:** follows your device by default; pick System, Light, or Dark in Settings and it's remembered in this browser, with no flash of the other theme on load.
+- **Layouts for phone, tablet, and desktop.**
 - **Accessible:** keyboard navigation (arrow keys move around the calendar), screen-reader labels, and WCAG AA text contrast in both themes.
 
 ## Screenshots
@@ -56,7 +57,7 @@ All screenshots use the built-in sample data.
 
 ## How it's tested
 
-The test suite has **935 tests across 30 files**, run with Vitest.
+The test suite has **949 tests across 31 files**, run with Vitest.
 
 - All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
 - The UI never does its own date or money math.
@@ -82,7 +83,7 @@ The test suite has **935 tests across 30 files**, run with Vitest.
 npm test
 ```
 
-A layout check opens every page in headless Chrome at phone width (390px), with no data and with the sample data, and fails if any page scrolls sideways. It needs Chrome and a running build:
+A layout check opens every page in headless Chrome at phone width (390px), with no data and with the sample data, and fails if any page scrolls sideways. With `--audit` it also runs 1440px and both themes, and reports text under 11px and phone tap targets under 44px. It needs Chrome and a running build:
 
 ```bash
 npm run build && npx next start -p 3100

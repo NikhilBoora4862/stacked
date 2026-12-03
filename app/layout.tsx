@@ -88,7 +88,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col pb-[calc(184px+env(safe-area-inset-bottom))] lg:pb-0">
         <a
           href="#main"
-          className="sr-only rounded-lg bg-surface px-4 py-2 text-sm font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
+          className="sr-only rounded-lg bg-surface px-4 text-sm font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:flex focus:h-11 focus:items-center"
         >
           Skip to content
         </a>

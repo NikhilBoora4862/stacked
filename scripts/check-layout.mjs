@@ -214,6 +214,40 @@ function audit(phone) {
   const name = (el) =>
     (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().replace(/\s+/g, " ").slice(0, 40);
 
+  /*
+   * The area a tap lands on: the element, grown by an absolutely positioned
+   * ::after (the app's way of enlarging a hit area, e.g. a row-wide link or
+   * a switch's 46px band) and by a <label> wrapping a field.
+   */
+  const hitBox = (el) => {
+    const r = el.getBoundingClientRect();
+    let box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    const grow = (o) => {
+      box = {
+        left: Math.min(box.left, o.left),
+        top: Math.min(box.top, o.top),
+        right: Math.max(box.right, o.right),
+        bottom: Math.max(box.bottom, o.bottom),
+      };
+    };
+    const after = getComputedStyle(el, "::after");
+    if (after.content !== "none" && after.position === "absolute") {
+      let cb = el;
+      while (cb && cb !== document.body && getComputedStyle(cb).position === "static") {
+        cb = cb.parentElement;
+      }
+      const c = (cb ?? document.body).getBoundingClientRect();
+      const px = (v) => (v === "auto" ? null : parseFloat(v));
+      const [t, rt, b, l] = [after.top, after.right, after.bottom, after.left].map(px);
+      if ([t, rt, b, l].every((v) => v !== null)) {
+        grow({ left: c.left + l, top: c.top + t, right: c.right - rt, bottom: c.bottom - b });
+      }
+    }
+    const label = el.closest("label");
+    if (label) grow(label.getBoundingClientRect());
+    return { width: box.right - box.left, height: box.bottom - box.top };
+  };
+
   const small = [];
   if (phone) {
     const selector =
@@ -222,7 +256,9 @@ function audit(phone) {
       if (!visible(el) || el.disabled) continue;
       // Links inside running text are exempt (WCAG 2.5.8 inline exception).
       if (el.tagName === "A" && getComputedStyle(el).display === "inline") continue;
-      const r = el.getBoundingClientRect();
+      // Visually hidden until focused (the skip link): not a tap target.
+      if (el.matches(".sr-only:not(:focus)")) continue;
+      const r = hitBox(el);
       if (r.height < 44 || r.width < 44) {
         small.push(`${name(el)} ${Math.round(r.width)}x${Math.round(r.height)}`);
       }

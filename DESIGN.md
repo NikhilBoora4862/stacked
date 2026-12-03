@@ -29,6 +29,7 @@ and the app matches them exactly. Nothing else is round or pill-shaped.
 | Phone element | Shape |
 |---|---|
 | Bell (top left) | 48px circle |
+| Settings gear (top right) | 48px circle, like the bell |
 | Search field (top row) | 48px tall, 24px corners |
 | Floating bottom nav | 72px tall, 36px corners; active tab 30px corners |
 | Add a plan button | 60px circle |
@@ -66,9 +67,18 @@ Sentence case everywhere. No all-caps, no letter-spaced labels, no italics.
 
 Tokens live in `app/globals.css` as CSS variables and are exposed to
 Tailwind through `@theme inline` (`bg-surface`, `text-muted`,
-`border-line`...). Dark mode follows the system setting
-(`prefers-color-scheme`); there is no toggle. Contrast figures are WCAG
-ratios against the background named.
+`border-line`...). Contrast figures are WCAG ratios against the background
+named.
+
+**Light and dark.** The dark tokens apply under `<html data-theme="dark">`
+(Tailwind's `dark:` variant follows the same attribute). The choice is
+System (the default, following `prefers-color-scheme` live), Light or Dark,
+saved in localStorage under **`stacked:theme`** (System removes the key; a
+missing or unknown value means System; storage errors are caught).
+`THEME_SCRIPT` in `lib/theme.ts` runs inline in the document head, before
+first paint, and sets `data-theme`, `color-scheme` and the browser toolbar
+colour, so a saved theme never flashes the other one. Settings and the
+command palette (Theme: System / Light / Dark) change it.
 
 ### Core
 
@@ -191,7 +201,7 @@ by segment, when you open the page (and again when the data changes).
   on), `CrossFade` (fade or slide between two values), `useShake` (one shake
   on a bad value, always with error text), `CountBadge` (bumps on a change),
   `useIndicator` (sliding underline), `SegmentedControl` (gliding
-  highlight), `Disclosure`, `BottomSheet`, `HoldToDelete`, and
+  highlight), `Disclosure`, `Collapse`, `BottomSheet`, `HoldToDelete`, and
   `useSaveProgress` (thin amber bar, then "Saved").
 - **Opening a plan** from a plan card or a ring (`PlanLink`): the store
   avatar and the amount move into place on the plan page with the View
@@ -202,6 +212,20 @@ by segment, when you open the page (and again when the data changes).
   16px the way you pressed as it fades in (`--motion-base`); Today, links
   and the back button only fade it. Web Animations on the grid's wrapper,
   so the grid keeps its focus.
+- **Settings:** opening it from another page (the sidebar, the phone
+  gear) turns the gear 90° (`--motion-slow`; it turns back when you leave)
+  and fades the content up 8px (`--motion-base`). Neither moves on a load
+  or refresh: the gear's turn is a transition, and `RouteMemory`
+  (`components/route-memory.tsx`) tells a navigation from a load.
+- **Theme change:** background, text, border and SVG colours cross-fade
+  over `--motion-base` while `html.theme-fade` is on (added by
+  `setThemePreference` for that long). The theme applied at page load
+  never animates.
+- **Exiting sample data:** the top-bar pill collapses its width as it
+  fades (`--motion-medium`) and the month slides over into its space; the
+  phone's bar and the Settings button collapse their height. Then the
+  page reloads. `Collapse` (`components/collapse.tsx`) does both, by grid
+  columns or rows `0fr` to `1fr`.
 - **Overdue cleared:** marking the last overdue payment paid counts the
   Overdue tile down to $0.00 while its red fades to ink, both over
   `--motion-slow`; Undo runs it back.
@@ -225,17 +249,29 @@ by segment, when you open the page (and again when the data changes).
 | 1024px and up (`lg`) | 232px sidebar, 64px top bar with title and toolbar | Desktop layout |
 
 - **Sidebar** (`components/layout/sidebar.tsx`): logo, a search link to
-  `/plans#search`, Dashboard / Plans / Calendar / Paycheck, then Your data
-  and About, and the sample-data note in demo mode. The red badge on Plans
-  counts overdue payments.
+  `/plans#search`, Dashboard / Plans / Calendar / Paycheck, then Settings
+  (a gear), Your data and About at the foot. The red badge on Plans counts
+  overdue payments.
 - **Top bar** (`PageHeader`): the page title and the toolbar (this month,
-  linking to the calendar; Export data, linking to Your data; Add plan). No view
-  tabs or toggles in the top bar. (The plans list has its own Upcoming, Paid
+  linking to the calendar; the sample-data pill in demo mode; Export data,
+  linking to Your data; Add plan). No view tabs or toggles in the top bar.
+- **Sample-data pill** (`SampleDataPill`): "Sample data" with an Exit
+  button inside, between the month and Export data, only in demo mode. A
+  neutral outline (line-2 edge, 10px corners like the buttons beside it,
+  not round: see the hard rules); amber stays on Add plan. The top bar
+  stays on one row from 1024px. (The plans list has its own Upcoming, Paid
   and Overdue tabs, and the phone total card a Total / Next paycheck
   switch.)
 - **Phone shell**: the bell links to the dashboard's Coming up list and
   shows a red dot (and the count, for screen readers) when something is
-  overdue. Search submits to `/plans?q=`.
+  overdue. Search ("Search plans", labelled in full for screen readers)
+  submits to `/plans?q=`. The gear opens Settings. In demo mode, "You're
+  viewing sample data" sits under the top row with a full-width, 44px
+  outline Exit sample data button.
+- **Exit sample data** is in four places (the pill, the phone bar,
+  Settings, the command palette) and they share one state
+  (`components/use-sample-data.ts`). What it deletes is `exitDemo`'s. The
+  page then reloads: Settings on itself, anywhere else on the dashboard.
 - **Container** (`PAGE_CONTAINER`): 448px max with 20px sides on phones.
   From tablets up it is fluid, filling the space (beside the sidebar from
   1024px) with 24px sides, 28px from 1024px and 40px from 1536px. No max
@@ -302,6 +338,29 @@ payment.
 **Phone**: the charcoal total card (total, plan count, a line per provider,
 what's left of the next check), the sideways ring row, Before payday, then
 Coming up grouped by day, starting at the first payday.
+
+## Settings
+
+`/settings` (`components/settings/settings-view.tsx`): four cards, two
+across from `md`, centred at up to 1024px.
+
+- **Appearance:** System / Light / Dark in a `SegmentedControl`.
+- **Sample data:** "You're viewing sample data." with Exit sample data, or
+  "Sample data is off."
+- **Your data:** one line and a link to `/data` (which stays where it is).
+- **About:** a link to `/about`.
+
+The page renders in the browser only, so the saved theme is selected in the
+first render and the highlight never slides into place on load.
+
+## Footer and credits
+
+"Built by Nikhil Boora" (the name links to the GitHub profile), then
+"Published Dec 4, 2026" in a `<time dateTime>`, then the disclaimer. The
+About page says the same in plain text under the link to the paper. The
+date is `PUBLISHED` in `lib/site.ts`, formatted with `formatDateWithYear`
+(always with the year); the sitemap's lastModified uses it. Nothing updates
+it automatically. `<meta name="author">` comes from the metadata export.
 
 ## Store avatars
 

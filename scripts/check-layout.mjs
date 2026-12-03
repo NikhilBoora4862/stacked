@@ -7,8 +7,11 @@
  *   npm run build && npx next start -p 3100 &
  *   node scripts/check-layout.mjs --base http://localhost:3100
  *
+ * It also fails on a :hover style outside @media (hover: hover): on a phone
+ * a tap would leave it stuck on.
+ *
  * --audit also runs 1440px, light and dark, and reports tap targets under
- * 44px on phones and text under 11px (it reports, only overflow fails).
+ * 44px on phones and text under 11px (it reports; overflow and hover fail).
  *
  * No dependencies: it drives the installed Chrome over the DevTools protocol
  * with Node's built-in WebSocket. Set CHROME_PATH to use another browser.
@@ -204,6 +207,44 @@ function measureOverflow() {
   return { scrollWidth: doc.scrollWidth, viewport: window.innerWidth, offenders };
 }
 
+/*
+ * Every :hover style must sit inside @media (hover: hover), either around
+ * the rule or nested in it (Tailwind's hover: variant nests the media
+ * query inside the &:hover rule). Returns the selectors that don't.
+ */
+function hoverOutsideMedia() {
+  const offenders = new Set();
+  const isHoverMedia = (rule) =>
+    rule instanceof CSSMediaRule && /\(\s*hover\s*:\s*hover\s*\)/.test(rule.conditionText ?? rule.media.mediaText);
+  const walk = (rules, hoverSelector, inHoverMedia, path) => {
+    for (const rule of rules) {
+      const media = isHoverMedia(rule);
+      if (rule instanceof CSSStyleRule) {
+        const hover = hoverSelector || rule.selectorText.includes(":hover");
+        const where = `${path}${rule.selectorText}`;
+        if (hover && !inHoverMedia && rule.style.length > 0) offenders.add(where);
+        if (rule.cssRules) walk(rule.cssRules, hover, inHoverMedia, `${where} `);
+      } else if (rule.constructor.name === "CSSNestedDeclarations") {
+        if (hoverSelector && !inHoverMedia && rule.style.length > 0) {
+          offenders.add(path.trim());
+        }
+      } else if (rule.cssRules) {
+        walk(rule.cssRules, hoverSelector, inHoverMedia || media, path);
+      }
+    }
+  };
+  for (const sheet of document.styleSheets) {
+    let rules;
+    try {
+      rules = sheet.cssRules;
+    } catch {
+      continue; // another origin's sheet: not ours
+    }
+    walk(rules, false, false, "");
+  }
+  return [...offenders].slice(0, 10);
+}
+
 function audit(phone) {
   const visible = (el) => {
     const r = el.getBoundingClientRect();
@@ -299,6 +340,7 @@ async function main() {
   const page = await openPage(cdp);
   const failures = [];
   const reports = [];
+  let hoverChecked = false;
 
   try {
     for (const view of VIEWS) {
@@ -312,6 +354,15 @@ async function main() {
           await page.goto(path);
           const label = `${view.width}px ${view.scheme}, ${state}, ${path}`;
           const o = await page.eval(measureOverflow);
+          // The stylesheets are the same on every page: check them once.
+          if (!hoverChecked) {
+            hoverChecked = true;
+            const stuck = await page.eval(hoverOutsideMedia);
+            if (stuck.length) {
+              failures.push(`:hover outside @media (hover: hover):\n    ${stuck.join("\n    ")}`);
+            }
+            console.log(`${stuck.length ? "FAIL" : "ok  "} every :hover style is inside @media (hover: hover)`);
+          }
           if (o.scrollWidth > o.viewport) {
             failures.push(`${label}: scrollWidth ${o.scrollWidth} > ${o.viewport}\n    ${o.offenders.join("\n    ")}`);
           }
@@ -336,10 +387,10 @@ async function main() {
 
   if (reports.length) console.log(`\nAudit:\n  ${reports.join("\n  ")}`);
   if (failures.length) {
-    console.error(`\nSideways scroll on ${failures.length} page(s):\n  ${failures.join("\n  ")}`);
+    console.error(`\n${failures.length} failure(s):\n  ${failures.join("\n  ")}`);
     process.exit(1);
   }
-  console.log("\nNo page scrolls sideways.");
+  console.log("\nNo page scrolls sideways, and every hover style needs a hover.");
 }
 
 main().catch((err) => {

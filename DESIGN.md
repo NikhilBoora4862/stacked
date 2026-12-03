@@ -197,24 +197,82 @@ by segment, when you open the page (and again when the data changes).
   (the plans list on a filter change, at most 8 steps).
 - **Heights** open by grid rows (`0fr` to `1fr`), never a measured height:
   the extra payment preview, Show schedule on plan cards, Payment details.
-- **Shared pieces:** `DrawCheck` and `PaidOffMark` (a check or ring drawing
-  on), `CrossFade` (fade or slide between two values), `useShake` (one shake
-  on a bad value, always with error text), `CountBadge` (bumps on a change),
-  `useIndicator` (sliding underline), `SegmentedControl` (gliding
-  highlight), `Disclosure`, `Collapse`, `BottomSheet`, `HoldToDelete`, and
-  `useSaveProgress` (thin amber bar, then "Saved").
+- **Hover needs a hover:** every hover effect sits inside
+  `@media (hover: hover)` (Tailwind's `hover:` already does), so a tap on a
+  phone never leaves one stuck; phones get press feedback only.
+  `npm run check:layout` fails on a `:hover` style outside that query.
+- **Shared pieces** (classes in `globals.css`, "Shared motion pieces";
+  components use these, never a one-off effect):
+  - `press`: buttons, chips, icon buttons, nav items and calendar days
+    shrink to 97% while pressed (`--motion-fast`); colours ease on hover.
+    `buttonVariants` and `RowButton` include it.
+  - `link-draw`: text links draw a 1.5px underline left to right on hover
+    and keyboard focus (`--motion-base`). `link-draw-rest` keeps a faint
+    resting underline on links in running text; `link-draw-host` on a
+    taller (44px) link draws the line under its text.
+  - `Tip` (`components/tip.tsx`) in a `tip-host`: an icon button's name
+    fades in and rises 4px after `--motion-fast` on hover or focus. It's
+    aria-hidden; the button's own label is what's announced. `turn` in a
+    `turn-host`: the plus turns 90° on hover.
+  - `lift`: plan cards, stat tiles and plan rings rise 3px with a stronger
+    edge and shadow (`--lift-shadow`) on hover or keyboard focus, and
+    shrink to 98% while pressed; `lift-nudge` would move an arrow 3px right
+    (there are none: no arrows on link text). `lift-row` is the same for a
+    list row: a fill instead of a rise (Coming up on desktop).
+  - `Glide` (`components/glide.tsx`): the one highlight behind the current
+    item of the sidebar, the bottom nav, the plan tabs and segmented
+    controls. Placed by translate (and scale for the underline), it glides
+    on `--motion-base` and is simply in place on load. The bottom nav's
+    icon pops once (`nav-pop`, 80% to 100%, no overshoot) when its tab is
+    chosen.
+  - `field`: inputs, selects, textareas, the search field and switches
+    grow their 3px focus ring over `--motion-fast`. The search field's
+    clear button pops in (`pop-in`) once there's text.
+  - Switches slide their thumb (`--motion-fast`); the paid check draws on
+    (`DrawCheck`). The app has no checkboxes.
+  - `dialog-backdrop` and `dialog-popup`: dialogs (confirm, keyboard
+    shortcuts, the calendar's day popover) scale up from 95% as the page
+    dims, and close in reverse; the command palette (`palette-popup`) from
+    96%, and its results fade in between searches (`swap-in`). Bottom
+    sheets (`BottomSheet`, the Add plan sheet) slide up from the bottom.
+  - `row-host` and `row-reveal`: with a mouse, a row's More button waits
+    8px to the side, faded, and slides in on hover or focus-within; touch
+    screens always show it. `PresenceList` (`lib/presence.ts`,
+    `components/presence-list.tsx`) keeps a removed row for
+    `--motion-medium` so its `Collapse` closes its height (a paid row
+    leaving Coming up, and its group if it empties).
+  - Page transitions (`components/page-transitions.tsx`): route changes
+    use the View Transitions API. `<main>` and the footer fade and slide
+    16px out while the new page slides in from the side you're moving
+    toward (`--motion-base`): forward from the right, back from the left.
+    Forward is into a page below (a plan) or down the sidebar's order;
+    back is the reverse, and the browser's back and forward buttons follow
+    this tab's history (`HistoryTrail` in `lib/view-transition.ts`). The
+    shell doesn't move. Without the API, with reduced motion, on
+    Cmd/Ctrl/Shift-click, a middle click, another site or a file, it's an
+    ordinary navigation. Links are caught in one place;
+    `navigateWithTransition` does the same for the command palette and
+    saved forms.
+  - Earlier pieces, unchanged: `DrawCheck` and `PaidOffMark` (a check or
+    ring drawing on), `CrossFade` (fade or slide between two values),
+    `useShake` (one shake on a bad value, always with error text),
+    `CountBadge` (bumps on a change), `useIndicator` (measures the tab
+    under the underline), `Disclosure`, `Collapse`, `HoldToDelete`,
+    `useSaveProgress` (thin amber bar, then "Saved") and toasts (slide 16px
+    and fade).
 - **Opening a plan** from a plan card or a ring (`PlanLink`): the store
   avatar and the amount move into place on the plan page with the View
-  Transitions API, at `--motion-base` on the shared curve, and the rest
-  cross-fades. Without the API, with reduced motion, or on a click that
+  Transitions API, at `--motion-base` on the shared curve, while the rest
+  of the page slides in as on any forward route change. Without the API, with reduced motion, or on a click that
   opens a new tab, it's an ordinary navigation.
 - **Changing month** in the calendar: Next and Previous slide the grid
   16px the way you pressed as it fades in (`--motion-base`); Today, links
   and the back button only fade it. Web Animations on the grid's wrapper,
   so the grid keeps its focus.
 - **Settings:** opening it from another page (the sidebar, the phone
-  gear) turns the gear 90° (`--motion-slow`; it turns back when you leave)
-  and fades the content up 8px (`--motion-base`). Neither moves on a load
+  gear) turns the gear 90° (`--motion-slow`; it turns back when you leave);
+  the page slides in, or where there's no page transition, its content
+  fades up 8px (`--motion-base`). Neither moves on a load
   or refresh: the gear's turn is a transition, and `RouteMemory`
   (`components/route-memory.tsx`) tells a navigation from a load.
 - **Theme change:** background, text, border and SVG colours cross-fade
@@ -235,8 +293,17 @@ by segment, when you open the page (and again when the data changes).
 - **Meaning never rides on motion alone:** every motion that says something
   also has text, an icon, or an aria-live message.
 - **Reduced motion:** the `prefers-reduced-motion` block in `globals.css`
-  zeroes every token, duration and delay. JavaScript reads its durations
-  from the tokens (`motionDuration()`), so it stops too.
+  zeroes every token, duration and delay, and the shared pieces keep their
+  end state without moving: no press shrink, rise, slide, turn, scale or
+  pop; the stronger edge, tooltips, underlines and revealed actions simply
+  appear. Route changes are ordinary navigations. JavaScript reads its
+  durations from the tokens (`motionDuration()`), so it stops too.
+  `lib/__tests__/reduced-motion.test.ts` checks the button, dialog and
+  page-transition pieces.
+- **Leave still:** paragraphs, headings and the landing page's text never
+  animate. No scroll reveals, no page-load staggers, nothing that loops,
+  floats or moves by itself. Money numbers move only when the data
+  changes (count-up, rolling digits), never on load.
 - **Undo:** every status change and every destructive action shows a toast
   with Undo for 5 seconds (Ctrl/Cmd+Z works while it's up).
 

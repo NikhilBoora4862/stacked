@@ -191,3 +191,47 @@ function fold(text: string): string {
     .toLowerCase()
     .trim();
 }
+
+/** The plans list's tabs. */
+export type PlanTab = "upcoming" | "paid" | "overdue";
+
+export const PLAN_TABS: { value: PlanTab; label: string }[] = [
+  { value: "upcoming", label: "Upcoming" },
+  { value: "paid", label: "Paid" },
+  { value: "overdue", label: "Overdue" },
+];
+
+/** `?show=` → a tab; anything else is Upcoming. */
+export function parsePlanTab(param: string | null): PlanTab {
+  return param === "paid" || param === "overdue" ? param : "upcoming";
+}
+
+/**
+ * Upcoming: plans with payments still to make (overdue ones included, so
+ * nothing owed is hidden by default). Paid: paid off. Overdue: plans with a
+ * payment past due or marked missed.
+ */
+export function inPlanTab(
+  payments: Payment[],
+  tab: PlanTab,
+  today: string,
+): boolean {
+  const done = payments.every((p) => p.status === "paid");
+  if (tab === "paid") return done;
+  if (tab === "overdue") return needsAttention(payments, today);
+  return !done;
+}
+
+export function planTabCounts(
+  items: { payments: Payment[] }[],
+  today: string,
+): Record<PlanTab, number> {
+  const count = (tab: PlanTab) =>
+    items.filter((i) => inPlanTab(i.payments, tab, today)).length;
+  return { upcoming: count("upcoming"), paid: count("paid"), overdue: count("overdue") };
+}
+
+/** How far into a staggered reveal row `i` starts: at most 8 steps (0–7). */
+export function staggerStep(i: number, max = 8): number {
+  return Math.min(Math.max(i, 0), max - 1);
+}

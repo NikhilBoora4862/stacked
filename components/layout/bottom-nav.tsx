@@ -9,8 +9,9 @@ import {
   HomeIcon,
   PlansIcon,
 } from "@/components/icons";
+import { isCurrent } from "@/lib/nav";
 import { cn } from "@/lib/utils";
-import { isCurrent } from "./sidebar-link";
+import { NavIndicator, useNavIndicator } from "./nav-indicator";
 
 const ITEMS: {
   href: string;
@@ -35,13 +36,23 @@ const ITEMS: {
  * The floating bottom nav on phones and tablets (the sidebar takes over at
  * 1024px). Shaped as in the phone design.
  */
+const HREFS = ITEMS.map((i) => i.href);
+
 export function BottomNav() {
   const pathname = usePathname();
+  const { index, visible } = useNavIndicator(HREFS);
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-3.5 bottom-[max(24px,env(safe-area-inset-bottom))] z-30 mx-auto grid h-[72px] max-w-[420px] grid-cols-4 rounded-[36px] border border-line bg-surface/95 p-1.5 text-xs font-semibold shadow-[0_10px_30px_-12px_rgba(22,24,29,0.25)] backdrop-blur lg:hidden"
     >
+      {/* The current item's pill slides between items: a quarter of the
+          nav's inner width each. */}
+      <NavIndicator
+        visible={visible}
+        className="top-1.5 bottom-1.5 left-1.5 w-[calc((100%-12px)/4)] rounded-[30px] bg-surface-2"
+        style={{ transform: `translateX(${index * 100}%)` }}
+      />
       {ITEMS.map(({ href, label, icon }) => {
         const active = isCurrent(pathname, href);
         return (
@@ -50,8 +61,8 @@ export function BottomNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex flex-col items-center justify-center gap-1 rounded-[30px] text-ink",
-              active && "bg-surface-2 text-amber-text-strong",
+              "relative flex flex-col items-center justify-center gap-1 rounded-[30px] text-ink transition-colors duration-(--motion-base) ease-motion",
+              active && "text-amber-text-strong",
             )}
           >
             {icon(active)}

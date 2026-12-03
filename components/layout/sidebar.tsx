@@ -12,7 +12,11 @@ import {
 import { LogoMark } from "@/components/logo-mark";
 import { OverdueBadge } from "./overdue-badge";
 import { SampleDataNote } from "./sample-data-note";
+import { SidebarIndicator } from "./nav-indicator";
 import { SidebarLink } from "./sidebar-link";
+
+const MAIN_HREFS = ["/", "/plans", "/calendar", "/paycheck"];
+const MORE_HREFS = ["/data", "/about"];
 
 /**
  * Persistent navigation on laptop and desktop (1024px and up). Phones and
@@ -40,7 +44,9 @@ export function Sidebar() {
       </div>
 
       <nav aria-label="Main" className="text-[14.5px]">
-        <ul className="flex flex-col gap-0.5">
+        <ul className="relative flex flex-col gap-0.5">
+          {/* 38px rows, 2px apart. */}
+          <SidebarIndicator hrefs={MAIN_HREFS} rowHeight={38} step={40} />
           <li>
             <SidebarLink href="/" icon={<HomeIcon />}>
               Dashboard
@@ -74,7 +80,9 @@ export function Sidebar() {
 
       <div className="mt-auto flex flex-col gap-0.5 text-sm">
         <nav aria-label="More">
-          <ul className="flex flex-col gap-0.5">
+          <ul className="relative flex flex-col gap-0.5">
+            {/* 36px rows, 2px apart. */}
+            <SidebarIndicator hrefs={MORE_HREFS} rowHeight={36} step={38} />
             <li>
               <SidebarLink href="/data" icon={<DataIcon />} size="small">
                 Your data

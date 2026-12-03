@@ -168,7 +168,9 @@ mockups) and lucide with `strokeWidth={1.8}`. Icons in the 34px chips are
 ## Motion
 
 Motion only answers something the user did or a change in their data:
-never on page load, never on scroll. No glows, pulses or sparkles.
+never on page load, never on scroll. No glows, pulses or sparkles. The one
+exception is asked for by design: the Paycheck page's bars slide in, segment
+by segment, when you open the page (and again when the data changes).
 
 - **One curve:** `cubic-bezier(.2,.8,.2,1)` (`--motion-ease`, Tailwind
   `ease-motion`, `easeMotion` in `lib/motion.ts` for JavaScript).

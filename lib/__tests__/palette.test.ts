@@ -27,6 +27,16 @@ describe("paletteItems", () => {
       ["Theme: Dark", "theme-dark"],
     ]);
   });
+
+  it("offers Exit sample data only while sample data is on", () => {
+    expect(items.some((i) => i.action === "exit-sample-data")).toBe(false);
+    const demo = paletteItems([], { sampleData: true });
+    expect(demo.find((i) => i.action === "exit-sample-data")).toMatchObject({
+      group: "Actions",
+      label: "Exit sample data",
+    });
+    expect(filterPalette(demo, "exit")[0].label).toBe("Exit sample data");
+  });
 });
 
 describe("filterPalette", () => {

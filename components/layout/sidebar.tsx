@@ -11,7 +11,6 @@ import {
 } from "@/components/icons";
 import { LogoMark } from "@/components/logo-mark";
 import { OverdueBadge } from "./overdue-badge";
-import { SampleDataNote } from "./sample-data-note";
 import { SettingsGear } from "./settings-gear";
 import { SidebarIndicator } from "./nav-indicator";
 import { SidebarLink } from "./sidebar-link";
@@ -22,7 +21,8 @@ const MORE_HREFS = ["/settings", "/data", "/about"];
 /**
  * Persistent navigation on laptop and desktop (1024px and up). Phones and
  * tablets use the bottom nav instead; only one is ever displayed, so screen
- * readers see one "Main" nav.
+ * readers see one "Main" nav. While sample data is on, the way out is in
+ * the top bar (SampleDataPill).
  */
 export function Sidebar() {
   return (
@@ -101,7 +101,6 @@ export function Sidebar() {
             </li>
           </ul>
         </nav>
-        <SampleDataNote className="mx-1 mt-2.5" />
       </div>
     </aside>
   );

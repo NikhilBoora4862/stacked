@@ -1,18 +1,17 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { exitSampleData, useSampleData } from "@/components/use-sample-data";
 import { cn } from "@/lib/utils";
 
 /**
- * "You're viewing sample data." with a way out. Shown while demo mode is on:
- * at the foot of the sidebar on laptop and up, and as a slim note under the
- * top row on phones and tablets.
+ * Phones and tablets: "You're viewing sample data." under the top row, with
+ * a full-width Exit sample data button. Laptop and up use the top bar's
+ * SampleDataPill instead.
  */
 export function SampleDataNote({ className }: { className?: string }) {
   const state = useSampleData();
   if (state === "off") return null;
-  const exiting = state === "exiting";
-
   return (
     <div
       role="region"
@@ -22,15 +21,16 @@ export function SampleDataNote({ className }: { className?: string }) {
         className,
       )}
     >
-      You&apos;re viewing sample data.{" "}
-      <button
-        type="button"
+      <p>You&apos;re viewing sample data.</p>
+      <Button
+        variant="outline"
+        size="lg"
+        className="mt-2.5 w-full"
         onClick={exitSampleData}
-        disabled={exiting}
-        className="relative after:absolute after:-inset-x-1 after:-inset-y-3.5 rounded-sm font-semibold text-ink underline underline-offset-2 hover:text-amber-text disabled:opacity-60"
+        disabled={state === "exiting"}
       >
-        {exiting ? "Exiting…" : "Exit sample data"}
-      </button>
+        Exit sample data
+      </Button>
     </div>
   );
 }

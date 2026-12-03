@@ -19,6 +19,7 @@ import {
   type PaletteItem,
 } from "@/lib/palette";
 import { cn } from "@/lib/utils";
+import { exitSampleData, useSampleData } from "./use-sample-data";
 import { setThemePreference } from "./use-theme";
 
 const BACKDROP =
@@ -71,6 +72,7 @@ export function CommandPalette() {
     else if (item.action === "theme-system") setThemePreference("system");
     else if (item.action === "theme-light") setThemePreference("light");
     else if (item.action === "theme-dark") setThemePreference("dark");
+    else if (item.action === "exit-sample-data") void exitSampleData();
     else if (item.href) router.push(item.href);
   }
 
@@ -127,12 +129,16 @@ const GROUPS: PaletteGroup[] = ["Go to", "Actions", "Plans"];
 /** The search field and results. Only mounted while the palette is open. */
 function PaletteBody({ onRun }: { onRun: (item: PaletteItem) => void }) {
   const plans = usePlans();
+  const sampleData = useSampleData() === "on";
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const listId = useId();
 
   const items = filterPalette(
-    paletteItems((plans ?? []).map((p) => p.plan)),
+    paletteItems(
+      (plans ?? []).map((p) => p.plan),
+      { sampleData },
+    ),
     query,
   );
   const current = Math.min(active, items.length - 1);

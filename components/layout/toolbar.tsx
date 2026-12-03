@@ -4,8 +4,12 @@ import { DownloadIcon, PlusIcon } from "@/components/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { MonthLink } from "./month-link";
+import { SampleDataPill } from "./sample-data-pill";
 
-/** Top-bar actions on laptop and up: this month, Export data, Add plan. */
+/**
+ * Top-bar actions on laptop and up: this month, Sample data (while it's
+ * on), Export data, Add plan.
+ */
 export function Toolbar({ className }: { className?: string }) {
   return (
     <div className={cn("flex items-center gap-2", className)}>
@@ -13,6 +17,7 @@ export function Toolbar({ className }: { className?: string }) {
         fallback={<span aria-hidden className="h-[38px] w-[152px]" />}
       >
         <MonthLink />
+        <SampleDataPill />
       </BrowserOnly>
       <Link
         href="/data"

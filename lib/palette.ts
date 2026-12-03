@@ -12,7 +12,8 @@ export type PaletteAction =
   | "shortcuts"
   | "theme-system"
   | "theme-light"
-  | "theme-dark";
+  | "theme-dark"
+  | "exit-sample-data";
 
 export interface PaletteItem {
   id: string;
@@ -50,8 +51,22 @@ const ACTIONS: PaletteItem[] = [
   { id: "theme-dark", group: "Actions", label: "Theme: Dark", keywords: "appearance dark mode night", action: "theme-dark" },
 ];
 
-/** Pages, actions, then every plan (by store), in that order. */
-export function paletteItems(plans: Pick<Plan, "id" | "merchant" | "provider">[]): PaletteItem[] {
+const EXIT_SAMPLE_DATA: PaletteItem = {
+  id: "exit-sample-data",
+  group: "Actions",
+  label: "Exit sample data",
+  keywords: "demo leave quit",
+  action: "exit-sample-data",
+};
+
+/**
+ * Pages, actions, then every plan (by store), in that order. Exit sample
+ * data is listed only while sample data is on.
+ */
+export function paletteItems(
+  plans: Pick<Plan, "id" | "merchant" | "provider">[],
+  { sampleData = false }: { sampleData?: boolean } = {},
+): PaletteItem[] {
   const planItems = [...plans]
     .sort((a, b) => a.merchant.localeCompare(b.merchant))
     .map(
@@ -63,7 +78,8 @@ export function paletteItems(plans: Pick<Plan, "id" | "merchant" | "provider">[]
         href: `/plans/view?id=${encodeURIComponent(p.id)}`,
       }),
     );
-  return [...PAGES, ...ACTIONS, ...planItems];
+  const actions = sampleData ? [EXIT_SAMPLE_DATA, ...ACTIONS] : ACTIONS;
+  return [...PAGES, ...actions, ...planItems];
 }
 
 /** Lower case, without accents. */

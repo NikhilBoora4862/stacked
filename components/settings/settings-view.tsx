@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Collapse } from "@/components/collapse";
+import { arrivedByNavigation } from "@/components/route-memory";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
 import { exitSampleData, useSampleData } from "@/components/use-sample-data";
 import { setThemePreference, useThemePreference } from "@/components/use-theme";
 import type { ThemePreference } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 
 const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: "system", label: "System" },
@@ -36,12 +39,24 @@ function Section({
   );
 }
 
+/**
+ * Opened from another page (the sidebar, the phone gear), the content fades
+ * up 8px (--motion-base); on a load or refresh it's simply there. Exiting
+ * sample data collapses the button and says "Sample data is off." (the
+ * page then reloads, saying the same).
+ */
 export function SettingsView() {
   const theme = useThemePreference();
   const sample = useSampleData();
+  const [arrived] = useState(() => arrivedByNavigation("/settings"));
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-4 md:grid-cols-2">
+    <div
+      className={cn(
+        "mx-auto grid max-w-5xl gap-4 md:grid-cols-2",
+        arrived && "animate-[fade-up_var(--motion-base)_var(--motion-ease)_both]",
+      )}
+    >
       <Section id="appearance" title="Appearance">
         <p className="mt-1 text-sm text-muted">
           System matches your device&apos;s light or dark setting.
@@ -62,15 +77,19 @@ export function SettingsView() {
             : "Sample data is off."}
         </p>
         {sample !== "off" && (
-          <Button
-            variant="outline"
-            size="lg"
-            className="mt-4 w-full"
-            onClick={exitSampleData}
-            disabled={sample === "exiting"}
-          >
-            Exit sample data
-          </Button>
+          <Collapse open={sample === "on"} speed="medium">
+            <div className="pt-4">
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full"
+                onClick={exitSampleData}
+                disabled={sample === "exiting"}
+              >
+                Exit sample data
+              </Button>
+            </div>
+          </Collapse>
         )}
       </Section>
 

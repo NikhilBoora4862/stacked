@@ -3,15 +3,16 @@
 import { useSyncExternalStore } from "react";
 import { isDemoMode } from "@/lib/db";
 import { exitDemo } from "@/lib/demo-mode";
+import { motionDuration } from "@/lib/motion";
 
 /*
  * Sample data (demo mode) for the controls that show it: the top-bar pill,
  * the phone's bar, Settings and the command palette. One state for all of
- * them, so pressing Exit anywhere updates every one of them together.
+ * them, so pressing Exit anywhere collapses every one of them together.
  *
  *   "on"      sample data is loaded
- *   "exiting" Exit was pressed: the page is about to reload on the user's
- *             own data
+ *   "exiting" Exit was pressed: the pill and bar collapse, then the page
+ *             reloads on the user's own data
  *   "off"     the user's own data
  */
 export type SampleDataState = "on" | "exiting" | "off";
@@ -38,7 +39,8 @@ export function useSampleData(): SampleDataState {
 
 /**
  * Leaves sample data. What it deletes is exitDemo's (lib/demo-mode.ts),
- * unchanged. Then the page reloads: a full reload (not router.push) is
+ * unchanged. The pill and bar collapse first (--motion-medium; at once
+ * with reduced motion), then the page reloads: a full reload (not router.push) is
  * deliberate, as it drops live queries bound to the demo database
  * (lib/db.ts getDb()). Settings
  * reloads on itself, to say "Sample data is off."; anywhere else goes to
@@ -48,6 +50,7 @@ export async function exitSampleData() {
   if (exiting) return;
   exiting = true;
   for (const listener of listeners) listener();
+  await new Promise((r) => setTimeout(r, motionDuration("medium")));
   const destination =
     window.location.pathname === "/settings" ? "/settings" : "/";
   try {

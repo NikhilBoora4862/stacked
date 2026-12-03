@@ -21,7 +21,7 @@ export function PaycheckCard({
   const warning = commitmentWarning(check.level);
 
   return (
-    <li className="surface flex flex-col p-5 lg:p-[22px]">
+    <li className="surface relative flex flex-col p-5 lg:p-[22px]">
       <div className="flex items-baseline justify-between gap-3">
         <div>
           <h3 className="text-[17px] font-bold">

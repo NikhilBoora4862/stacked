@@ -9,6 +9,9 @@ import {
   startOfMonthISO,
   toMonthParam,
   type CalendarMonth,
+  MONTH_SLIDE_PX,
+  monthKeyframes,
+  monthMotion,
 } from "@/lib/calendar";
 import { buildDashboard, type DuePayment } from "@/lib/dashboard";
 import { dayOfWeek } from "@/lib/dates";
@@ -389,5 +392,29 @@ describe("buildCalendarMonth", () => {
       const m = buildCalendarMonth(items, "2026-12-01", TODAY);
       expect(m.weeks.every((w) => !w.stacked)).toBe(true);
     });
+  });
+});
+
+describe("monthMotion and monthKeyframes", () => {
+  it("slides the grid in the direction pressed", () => {
+    expect(monthMotion("next")).toBe("from-right");
+    expect(monthMotion("prev")).toBe("from-left");
+    expect(monthKeyframes("from-right")[0]).toEqual({
+      opacity: 0,
+      transform: `translateX(${MONTH_SLIDE_PX}px)`,
+    });
+    expect(monthKeyframes("from-left")[0].transform).toBe("translateX(-16px)");
+  });
+
+  it("only fades for Today and other jumps (links, the back button)", () => {
+    expect(monthMotion("jump")).toBe("fade");
+    expect(monthMotion(null)).toBe("fade");
+    expect(monthKeyframes("fade")[0].transform).toBe("translateX(0px)");
+  });
+
+  it("always ends in place, fully shown", () => {
+    for (const m of ["from-right", "from-left", "fade"] as const) {
+      expect(monthKeyframes(m).at(-1)).toEqual({ opacity: 1, transform: "translateX(0px)" });
+    }
   });
 });

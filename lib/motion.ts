@@ -6,6 +6,9 @@
 /** The control points of cubic-bezier(.2, .8, .2, 1). */
 export const MOTION_CURVE = [0.2, 0.8, 0.2, 1] as const;
 
+/** The same curve as a CSS easing string, for the Web Animations API. */
+export const MOTION_EASING = `cubic-bezier(${MOTION_CURVE.join(", ")})`;
+
 /**
  * An easing function for cubic-bezier(x1, y1, x2, y2): maps time 0..1 to
  * progress. Exact at both ends (0 → 0, 1 → 1).

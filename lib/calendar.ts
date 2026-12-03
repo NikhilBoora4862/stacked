@@ -89,6 +89,33 @@ export function shiftMonth(anchor: ISODate, delta: number): ISODate {
   return addMonthsISO(startOfMonthISO(anchor), delta);
 }
 
+/** What moved the calendar to another month. */
+export type MonthChange = "prev" | "next" | "jump";
+
+/** How the month grid comes in after a month change. */
+export type MonthMotion = "from-right" | "from-left" | "fade";
+
+/** Next slides in from the right, Previous from the left; anything else
+ *  (Today, a link, the back button) just fades. */
+export function monthMotion(change: MonthChange | null): MonthMotion {
+  if (change === "next") return "from-right";
+  if (change === "prev") return "from-left";
+  return "fade";
+}
+
+/** How far the grid slides, in px. */
+export const MONTH_SLIDE_PX = 16;
+
+/** Web Animations keyframes for the grid arriving. */
+export function monthKeyframes(motion: MonthMotion): Keyframe[] {
+  const x =
+    motion === "from-right" ? MONTH_SLIDE_PX : motion === "from-left" ? -MONTH_SLIDE_PX : 0;
+  return [
+    { opacity: 0, transform: `translateX(${x}px)` },
+    { opacity: 1, transform: "translateX(0px)" },
+  ];
+}
+
 /**
  * Sunday-start rows covering the month that contains `anchor`, including the
  * leading days of the previous month and trailing days of the next. 4–6 rows.

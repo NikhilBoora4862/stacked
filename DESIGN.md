@@ -198,6 +198,10 @@ by segment, when you open the page (and again when the data changes).
   Transitions API, at `--motion-base` on the shared curve, and the rest
   cross-fades. Without the API, with reduced motion, or on a click that
   opens a new tab, it's an ordinary navigation.
+- **Changing month** in the calendar: Next and Previous slide the grid
+  16px the way you pressed as it fades in (`--motion-base`); Today, links
+  and the back button only fade it. Web Animations on the grid's wrapper,
+  so the grid keeps its focus.
 - **Hold to delete** fills over 1 second, linearly, because it shows time
   held; letting go drains it on the shared curve. Enter opens the confirm
   step instead.

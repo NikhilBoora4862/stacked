@@ -2,16 +2,20 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { LoadingSkeleton } from "@/components/browser-only";
 import {
   buildCalendarMonth,
+  monthKeyframes,
+  monthMotion,
   parseMonthParam,
   shiftMonth,
   startOfMonthISO,
   toMonthParam,
+  type MonthChange,
 } from "@/lib/calendar";
 import { todayISO } from "@/lib/format";
+import { MOTION_EASING, motionDuration } from "@/lib/motion";
 import { usePlans } from "@/lib/hooks";
 import type { ISODate } from "@/lib/types";
 import { DayDetail } from "./day-detail";
@@ -41,6 +45,27 @@ export function CalendarView() {
   const selected = selection.anchor === anchor ? selection.date : defaultSelection(anchor);
   const setSelected = (date: ISODate) => setSelection({ anchor, date });
 
+  // A month change: Next and Previous slide the grid 16px the way you
+  // pressed and fade it in; Today, links and the back button only fade it.
+  // Never on the first render. Web Animations on the same element, so the
+  // grid isn't remounted and keeps its focus.
+  const change = useRef<MonthChange | null>(null);
+  const shown = useRef(anchor);
+  const gridRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (shown.current === anchor) return;
+    shown.current = anchor;
+    const motion = monthMotion(change.current);
+    change.current = null;
+    const duration = motionDuration("base");
+    if (duration > 0) {
+      gridRef.current?.animate(monthKeyframes(motion), {
+        duration,
+        easing: MOTION_EASING,
+      });
+    }
+  }, [anchor]);
+
   const plans = usePlans();
   if (plans === undefined) return <LoadingSkeleton />;
 
@@ -48,12 +73,16 @@ export function CalendarView() {
   const week = month.weeks.find((w) => w.days.some((d) => d.date === selected));
   const day = week?.days.find((d) => d.date === selected);
 
-  const goToMonth = (next: ISODate) => {
+  const goToMonth = (next: ISODate, how: MonthChange) => {
+    change.current = how;
     const href =
       next === startOfMonthISO(today)
         ? "/calendar"
         : `/calendar?month=${toMonthParam(next)}`;
-    if (next === anchor) setSelected(defaultSelection(next));
+    if (next === anchor) {
+      change.current = null;
+      setSelected(defaultSelection(next));
+    }
     else router.push(href, { scroll: false });
   };
 
@@ -68,18 +97,20 @@ export function CalendarView() {
         <div className="space-y-4">
           <MonthHeader
             label={month.label}
-            onPrev={() => goToMonth(shiftMonth(anchor, -1))}
-            onNext={() => goToMonth(shiftMonth(anchor, 1))}
-            onToday={() => goToMonth(startOfMonthISO(today))}
+            onPrev={() => goToMonth(shiftMonth(anchor, -1), "prev")}
+            onNext={() => goToMonth(shiftMonth(anchor, 1), "next")}
+            onToday={() => goToMonth(startOfMonthISO(today), "jump")}
             todayDisabled={anchor === startOfMonthISO(today) && selected === today}
           />
           <div className="surface space-y-3 px-2 pt-2 pb-4 md:px-4 md:pt-4 md:pb-5">
-            <MonthGrid
-              month={month}
-              selected={selected}
-              onSelect={setSelected}
-              today={today}
-            />
+            <div ref={gridRef}>
+              <MonthGrid
+                month={month}
+                selected={selected}
+                onSelect={setSelected}
+                today={today}
+              />
+            </div>
             <div className="px-2">
               <ProviderLegend
                 providers={[...new Set(plans.map((p) => p.plan.provider))]}

@@ -1,9 +1,16 @@
+"use client";
+
+import { CheckIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCents, formatDueDate } from "@/lib/format";
 import { isOverdue } from "@/lib/plan-payments";
 import type { Payment, PaymentStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+/** How long a just-paid payment shows its green "Paid" check. */
+const PAID_MOMENT_MS = 900;
 
 export function PaymentRow({
   payment,
@@ -18,6 +25,27 @@ export function PaymentRow({
 }) {
   const overdue = isOverdue(payment, today);
   const paid = payment.status === "paid";
+  // Just marked paid here: the Mark paid button stays a moment as a green
+  // "Paid" check, then gives way to the row's Undo (which takes focus if the
+  // button had it, so keyboard users don't land on the page body).
+  const [justPaid, setJustPaid] = useState(false);
+  const showPaid = justPaid && paid;
+  const actionRef = useRef<HTMLButtonElement>(null);
+  const undoRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!showPaid) return;
+    const timer = setTimeout(() => {
+      const hadFocus = document.activeElement === actionRef.current;
+      setJustPaid(false);
+      if (hadFocus) requestAnimationFrame(() => undoRef.current?.focus());
+    }, PAID_MOMENT_MS);
+    return () => clearTimeout(timer);
+  }, [showPaid]);
+
+  function markPaid() {
+    setJustPaid(true);
+    onSetStatus("paid");
+  }
   // Every row has the same buttons, so each says which payment it's for.
   const which = (
     <span className="sr-only">
@@ -43,6 +71,7 @@ export function PaymentRow({
           <StatusBadge payment={payment} overdue={overdue} today={today} />
           {paid && (
             <Button
+              ref={undoRef}
               variant="ghost"
               className="-mr-3 h-11 px-3 text-[13px]"
               aria-label={`Undo: mark payment ${number} as not paid`}
@@ -54,16 +83,35 @@ export function PaymentRow({
         </div>
       </div>
 
-      {!paid && (
+      {(!paid || showPaid) && (
         <div className="mt-2 flex gap-2">
+          {/* The same element before and after, so focus stays on it. */}
           <Button
-            className="h-11 flex-1 lg:h-[38px]"
-            onClick={() => onSetStatus("paid")}
+            ref={actionRef}
+            className={cn(
+              "h-11 flex-1 lg:h-[38px]",
+              showPaid && "bg-paid text-on-paid hover:bg-paid",
+            )}
+            aria-disabled={showPaid || undefined}
+            onClick={showPaid ? undefined : markPaid}
           >
-            Mark paid
-            {which}
+            {showPaid ? (
+              <>
+                <CheckIcon
+                  aria-hidden
+                  strokeWidth={2.4}
+                  className="animate-[pop-in_var(--motion-base)_var(--motion-ease)_both]"
+                />
+                Paid
+              </>
+            ) : (
+              <>
+                Mark paid
+                {which}
+              </>
+            )}
           </Button>
-          {payment.status === "upcoming" ? (
+          {showPaid ? null : payment.status === "upcoming" ? (
             overdue && (
               <Button
                 variant="outline"

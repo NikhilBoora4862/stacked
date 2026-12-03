@@ -87,6 +87,7 @@ ratios against the background named.
 | `amber-text` | #B45309 | #F5A524 | Amber text and links: 5.0:1 on a card, 4.6:1 on the page (light) |
 | `amber-text-strong` | #A14A08 | #F5A524 | Amber text on a tinted fill: 5.3:1 on amber-bg and surface-2 |
 | `amber-bg` | #FEF0D3 | #3A2A0C | Busy-week tags and calendar bands, amber chips |
+| `paid` / `on-paid` | #0B7A55 / #FFFFFF | #34C38F / #0B1F17 | A payment just marked paid, a paid-off plan (5.3:1 light, 7.7:1 dark) |
 | `red` | #C62D2D | #FF6B6B | Overdue text and amounts: 5.5:1 / 6.0:1 on a card, 4.7:1 / 5.5:1 on red-bg |
 | `red-bg` | #FDE8E8 | #3A1E20 | "Overdue" tags, red chips |
 | `green` | #0E8A5F | #34C38F | Icons and graphics only (4.4:1 on white is short of text contrast) |

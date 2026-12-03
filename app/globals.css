@@ -37,6 +37,8 @@
   --color-red-bg: var(--red-bg);
   --color-green: var(--green);
   --color-green-bg: var(--green-bg);
+  --color-paid: var(--paid);
+  --color-on-paid: var(--on-paid);
   --color-badge: var(--badge);
 
   /* The charcoal total-owed card on phones. */
@@ -149,6 +151,10 @@
   /* 4.4:1 on white: icons and graphics only, never text. */
   --green: #0e8a5f;
   --green-bg: #ddf4ea;
+  /* A payment just marked paid, and a paid-off plan: a filled green with
+     text on it (5.3:1). --green is for graphics only. */
+  --paid: #0b7a55;
+  --on-paid: #ffffff;
   /* The overdue count badge and the red dots, in both themes. White text on
      it is 4.74:1; as a dot it is 3.6:1 or more on every background. (The
      mockup's #E5484D gives white text only 3.9:1.) */
@@ -220,6 +226,9 @@
     --red-bg: #3a1e20;
     --green: #34c38f;
     --green-bg: #14352a;
+    /* 7.7:1. */
+    --paid: #34c38f;
+    --on-paid: #0b1f17;
     --card-shadow: none;
 
     --hero: #1d1f22;

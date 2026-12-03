@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 
 /*
  * A 64px progress ring: the share of payments made, in the provider's
- * colour, around the store's avatar. A red dot marks a late payment. All of
+ * colour, around the store's avatar. It animates to new progress when a
+ * payment is marked paid (never on first render). A red dot marks a late payment. All of
  * it is decorative; the text next to the ring says the same.
  */
 const VARIANTS = {
@@ -53,18 +54,23 @@ export function PlanRing({
           strokeWidth="5"
           style={{ stroke: v.track }}
         />
-        {done > 0 && (
-          <circle
-            cx="32"
-            cy="32"
-            r={v.radius}
-            fill="none"
-            strokeWidth="5"
-            strokeLinecap="round"
-            strokeDasharray={`${done.toFixed(1)} ${circumference.toFixed(1)}`}
-            style={{ stroke: `var(--provider-${provider})` }}
-          />
-        )}
+        {/* Always drawn, so a new payment animates the arc to its new
+            length (--motion-slower, the shared curve); hidden at 0 so the
+            round cap doesn't leave a dot. */}
+        <circle
+          cx="32"
+          cy="32"
+          r={v.radius}
+          fill="none"
+          strokeWidth="5"
+          strokeLinecap="round"
+          className="transition-[stroke-dasharray,opacity] duration-(--motion-slower) ease-motion"
+          style={{
+            stroke: `var(--provider-${provider})`,
+            strokeDasharray: `${done.toFixed(1)} ${circumference.toFixed(1)}`,
+            opacity: done > 0 ? 1 : 0,
+          }}
+        />
       </svg>
       <span
         style={avatarColors(provider)}

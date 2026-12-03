@@ -6,13 +6,13 @@ import { useState } from "react";
 import { PencilIcon, Trash2Icon } from "lucide-react";
 import { Money } from "@/components/money";
 import { changePaymentStatus, deletePlanWithUndo } from "@/components/plan-actions";
-import { StoreAvatar } from "@/components/store-avatar";
+import { PlanRing } from "@/components/plan-ring";
 import { PageBody, PageHeader, PageSkeleton } from "@/components/layout/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { usePlan } from "@/lib/hooks";
 import { formatCents, formatDueDate, todayISO } from "@/lib/format";
 import { PLAN_TYPES, providerLabel } from "@/lib/plan-form";
-import { summarizePlan } from "@/lib/plan-payments";
+import { needsAttention, summarizePlan } from "@/lib/plan-payments";
 import { DELETE_FAILED, SAVE_FAILED } from "@/lib/messages";
 import { generateSchedule } from "@/lib/schedule";
 import type { PaymentStatus } from "@/lib/types";
@@ -79,10 +79,15 @@ export function PlanDetail() {
       <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8 xl:gap-x-10">
         <section className="surface mt-1 p-5 lg:col-start-1 lg:row-start-1 lg:mt-0 lg:p-[22px]">
           <div className="flex items-center gap-3">
-            <StoreAvatar
+            {/* The plan's progress ring: it animates as payments are marked
+                paid. */}
+            <PlanRing
               merchant={plan.merchant}
               provider={plan.provider}
-              className="size-11 rounded-xl text-base font-bold"
+              paidCount={s.paidCount}
+              count={s.totalCount}
+              late={needsAttention(payments, today)}
+              variant="card"
             />
             <p className="min-w-0 text-sm text-muted">
               <span className="block text-[15px] font-semibold text-ink">

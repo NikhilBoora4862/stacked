@@ -1,16 +1,25 @@
 import Link from "next/link";
+import { Disclosure } from "@/components/disclosure";
 import { StoreAvatar } from "@/components/store-avatar";
 import { Badge } from "@/components/ui/badge";
 import { formatCents, formatDueDate } from "@/lib/format";
 import type { PlanWithPayments } from "@/lib/hooks";
 import { providerLabel } from "@/lib/plan-form";
 import {
+  isOverdue,
   needsAttention,
   payoff,
   payoffTimeliness,
   summarizePlan,
 } from "@/lib/plan-payments";
+import type { Payment } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
+/**
+ * One plan in the list. The whole card opens the plan (a stretched link on
+ * the store name); Show schedule expands the payments in place. On desktop
+ * (fine pointers) the card lifts 3px with a stronger edge on hover or focus.
+ */
 export function PlanCard({
   item,
   today,
@@ -25,10 +34,7 @@ export function PlanCard({
   const late = needsAttention(payments, today);
 
   return (
-    <Link
-      href={`/plans/view?id=${encodeURIComponent(plan.id)}`}
-      className="surface flex h-full flex-col p-[18px] transition-colors hover:border-line-2"
-    >
+    <div className="surface relative flex flex-col p-[18px] transition-[translate,border-color,box-shadow] duration-(--motion-fast) ease-motion pointer-fine:hover:-translate-y-[3px] pointer-fine:hover:border-line-2 pointer-fine:focus-within:-translate-y-[3px] pointer-fine:focus-within:border-line-2">
       <div className="mb-4 flex items-center gap-3">
         <StoreAvatar
           merchant={plan.merchant}
@@ -36,7 +42,14 @@ export function PlanCard({
           className="size-[38px] rounded-xl text-sm font-bold"
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold">{plan.merchant}</p>
+          <p className="truncate text-[15px] font-semibold">
+            <Link
+              href={`/plans/view?id=${encodeURIComponent(plan.id)}`}
+              className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-amber"
+            >
+              {plan.merchant}
+            </Link>
+          </p>
           <p className="truncate text-[13px] text-muted">
             {providerLabel(plan.provider)}
           </p>
@@ -50,8 +63,8 @@ export function PlanCard({
         </div>
       </div>
 
-      {/* mt-auto keeps footers lined up across a row of cards; wraps when narrow. */}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line pt-3 text-[13px]">
+      {/* Wraps when narrow. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line pt-3 text-[13px]">
         <span className="text-muted">
           {paidOff
             ? `${formatCents(paidOff.totalCents)}, ${payoffTimeliness(paidOff).toLowerCase()}`
@@ -74,6 +87,76 @@ export function PlanCard({
           </span>
         )}
       </div>
-    </Link>
+
+      {/* Above the stretched link, so it toggles instead of opening the plan. */}
+      <Disclosure
+        className="relative z-10 -mb-2 mt-1"
+        buttonClassName="text-[13px] text-muted hover:text-ink"
+        label={(open) => (
+          <>
+            {open ? "Hide schedule" : "Show schedule"}
+            <span className="sr-only"> for {plan.merchant}</span>
+          </>
+        )}
+      >
+        <ul className="space-y-1.5 pb-2 text-[13px]">
+          {payments.map((p, i) => (
+            <ScheduleLine key={p.id} payment={p} number={i + 1} today={today} />
+          ))}
+        </ul>
+      </Disclosure>
+    </div>
+  );
+}
+
+function ScheduleLine({
+  payment,
+  number,
+  today,
+}: {
+  payment: Payment;
+  number: number;
+  today: string;
+}) {
+  const paid = payment.status === "paid";
+  const late = isOverdue(payment, today) || payment.status === "missed";
+  const status = payment.coveredByExtra
+    ? "Covered"
+    : paid
+      ? "Paid"
+      : payment.status === "missed"
+        ? "Missed"
+        : late
+          ? "Overdue"
+          : "Upcoming";
+  return (
+    <li className="flex items-center justify-between gap-3">
+      <span className={cn(paid ? "text-muted" : "text-ink")}>
+        {number}. {formatDueDate(payment.dueDate, today)}
+      </span>
+      <span className="flex items-center gap-2 tabular-nums">
+        <span
+          className={cn(
+            "font-semibold",
+            paid && "text-muted",
+            payment.coveredByExtra && "line-through decoration-1",
+          )}
+        >
+          {formatCents(
+            payment.coveredByExtra
+              ? (payment.scheduledCents ?? 0)
+              : payment.amountCents,
+          )}
+        </span>
+        <span
+          className={cn(
+            "w-[4.5rem] text-right",
+            late && !paid ? "font-medium text-red" : "text-muted",
+          )}
+        >
+          {status}
+        </span>
+      </span>
+    </li>
   );
 }

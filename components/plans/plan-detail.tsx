@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { CheckIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { Disclosure } from "@/components/disclosure";
 import { Money } from "@/components/money";
 import { changePaymentStatus, deletePlanWithUndo } from "@/components/plan-actions";
 import { PlanRing } from "@/components/plan-ring";
 import { useJustBecame } from "@/components/use-just-became";
 import { PageBody, PageHeader, PageSkeleton } from "@/components/layout/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { usePlan } from "@/lib/hooks";
+import { extraPaidCents } from "@/lib/extra-payment";
+import { usePlan, type PlanWithPayments } from "@/lib/hooks";
 import { formatCents, formatDueDate, todayISO } from "@/lib/format";
 import { PLAN_TYPES, providerLabel } from "@/lib/plan-form";
 import {
@@ -119,6 +121,12 @@ export function PlanDetail() {
               }
             />
           </dl>
+          <PaymentDetails
+            data={data}
+            interest={interest}
+            planTypeLabel={planTypeLabel}
+            today={today}
+          />
           {plan.notes && (
             <p className="mt-4 text-sm whitespace-pre-wrap text-muted wrap-anywhere">
               {plan.notes}
@@ -258,5 +266,59 @@ function Stat({ label, value }: { label: string; value: string }) {
       <dt className="text-muted">{label}</dt>
       <dd className="text-[15px] font-semibold">{value}</dd>
     </div>
+  );
+}
+
+/** The plan's terms, folded away under "Payment details". */
+function PaymentDetails({
+  data,
+  interest,
+  planTypeLabel,
+  today,
+}: {
+  data: PlanWithPayments;
+  interest: number;
+  planTypeLabel: string | undefined;
+  today: string;
+}) {
+  const { plan, payments, extras } = data;
+  const s = summarizePlan(payments);
+  const extra = extraPaidCents(extras);
+  const rows: [string, string][] = [
+    ["Plan type", planTypeLabel ?? plan.planType],
+    ["Payments", String(plan.installmentCount)],
+    ...(plan.planType === "pay_in_4"
+      ? [
+          [
+            "First payment",
+            plan.firstPaymentAtPurchase ? "At checkout" : "Two weeks after",
+          ] as [string, string],
+        ]
+      : []),
+    ...(plan.planType === "monthly"
+      ? [["APR", `${plan.aprPercent ?? 0}%`] as [string, string]]
+      : []),
+    ["Purchase", formatCents(plan.purchaseCents)],
+    ["Interest", formatCents(interest)],
+    ["Total scheduled", formatCents(s.totalCents)],
+    ...(extra > 0
+      ? [["Paid extra", formatCents(extra)] as [string, string]]
+      : []),
+    ["Bought on", formatDueDate(plan.startDate, today)],
+  ];
+  return (
+    <Disclosure
+      className="mt-3 border-t border-line pt-1"
+      label={() => "Payment details"}
+    >
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 pt-1 pb-1 text-[13px]">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-muted">{label}</dt>
+            <dd className="text-right font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Disclosure>
   );
 }

@@ -1,0 +1,61 @@
+"use client";
+
+import { Drawer } from "@base-ui/react/drawer";
+import { XIcon } from "lucide-react";
+import type { ReactNode } from "react";
+
+/**
+ * A phone bottom sheet: a drag handle, swipe down (or Esc, or the close
+ * button) to close. It follows the finger while swiping and otherwise moves
+ * on the shared motion curve. `trigger` (optional) is a Drawer.Trigger's
+ * props for a button that opens it; otherwise open it with `open`.
+ */
+export function BottomSheet({
+  open,
+  onOpenChange,
+  title,
+  trigger,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: ReactNode;
+  trigger?: { className: string; "aria-label": string; children: ReactNode };
+  children: ReactNode;
+}) {
+  return (
+    <Drawer.Root open={open} onOpenChange={onOpenChange} swipeDirection="down">
+      {trigger && <Drawer.Trigger {...trigger} />}
+      <Drawer.VirtualKeyboardProvider>
+        <Drawer.Portal>
+          <Drawer.Backdrop className="fixed inset-0 z-50 min-h-dvh bg-black/40 opacity-[calc(1-var(--drawer-swipe-progress))] transition-opacity duration-(--motion-base) ease-motion data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0" />
+          <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
+            <Drawer.Popup className="flex max-h-[92dvh] w-full flex-col rounded-t-3xl border-t border-line bg-background text-ink shadow-[0_-12px_40px_-12px_rgba(22,24,29,0.35)] outline-none [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-(--motion-base) ease-motion data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] data-swiping:duration-0 data-swiping:select-none">
+              <div className="relative shrink-0 px-5 pt-3 pb-2 touch-none select-none">
+                {/* The drag handle: swipe down anywhere on the sheet to close. */}
+                <div
+                  aria-hidden
+                  className="mx-auto h-1.5 w-10 rounded-full bg-line-2"
+                />
+                <div className="mt-2 flex items-center justify-between">
+                  <Drawer.Title className="text-[20px] font-extrabold tracking-[-0.01em]">
+                    {title}
+                  </Drawer.Title>
+                  <Drawer.Close
+                    aria-label="Close"
+                    className="-mr-2 grid size-11 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink"
+                  >
+                    <XIcon className="size-5" aria-hidden />
+                  </Drawer.Close>
+                </div>
+              </div>
+              <Drawer.Content className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+                {children}
+              </Drawer.Content>
+            </Drawer.Popup>
+          </Drawer.Viewport>
+        </Drawer.Portal>
+      </Drawer.VirtualKeyboardProvider>
+    </Drawer.Root>
+  );
+}

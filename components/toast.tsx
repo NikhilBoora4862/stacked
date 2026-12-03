@@ -55,6 +55,11 @@ export function Toaster() {
   );
 }
 
+/**
+ * Up to three at once, newest at the bottom: each new one pushes the older
+ * ones up (by their measured heights, --toast-offset-y), and every one stays
+ * whole, with its own Undo.
+ */
 function ToastList() {
   const { toasts } = Toast.useToastManager();
 
@@ -80,9 +85,9 @@ function ToastList() {
     <Toast.Root
       key={toast.id}
       toast={toast}
-      className="absolute inset-x-0 bottom-0 z-[calc(100-var(--toast-index))] flex items-center rounded-xl border border-hero-border bg-hero text-hero-ink shadow-[0_10px_30px_-12px_rgba(22,24,29,0.45)] [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-var(--toast-index)*10px))_scale(calc(1-var(--toast-index)*0.05))] transition-[transform,opacity] duration-(--motion-base) ease-motion select-none data-limited:opacity-0 data-starting-style:opacity-0 data-starting-style:[transform:translateY(16px)] data-ending-style:opacity-0 data-ending-style:[transform:translateY(16px)] data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+110%))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hero-amber"
+      className="absolute inset-x-0 bottom-0 z-[calc(100-var(--toast-index))] flex items-center rounded-xl border border-hero-border bg-hero text-hero-ink shadow-[0_10px_30px_-12px_rgba(22,24,29,0.45)] [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-var(--toast-offset-y)-var(--toast-index)*8px))] transition-[transform,opacity] duration-(--motion-base) ease-motion select-none data-limited:opacity-0 data-starting-style:opacity-0 data-starting-style:[transform:translateY(16px)] data-ending-style:opacity-0 data-ending-style:[transform:translateY(16px)] data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+110%))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hero-amber"
     >
-      <Toast.Content className="flex min-w-0 flex-1 items-center gap-2 py-2 pr-2 pl-4 transition-opacity duration-(--motion-fast) data-behind:opacity-0">
+      <Toast.Content className="flex min-w-0 flex-1 items-center gap-2 py-2 pr-2 pl-4">
         <Toast.Title className="min-w-0 flex-1 text-sm font-semibold" />
         {toast.actionProps && (
           <Toast.Action className="h-10 shrink-0 rounded-lg px-3 text-sm font-bold text-hero-amber hover:bg-hero-chip focus-visible:outline-2 focus-visible:outline-hero-amber" />

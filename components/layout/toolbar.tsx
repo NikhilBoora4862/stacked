@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { MonthLink } from "./month-link";
 
-/** Top-bar actions on laptop and up: this month, Export, Add plan. */
+/** Top-bar actions on laptop and up: this month, Export data, Add plan. */
 export function Toolbar({ className }: { className?: string }) {
   return (
     <div className={cn("flex items-center gap-2", className)}>
@@ -19,7 +19,7 @@ export function Toolbar({ className }: { className?: string }) {
         className={cn(buttonVariants({ variant: "outline" }), "gap-[7px]")}
       >
         <DownloadIcon size={15} />
-        Export
+        Export data
       </Link>
       <Link
         href="/plans/new"

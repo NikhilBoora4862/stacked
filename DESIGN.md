@@ -176,7 +176,7 @@ mockups) and lucide with `strokeWidth={1.8}`. Icons in the 34px chips are
   and About, and the sample-data note in demo mode. The red badge on Plans
   counts overdue payments.
 - **Top bar** (`PageHeader`): the page title and the toolbar (this month,
-  linking to the calendar; Export, linking to Your data; Add plan). No view
+  linking to the calendar; Export data, linking to Your data; Add plan). No view
   tabs or toggles: the mockups' tabs had no defined meaning, so they were
   left out.
 - **Phone shell**: the bell links to the dashboard's Coming up list and

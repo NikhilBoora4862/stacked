@@ -23,7 +23,7 @@ export function ScheduleSummary({
         <span className="text-muted"> take-home</span>
       </p>
       <Button variant="outline" className="h-11 lg:h-[38px]" onClick={onEdit}>
-        Edit
+        Edit pay schedule
       </Button>
     </div>
   );

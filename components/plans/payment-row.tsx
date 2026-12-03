@@ -26,7 +26,7 @@ export function PaymentRow({
   );
 
   // A paid payment needs no actions, just a compact Undo beside its badge.
-  // Unpaid ones get Mark paid, plus Missed once the due date has passed (a
+  // Unpaid ones get Mark paid, plus Mark missed once the due date has passed (a
   // payment can't be missed before it's due), or Undo once marked missed.
   return (
     <li className="py-4">
@@ -70,7 +70,7 @@ export function PaymentRow({
                 className="h-11 flex-1 lg:h-[38px]"
                 onClick={() => onSetStatus("missed")}
               >
-                Missed
+                Mark missed
                 {which}
               </Button>
             )

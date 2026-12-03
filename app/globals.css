@@ -192,6 +192,10 @@
     --ink: #ecedef;
     --muted: #9aa0ab;
     --nav: #c2c6ce;
+    /* Brand amber, a little softer and darker on a dark page (75% saturation,
+       48% lightness, against 92% / 50% in light mode). on-amber text on it
+       is 7.1:1, 6.2:1 on hover. */
+    --amber: #d6931f;
     --amber-text: #f5a524;
     --amber-text-strong: #f5a524;
     --amber-bg: #3a2a0c;

@@ -82,8 +82,8 @@ ratios against the background named.
 | `ink` | #16181D | #ECEDEF | Text: 17.8:1 / 14.1:1 on a card |
 | `muted` | #5C6270 | #9AA0AB | Secondary text: 6.1:1 / 6.3:1 on a card, 5.4:1 / 5.7:1 on surface-2 |
 | `nav` | #3D424D | #C2C6CE | Sidebar links |
-| `amber` | #F59E0B | #F59E0B | Primary button, logo top bar, today in the calendar |
-| `on-amber` | #1A1206 | #1A1206 | Text on amber: 8.6:1 |
+| `amber` | #F59E0B | #D6931F | Primary button, logo top bar, today in the calendar (softer in dark mode) |
+| `on-amber` | #1A1206 | #1A1206 | Text on amber: 8.6:1 light, 7.1:1 dark |
 | `amber-text` | #B45309 | #F5A524 | Amber text and links: 5.0:1 on a card, 4.6:1 on the page (light) |
 | `amber-text-strong` | #A14A08 | #F5A524 | Amber text on a tinted fill: 5.3:1 on amber-bg and surface-2 |
 | `amber-bg` | #FEF0D3 | #3A2A0C | Busy-week tags and calendar bands, amber chips |

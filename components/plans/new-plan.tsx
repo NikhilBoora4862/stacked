@@ -5,28 +5,40 @@ import { useState } from "react";
 import { todayISO } from "@/lib/format";
 import { defaultFormValues } from "@/lib/plan-form";
 import { addPlan } from "@/lib/repo";
+import type { Plan } from "@/lib/types";
 import { BackLink } from "./back-link";
 import { PlanForm } from "./plan-form";
 
+/** The Add plan page (and, from 768px up, where the + goes). */
 export function NewPlan() {
   const router = useRouter();
+  return (
+    <>
+      <BackLink href="/plans" label="All plans" className="mb-3" />
+      <NewPlanForm
+        onSaved={(plan) =>
+          router.push(`/plans/view?id=${encodeURIComponent(plan.id)}`)
+        }
+      />
+    </>
+  );
+}
+
+/** The new-plan form, saved to this device; shared by the page and the phone sheet. */
+export function NewPlanForm({ onSaved }: { onSaved: (plan: Plan) => void }) {
   const [meta] = useState(() => ({
     id: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
   }));
-
   return (
-    <>
-      <BackLink href="/plans" label="All plans" className="mb-3" />
-      <PlanForm
-        initialValues={defaultFormValues(todayISO())}
-        meta={meta}
-        submitLabel="Save plan"
-        onSubmit={async (plan) => {
-          await addPlan(plan);
-          router.push(`/plans/view?id=${encodeURIComponent(plan.id)}`);
-        }}
-      />
-    </>
+    <PlanForm
+      initialValues={defaultFormValues(todayISO())}
+      meta={meta}
+      submitLabel="Save plan"
+      onSubmit={async (plan) => {
+        await addPlan(plan);
+        onSaved(plan);
+      }}
+    />
   );
 }

@@ -178,8 +178,23 @@ by segment, when you open the page (and again when the data changes).
   `ease-motion`, `easeMotion` in `lib/motion.ts` for JavaScript).
 - **Durations:** `--motion-fast` 200ms (hovers, presses), `--motion-base`
   320ms (indicators, sheets), `--motion-slow` 600ms (count-up, rolling
-  digits, bars), `--motion-slower` 700ms (rings). `--motion-stagger` 90ms
-  between staggered items.
+  digits, bars), `--motion-slower` 700ms (rings), `--motion-medium` 450ms
+  (the extra payment summary easing as you type). `--motion-stagger` 90ms
+  between staggered items; `--motion-stagger-tight` 50ms between list rows
+  (the plans list on a filter change, at most 8 steps).
+- **Heights** open by grid rows (`0fr` to `1fr`), never a measured height:
+  the extra payment preview, Show schedule on plan cards, Payment details.
+- **Shared pieces:** `DrawCheck` and `PaidOffMark` (a check or ring drawing
+  on), `CrossFade` (fade or slide between two values), `useShake` (one shake
+  on a bad value, always with error text), `CountBadge` (bumps on a change),
+  `useIndicator` (sliding underline), `SegmentedControl` (gliding
+  highlight), `Disclosure`, `BottomSheet`, `HoldToDelete`, and
+  `useSaveProgress` (thin amber bar, then "Saved").
+- **Hold to delete** fills over 1 second, linearly, because it shows time
+  held; letting go drains it on the shared curve. Enter opens the confirm
+  step instead.
+- **Meaning never rides on motion alone:** every motion that says something
+  also has text, an icon, or an aria-live message.
 - **Reduced motion:** the `prefers-reduced-motion` block in `globals.css`
   zeroes every token, duration and delay. JavaScript reads its durations
   from the tokens (`motionDuration()`), so it stops too.
@@ -200,8 +215,9 @@ by segment, when you open the page (and again when the data changes).
   counts overdue payments.
 - **Top bar** (`PageHeader`): the page title and the toolbar (this month,
   linking to the calendar; Export data, linking to Your data; Add plan). No view
-  tabs or toggles: the mockups' tabs had no defined meaning, so they were
-  left out.
+  tabs or toggles in the top bar. (The plans list has its own Upcoming, Paid
+  and Overdue tabs, and the phone total card a Total / Next paycheck
+  switch.)
 - **Phone shell**: the bell links to the dashboard's Coming up list and
   shows a red dot (and the count, for screen readers) when something is
   overdue. Search submits to `/plans?q=`.

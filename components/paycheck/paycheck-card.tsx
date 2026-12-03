@@ -4,7 +4,7 @@ import {
   formatPayDate,
   formatPercent,
 } from "@/lib/format";
-import type { PaycheckRow } from "@/lib/paycheck";
+import { commitmentWarning, type PaycheckRow } from "@/lib/paycheck";
 import { providerLabel } from "@/lib/plan-form";
 import { cn } from "@/lib/utils";
 import { RollingAmount } from "@/components/rolling";
@@ -18,6 +18,7 @@ export function PaycheckCard({
   today: string;
 }) {
   const over = check.level === "over";
+  const warning = commitmentWarning(check.level);
 
   return (
     <li className="surface flex flex-col p-5 lg:p-[22px]">
@@ -34,16 +35,26 @@ export function PaycheckCard({
           <span
             className={cn(
               "block text-[27px] leading-tight font-extrabold tracking-[-0.02em]",
-              over && "text-red",
+              warning.tone === "red" && "text-red",
+              warning.tone === "amber" && "text-amber-text",
             )}
           >
             {formatPercent(check.percentOfPay)}
           </span>
           <span className="text-xs text-muted">committed</span>
+          {warning.note && (
+            <span className="block text-xs font-semibold text-amber-text">
+              {warning.note}
+            </span>
+          )}
         </p>
       </div>
 
-      <CommitmentBar segments={check.byProvider} className="mt-3 mb-4" />
+      <CommitmentBar
+        segments={check.byProvider}
+        markerPercent={check.halfPayMarkerPercent}
+        className="mt-3 mb-4"
+      />
       {check.byProvider.length > 0 && (
         <p className="sr-only">
           By provider:{" "}

@@ -3,6 +3,8 @@ import { buildDashboard } from "@/lib/dashboard";
 import {
   buildPaycheckView,
   commitmentLevel,
+  commitmentWarning,
+  halfPayMarkerPercent,
   PAYCHECK_COUNT,
 } from "@/lib/paycheck";
 import type { Payment, PaySchedule, PaymentStatus, Plan } from "@/lib/types";
@@ -185,12 +187,13 @@ describe("buildDashboard nextPaycheck", () => {
   it("matches the first paycheck on the paycheck view", () => {
     const d = buildDashboard(items, TODAY, schedule);
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { level, netPayCents, windowEndDate, byProvider, ...first } = buildPaycheckView(
+    const { level, netPayCents, windowEndDate, byProvider, halfPayMarkerPercent: marker, ...first } = buildPaycheckView(
       items,
       schedule,
       TODAY,
     ).paychecks[0];
     expect(level).toBe("ok");
+    expect(marker).toBeUndefined();
     expect(netPayCents).toBe(100000);
     expect(windowEndDate).toBe("2026-12-17");
     expect(d.nextPaycheck).toEqual(first);
@@ -199,5 +202,38 @@ describe("buildDashboard nextPaycheck", () => {
       overdueCents: 1000,
       percentOfPay: 3,
     });
+  });
+});
+
+describe("commitment warning", () => {
+  it("is amber with a note from 50%, red over 100%, plain below", () => {
+    expect(commitmentWarning("ok")).toEqual({ tone: null, note: null });
+    expect(commitmentWarning("high")).toEqual({ tone: "amber", note: "50% or more" });
+    expect(commitmentWarning("over")).toEqual({ tone: "red", note: null });
+    expect(commitmentWarning(commitmentLevel(49.99)).tone).toBeNull();
+    expect(commitmentWarning(commitmentLevel(50)).note).toBe("50% or more");
+    expect(commitmentWarning(commitmentLevel(100)).tone).toBe("red");
+  });
+
+  it("marks half of take-home on the bar, moving left once over", () => {
+    expect(halfPayMarkerPercent(60000, 100000)).toBe(50);
+    expect(halfPayMarkerPercent(100000, 100000)).toBe(50);
+    expect(halfPayMarkerPercent(125000, 100000)).toBe(40);
+    expect(halfPayMarkerPercent(1000, 0)).toBeUndefined();
+  });
+
+  it("shows the marker on the view only from 50%", () => {
+    const at = (cents: number) =>
+      buildPaycheckView(
+        [{ plan: plan("a"), payments: [pay("a", 0, "2026-12-05", cents)] }],
+        schedule,
+        TODAY,
+      ).paychecks[0];
+    expect(at(49999).halfPayMarkerPercent).toBeUndefined();
+    expect(at(50000)).toMatchObject({ level: "high", halfPayMarkerPercent: 50 });
+    expect(at(200000)).toMatchObject({ level: "over", halfPayMarkerPercent: 25 });
+    // The marker sits exactly where the segments reach half of take-home.
+    const over = at(200000);
+    expect(over.byProvider[0].widthPercent).toBe(100);
   });
 });

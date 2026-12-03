@@ -143,7 +143,9 @@ were not in the mockups; they follow the same pattern.
 
 Commitment bars on the Paycheck page are split by provider, in provider
 colours, each segment a share of take-home pay (an over-committed check
-fills the bar). The percentage beside it turns red at 100% and over.
+fills the bar). From 50% the percentage turns amber (`amber-text`) with a
+"50% or more" note, and a thin ink line marks half of take-home on the bar;
+at 100% and over the percentage is red and "Left" becomes "Short".
 
 ## Shape
 

@@ -8,11 +8,11 @@ import { CrossFade } from "@/components/cross-fade";
 import { ClockIcon } from "@/components/icons";
 import { Money } from "@/components/money";
 import { PlanRing } from "@/components/plan-ring";
+import { RowButton } from "@/components/row-button";
 import { changePaymentStatus } from "@/components/plan-actions";
 import { StoreAvatar } from "@/components/store-avatar";
 import { SegmentedControl } from "@/components/segmented-control";
 import { SwipeToPay } from "@/components/swipe-to-pay";
-import { Button } from "@/components/ui/button";
 import {
   beforePayday,
   dayHeading,
@@ -369,28 +369,26 @@ function ComingUpList({
                         {formatSignedCents(-row.payment.amountCents)}
                       </span>
                       {/* Above the row's link (its ::after covers the row). */}
-                      <span className="relative flex gap-1.5">
-                        <Button
+                      {/* 44px tall to the touch, drawn at 32px. More is
+                          44px wide, pulled 6px left, and sits flush with Mark
+                          paid: the icon stays where the 32px button had it. */}
+                      <span className="relative flex">
+                        <RowButton
                           variant="ghost"
-                          size="sm"
+                          icon
                           aria-label={`More options: ${row.merchant}, ${formatCents(row.payment.amountCents)}`}
-                          className="relative w-8 px-0 text-muted after:absolute after:-inset-1.5"
+                          className="-ml-1.5"
                           onClick={() => setOptions(row)}
                         >
                           <EllipsisIcon aria-hidden className="size-4" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="relative bg-transparent font-semibold"
-                          onClick={() => markPaid(row)}
-                        >
+                        </RowButton>
+                        <RowButton onClick={() => markPaid(row)}>
                           Mark paid
                           <span className="sr-only">
                             : {row.merchant},{" "}
                             {formatCents(row.payment.amountCents)}
                           </span>
-                        </Button>
+                        </RowButton>
                       </span>
                     </span>
                   </div>

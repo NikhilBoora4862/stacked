@@ -29,7 +29,9 @@ export function SegmentedControl<T extends string>({
       role="group"
       aria-label={label}
       className={cn(
-        "relative grid rounded-lg p-0.5",
+        // The buttons fill the track's full 44px height (the phone tap
+        // target); the highlight is inset 2px all round, as before.
+        "relative grid rounded-lg px-0.5",
         tone === "hero" ? "bg-hero-chip" : "bg-surface-2",
         className,
       )}
@@ -55,7 +57,7 @@ export function SegmentedControl<T extends string>({
             aria-pressed={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative h-9 rounded-md px-3 text-xs whitespace-nowrap transition-colors duration-(--motion-fast) ease-motion after:absolute after:inset-x-0 after:-inset-y-1",
+              "relative h-11 rounded-md px-3 text-xs whitespace-nowrap transition-colors duration-(--motion-fast) ease-motion",
               on
                 ? "font-bold"
                 : tone === "hero"

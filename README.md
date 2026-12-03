@@ -54,7 +54,7 @@ All screenshots use the built-in sample data.
 
 ## How it's tested
 
-The test suite has **786 tests across 16 files**, run with Vitest.
+The test suite has **935 tests across 30 files**, run with Vitest.
 
 - All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
 - The UI never does its own date or money math.
@@ -78,6 +78,13 @@ The test suite has **786 tests across 16 files**, run with Vitest.
 
 ```bash
 npm test
+```
+
+A layout check opens every page in headless Chrome at phone width (390px), with no data and with the sample data, and fails if any page scrolls sideways. It needs Chrome and a running build:
+
+```bash
+npm run build && npx next start -p 3100
+npm run check:layout -- --base http://localhost:3100
 ```
 
 ## Privacy: local-first by design

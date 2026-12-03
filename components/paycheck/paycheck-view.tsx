@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { LoadingSkeleton } from "@/components/browser-only";
 import { todayISO } from "@/lib/format";
@@ -76,6 +77,19 @@ export function PaycheckView() {
         </h2>
         <ScheduleSummary schedule={schedule} onEdit={() => setEditing(true)} />
       </div>
+      {/* No plans yet: every check reads 0%, so point to the one next step
+          (the same line the calendar shows). */}
+      {plans.length === 0 && (
+        <p className="text-sm text-muted">
+          <Link
+            href="/plans/new"
+            className="relative after:absolute after:-inset-x-1 after:-inset-y-3.5 font-semibold text-amber-text underline underline-offset-4"
+          >
+            Add a plan
+          </Link>{" "}
+          to see how much of each paycheck it takes.
+        </p>
+      )}
       <div
         className={cn(
           "space-y-6",

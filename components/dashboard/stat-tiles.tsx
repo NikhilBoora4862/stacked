@@ -30,6 +30,14 @@ const CHIP: Record<StatTileKey, { className: string; icon: ReactNode }> = {
   },
 };
 
+/** Count-up memory keys; Total owed shares its key with the phone's card. */
+const TILE_MEMORY: Record<StatTileKey, string> = {
+  total: "total-owed",
+  month: "due-this-month",
+  overdue: "overdue",
+  left: "left-from-check",
+};
+
 /**
  * The four summary tiles: label, icon chip, big amount, one line of context.
  * Sized by the width they get, not the screen: 4 across from 880px, 2 from
@@ -37,9 +45,12 @@ const CHIP: Record<StatTileKey, { className: string; icon: ReactNode }> = {
  */
 export function StatTiles({
   tiles,
+  animate = true,
   className,
 }: {
   tiles: StatTile[];
+  /** Count up when a total changes. Off for the landing page's preview. */
+  animate?: boolean;
   className?: string;
 }) {
   return (
@@ -73,7 +84,11 @@ export function StatTiles({
               {tile.cents === null ? (
                 <span className="text-muted">Not set</span>
               ) : (
-                <Money cents={tile.cents} signed />
+                <Money
+                  cents={tile.cents}
+                  signed
+                  countUp={animate ? TILE_MEMORY[tile.key] : undefined}
+                />
               )}
             </dd>
             <dd className="mt-1 text-[13px] text-muted wrap-anywhere">

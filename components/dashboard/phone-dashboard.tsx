@@ -89,7 +89,7 @@ function TotalOwedCard({
             Total owed
           </h2>
           <p className="mt-0.5 text-4xl font-extrabold tracking-[-0.02em]">
-            <Money cents={totalOwedCents} />
+            <Money cents={totalOwedCents} countUp="total-owed" />
           </p>
         </div>
         <span className="mt-1 rounded-md bg-hero-chip px-[9px] py-[5px] text-xs font-semibold">

@@ -95,7 +95,7 @@ export function PlanDetail() {
 
           <p className="mt-5 text-sm font-semibold text-muted">Still to pay</p>
           <p className="mt-1 text-[34px] leading-tight font-extrabold tracking-[-0.02em]">
-            <Money cents={s.remainingCents} />
+            <Money cents={s.remainingCents} countUp={`plan-left-${plan.id}`} />
           </p>
 
           <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4 text-[13px]">

@@ -88,6 +88,7 @@ export function Landing({ today }: { today: string }) {
           >
             <StatTiles
               tiles={buildStatTiles(sample.items, today, sample.paySchedule)}
+              animate={false}
             />
             <PaycheckFlowCard
               items={sample.items}

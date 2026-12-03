@@ -1,15 +1,13 @@
 "use client";
 
 import { Popover } from "@base-ui/react/popover";
-import { format } from "date-fns";
 import { CheckIcon } from "lucide-react";
 import { useState } from "react";
 import { changePaymentStatus } from "@/components/plan-actions";
 import { StoreAvatar } from "@/components/store-avatar";
 import { Button } from "@/components/ui/button";
 import type { CalendarDay, CalendarPayment } from "@/lib/calendar";
-import { toDate } from "@/lib/dates";
-import { formatCents } from "@/lib/format";
+import { formatCents, formatLongDate } from "@/lib/format";
 import { SAVE_FAILED } from "@/lib/messages";
 import { providerLabel } from "@/lib/plan-form";
 import { cn } from "@/lib/utils";
@@ -22,10 +20,12 @@ import { DrawCheck } from "@/components/draw-check";
  */
 export function DayPopover({
   day,
+  today,
   anchor,
   onClose,
 }: {
   day: CalendarDay | null;
+  today: string;
   anchor: () => HTMLElement | null;
   onClose: () => void;
 }) {
@@ -48,7 +48,7 @@ export function DayPopover({
             finalFocus={() => anchor()}
             className="w-[min(20rem,calc(100vw-2rem))] origin-(--transform-origin) rounded-xl border border-line bg-surface p-1.5 text-ink shadow-[0_1px_2px_rgba(22,24,29,0.06),0_12px_32px_-8px_rgba(22,24,29,0.22)] transition-[scale,opacity] duration-(--motion-fast) ease-motion outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
           >
-            {day && <DayPayments key={day.date} day={day} />}
+            {day && <DayPayments key={day.date} day={day} today={today} />}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -56,11 +56,11 @@ export function DayPopover({
   );
 }
 
-function DayPayments({ day }: { day: CalendarDay }) {
+function DayPayments({ day, today }: { day: CalendarDay; today: string }) {
   return (
     <>
       <Popover.Title className="px-2.5 pt-1.5 pb-1 text-sm font-bold">
-        {format(toDate(day.date), "EEEE, MMMM d")}
+        {formatLongDate(day.date, today)}
       </Popover.Title>
       <ul className="divide-y divide-line">
         {day.payments.map((p) => (

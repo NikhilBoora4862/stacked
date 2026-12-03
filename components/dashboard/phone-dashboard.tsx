@@ -315,9 +315,12 @@ function ComingUpList({
             )}
           >
             <span>
-              {group.kind === "overdue"
-                ? "Overdue"
-                : dayHeading(group.date, today)}
+              {/* The date stays in one piece; the chip can wrap instead. */}
+              <span className="whitespace-nowrap">
+                {group.kind === "overdue"
+                  ? "Overdue"
+                  : dayHeading(group.date, today)}
+              </span>
               {group.busyWeek && (
                 <span className="ml-1 rounded-lg bg-amber-bg px-2 py-0.5 text-[13px] text-amber-text-strong">
                   Busy week
@@ -355,7 +358,7 @@ function ComingUpList({
                       <span className="block text-sm text-muted">
                         {providerLabel(row.provider)},{" "}
                         {group.kind === "overdue"
-                          ? `due ${formatDueDate(row.payment.dueDate, today)}`
+                          ? <>due <span className="whitespace-nowrap">{formatDueDate(row.payment.dueDate, today)}</span></>
                           : installmentLabel(row, "short")}
                       </span>
                     </span>

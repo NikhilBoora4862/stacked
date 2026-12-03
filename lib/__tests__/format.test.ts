@@ -4,11 +4,13 @@ import {
   formatCentsCompact,
   formatDateRange,
   formatDueDate,
+  formatLongDate,
   formatMonthYear,
   formatPayDate,
   formatPercent,
   formatSignedCents,
   paycheckName,
+  showsYear,
   todayISO,
 } from "@/lib/format";
 
@@ -49,6 +51,36 @@ describe("formatDueDate", () => {
 
   it("includes the year otherwise", () => {
     expect(formatDueDate("2027-01-03", "2026-11-30")).toBe("Jan 3, 2027");
+  });
+});
+
+describe("the year rule (showsYear, formatDueDate, formatLongDate)", () => {
+  const TODAY = "2026-12-03";
+
+  it("same year: no year", () => {
+    expect(showsYear("2026-12-19", TODAY)).toBe(false);
+    expect(formatDueDate("2026-12-19", TODAY)).toBe("Dec 19");
+    expect(formatLongDate("2026-12-19", TODAY)).toBe("Saturday, December 19");
+  });
+
+  it("next year: the year is shown", () => {
+    expect(showsYear("2027-01-02", TODAY)).toBe(true);
+    expect(formatDueDate("2027-01-02", TODAY)).toBe("Jan 2, 2027");
+    expect(formatLongDate("2027-01-02", TODAY)).toBe(
+      "Saturday, January 2, 2027",
+    );
+  });
+
+  it("Dec 31 to Jan 1: the year flips with the date, either way", () => {
+    // On New Year's Eve, tomorrow is in another year...
+    expect(formatDueDate("2026-12-31", "2026-12-31")).toBe("Dec 31");
+    expect(formatDueDate("2027-01-01", "2026-12-31")).toBe("Jan 1, 2027");
+    // ...and on New Year's Day, yesterday is.
+    expect(formatDueDate("2027-01-01", "2027-01-01")).toBe("Jan 1");
+    expect(formatDueDate("2026-12-31", "2027-01-01")).toBe("Dec 31, 2026");
+    expect(formatLongDate("2026-12-31", "2027-01-01")).toBe(
+      "Thursday, December 31, 2026",
+    );
   });
 });
 

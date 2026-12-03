@@ -83,7 +83,10 @@ export function PaymentRow({
                 )}
               </p>
               <p className="text-[13px] text-muted">
-                Payment {number}, due {formatDueDate(payment.dueDate, today)}
+                Payment {number}, due{" "}
+                <span className="whitespace-nowrap tabular-nums">
+                  {formatDueDate(payment.dueDate, today)}
+                </span>
               </p>
             </div>
             <div className="flex items-center gap-1">

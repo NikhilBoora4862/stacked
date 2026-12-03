@@ -74,7 +74,12 @@ export function CalendarView() {
             todayDisabled={anchor === startOfMonthISO(today) && selected === today}
           />
           <div className="surface space-y-3 px-2 pt-2 pb-4 md:px-4 md:pt-4 md:pb-5">
-            <MonthGrid month={month} selected={selected} onSelect={setSelected} />
+            <MonthGrid
+              month={month}
+              selected={selected}
+              onSelect={setSelected}
+              today={today}
+            />
             <div className="px-2">
               <ProviderLegend
                 providers={[...new Set(plans.map((p) => p.plan.provider))]}

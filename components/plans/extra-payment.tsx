@@ -236,17 +236,21 @@ function Preview({ rows, today }: { rows: PreviewRow[]; today: string }) {
           </li>
         ))}
       </ol>
-      <ul className="space-y-2">
+      {/* One grid for every row (each row a subgrid), so the date column is
+          exactly as wide as the longest date shown, and dates never wrap. */}
+      <ul className="grid grid-cols-[max-content_minmax(0,1fr)_auto] gap-x-3 gap-y-2">
         {rows.map((row, i) => (
           <li
             key={row.index}
             className={cn(
-              "grid grid-cols-[3.75rem_minmax(0,1fr)_auto] items-center gap-3 text-[13px] transition-opacity duration-(--motion-base) ease-motion",
+              "col-span-3 grid grid-cols-subgrid items-center text-[13px] transition-opacity duration-(--motion-base) ease-motion",
               row.covered && "opacity-55",
             )}
             style={{ transitionDelay: stagger(rows.length, i) }}
           >
-            <span className="text-muted">{formatDueDate(row.dueDate, today)}</span>
+            <span className="whitespace-nowrap text-muted tabular-nums">
+              {formatDueDate(row.dueDate, today)}
+            </span>
             <span className="h-2 overflow-hidden rounded-full bg-surface-2">
               <span
                 className="block h-full origin-left rounded-full bg-amber transition-[scale] duration-(--motion-base) ease-motion"
@@ -256,7 +260,7 @@ function Preview({ rows, today }: { rows: PreviewRow[]; today: string }) {
                 }}
               />
             </span>
-            <span className="flex items-center justify-end gap-1.5 font-semibold tabular-nums">
+            <span className="flex items-center justify-end gap-1.5 font-semibold whitespace-nowrap tabular-nums">
               {row.covered && (
                 <span className="font-medium text-muted">Covered</span>
               )}
@@ -319,7 +323,7 @@ function Summary({
         />
         <div>
           <dt className="text-muted">Finishes</dt>
-          <dd className="text-[15px] font-semibold">
+          <dd className="text-[15px] font-semibold whitespace-nowrap tabular-nums">
             <CrossFade value={finishes}>{finishes}</CrossFade>
           </dd>
         </div>

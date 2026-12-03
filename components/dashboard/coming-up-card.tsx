@@ -94,9 +94,12 @@ export function ComingUpCard({
               )}
             >
               <span>
-                {group.kind === "overdue"
-                  ? `Overdue since ${formatDueDate(group.date, today)}`
-                  : dayHeading(group.date, today)}
+                {/* The date stays in one piece; the chip can wrap instead. */}
+                <span className="whitespace-nowrap">
+                  {group.kind === "overdue"
+                    ? `Overdue since ${formatDueDate(group.date, today)}`
+                    : dayHeading(group.date, today)}
+                </span>
                 {group.busyWeek && (
                   <span className="ml-1.5 rounded-md bg-amber-bg px-[7px] py-0.5 text-xs text-amber-text-strong">
                     Busy week

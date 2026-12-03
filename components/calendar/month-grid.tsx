@@ -42,10 +42,12 @@ export function MonthGrid({
   month,
   selected,
   onSelect,
+  today,
 }: {
   month: CalendarMonth;
   selected: ISODate;
   onSelect: (date: ISODate) => void;
+  today: ISODate;
 }) {
   const tableRef = useRef<HTMLTableElement>(null);
   // The day whose payments are showing in a popover beside it.
@@ -119,6 +121,7 @@ export function MonthGrid({
                   )}
                   <DayCell
                     day={day}
+                    today={today}
                     selected={day.date === selected}
                     expanded={day.date === openDate}
                     onSelect={() => {
@@ -135,6 +138,7 @@ export function MonthGrid({
       </table>
       <DayPopover
         day={openDay}
+        today={today}
         anchor={() => dayButton(openDate)}
         onClose={() => setOpenDate(null)}
       />

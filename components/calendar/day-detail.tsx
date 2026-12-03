@@ -1,7 +1,6 @@
-import { format } from "date-fns";
 import { PaymentListRow } from "@/components/payment-list-row";
 import type { CalendarDay, CalendarWeek } from "@/lib/calendar";
-import { toDate } from "@/lib/dates";
+import { formatLongDate } from "@/lib/format";
 
 export function DayDetail({
   day,
@@ -15,7 +14,7 @@ export function DayDetail({
   return (
     <section aria-labelledby="day-detail" className="space-y-3">
       <h2 id="day-detail" className="text-[17px] font-bold">
-        {format(toDate(day.date), "EEEE, MMMM d")}
+        {formatLongDate(day.date, today)}
       </h2>
       {week?.stacked && (
         <p className="rounded-xl bg-amber-bg px-5 py-3 text-sm text-ink">

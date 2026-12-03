@@ -99,7 +99,9 @@ export function PlanCard({
           </>
         )}
       >
-        <ul className="space-y-1.5 pb-2 text-[13px]">
+        {/* One grid, each row a subgrid: the date column fits the longest
+            date this plan shows, and no date wraps. */}
+        <ul className="grid grid-cols-[max-content_minmax(0,1fr)_auto_auto] gap-x-2 gap-y-1.5 pb-2 text-[13px]">
           {payments.map((p, i) => (
             <ScheduleLine key={p.id} payment={p} number={i + 1} today={today} />
           ))}
@@ -130,32 +132,36 @@ function ScheduleLine({
           ? "Overdue"
           : "Upcoming";
   return (
-    <li className="flex items-center justify-between gap-3">
-      <span className={cn(paid ? "text-muted" : "text-ink")}>
+    <li className="col-span-4 grid grid-cols-subgrid items-center">
+      <span
+        className={cn(
+          "whitespace-nowrap tabular-nums",
+          paid ? "text-muted" : "text-ink",
+        )}
+      >
         {number}. {formatDueDate(payment.dueDate, today)}
       </span>
-      <span className="flex items-center gap-2 tabular-nums">
-        <span
-          className={cn(
-            "font-semibold",
-            paid && "text-muted",
-            payment.coveredByExtra && "line-through decoration-1",
-          )}
-        >
-          {formatCents(
-            payment.coveredByExtra
-              ? (payment.scheduledCents ?? 0)
-              : payment.amountCents,
-          )}
-        </span>
-        <span
-          className={cn(
-            "w-[4.5rem] text-right",
-            late && !paid ? "font-medium text-red" : "text-muted",
-          )}
-        >
-          {status}
-        </span>
+      <span aria-hidden />
+      <span
+        className={cn(
+          "text-right font-semibold whitespace-nowrap tabular-nums",
+          paid && "text-muted",
+          payment.coveredByExtra && "line-through decoration-1",
+        )}
+      >
+        {formatCents(
+          payment.coveredByExtra
+            ? (payment.scheduledCents ?? 0)
+            : payment.amountCents,
+        )}
+      </span>
+      <span
+        className={cn(
+          "min-w-[4.5rem] text-right",
+          late && !paid ? "font-medium text-red" : "text-muted",
+        )}
+      >
+        {status}
       </span>
     </li>
   );

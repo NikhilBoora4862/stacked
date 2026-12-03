@@ -3,10 +3,8 @@
 import type { KeyboardEvent } from "react";
 import { useJustBecame } from "@/components/use-just-became";
 import { CheckIcon } from "lucide-react";
-import { format } from "date-fns";
 import type { CalendarDay } from "@/lib/calendar";
-import { toDate } from "@/lib/dates";
-import { formatCents, formatCentsCompact } from "@/lib/format";
+import { formatCents, formatCentsCompact, formatLongDate } from "@/lib/format";
 import { providerLabel } from "@/lib/plan-form";
 import { cn } from "@/lib/utils";
 import { ProviderDot } from "@/components/provider-colors";
@@ -15,12 +13,14 @@ const MAX_DOTS = 3;
 
 export function DayCell({
   day,
+  today,
   selected,
   expanded,
   onSelect,
   onKeyDown,
 }: {
   day: CalendarDay;
+  today: string;
   selected: boolean;
   /** Its payments are showing in a popover. */
   expanded: boolean;
@@ -50,7 +50,7 @@ export function DayCell({
       aria-haspopup={hasPayments ? "dialog" : undefined}
       aria-expanded={hasPayments ? expanded : undefined}
       aria-current={day.isToday ? "date" : undefined}
-      aria-label={dayLabel(day)}
+      aria-label={dayLabel(day, today)}
       className={cn(
         "relative flex h-16 w-full flex-col items-center gap-0.5 rounded-xl pt-1 transition-colors md:h-20 md:gap-1 md:pt-2 xl:h-24 hover:bg-surface-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
         // Muted text (not opacity) so neighbouring-month dates keep 4.5:1.
@@ -113,8 +113,8 @@ export function DayCell({
   );
 }
 
-function dayLabel(day: CalendarDay): string {
-  const date = format(toDate(day.date), "EEEE, MMMM d");
+function dayLabel(day: CalendarDay, today: string): string {
+  const date = formatLongDate(day.date, today);
   const n = day.payments.length;
   if (n === 0) return `${date}, no payments`;
   const providers = [

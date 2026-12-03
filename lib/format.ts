@@ -35,10 +35,29 @@ export function formatCentsCompact(cents: number): string {
   return `$${thousands.toLocaleString("en-US")}k`;
 }
 
+/**
+ * The app's one rule for years in dates: show the year only when the date
+ * isn't in `today`'s year ("Dec 19", but "Jan 2, 2027"). Every date
+ * formatter below follows it.
+ */
+export function showsYear(iso: ISODate, today: ISODate): boolean {
+  return iso.slice(0, 4) !== today.slice(0, 4);
+}
+
 /** "Mar 6", or "Mar 6, 2027" when not in `today`'s year. */
 export function formatDueDate(iso: ISODate, today: ISODate): string {
-  const sameYear = iso.slice(0, 4) === today.slice(0, 4);
-  return format(toDate(iso), sameYear ? "MMM d" : "MMM d, yyyy");
+  return format(toDate(iso), showsYear(iso, today) ? "MMM d, yyyy" : "MMM d");
+}
+
+/**
+ * A day written out, for headings: "Thursday, December 3", or
+ * "Saturday, January 2, 2027" when not in `today`'s year.
+ */
+export function formatLongDate(iso: ISODate, today: ISODate): string {
+  return format(
+    toDate(iso),
+    showsYear(iso, today) ? "EEEE, MMMM d, yyyy" : "EEEE, MMMM d",
+  );
 }
 
 /**
@@ -67,8 +86,10 @@ export function formatDateRange(
 
 /** "Fri, Dec 4", or "Fri, Jan 8, 2027" when not in `today`'s year. */
 export function formatPayDate(iso: ISODate, today: ISODate): string {
-  const sameYear = iso.slice(0, 4) === today.slice(0, 4);
-  return format(toDate(iso), sameYear ? "EEE, MMM d" : "EEE, MMM d, yyyy");
+  return format(
+    toDate(iso),
+    showsYear(iso, today) ? "EEE, MMM d, yyyy" : "EEE, MMM d",
+  );
 }
 
 /** Whole percent for display: "0%", "<1%", "38%", "130%". */

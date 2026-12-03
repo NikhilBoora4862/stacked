@@ -32,7 +32,9 @@ export function SchedulePreview({ plan }: { plan: Plan }) {
               c.carriesLeftover && "border-line-2",
             )}
           >
-            <span className="block text-xs text-muted">{c.dateLabel}</span>
+            <span className="block text-xs whitespace-nowrap text-muted tabular-nums">
+              {c.dateLabel}
+            </span>
             <span className="block text-[15px] font-bold tabular-nums">
               {formatCents(c.amountCents)}
             </span>

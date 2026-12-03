@@ -32,6 +32,10 @@ export function PlanCard({
   const done = s.paidCount === s.totalCount;
   const paidOff = payoff(payments);
   const late = needsAttention(payments, today);
+  // The next unpaid payment is already late: say so, as the dashboard does.
+  const nextLate =
+    s.nextPayment !== undefined &&
+    (isOverdue(s.nextPayment, today) || s.nextPayment.status === "missed");
 
   return (
     <div className="surface relative flex flex-col p-[18px] transition-[translate,border-color,box-shadow] duration-(--motion-fast) ease-motion pointer-fine:hover:-translate-y-[3px] pointer-fine:hover:border-line-2 pointer-fine:focus-within:-translate-y-[3px] pointer-fine:focus-within:border-line-2">
@@ -74,16 +78,32 @@ export function PlanCard({
           <Badge variant="secondary">Paid off</Badge>
         ) : (
           <span className="flex flex-wrap items-center gap-2">
-            {late && <Badge variant="destructive">Overdue</Badge>}
-            {s.nextPayment && (
-              <span>
-                Next{" "}
-                <span className="font-semibold">
-                  {formatCents(s.nextPayment.amountCents)}
-                </span>{" "}
-                on {formatDueDate(s.nextPayment.dueDate, today)}
-              </span>
-            )}
+            {/* The tag is for a late payment that isn't the next one;
+                otherwise the line below already says it. */}
+            {late && !nextLate && <Badge variant="destructive">Overdue</Badge>}
+            {s.nextPayment &&
+              (nextLate ? (
+                <span className="text-red">
+                  <span className="font-semibold">
+                    {formatCents(s.nextPayment.amountCents)}
+                  </span>{" "}
+                  overdue since{" "}
+                  <span className="whitespace-nowrap">
+                    {formatDueDate(s.nextPayment.dueDate, today)}
+                  </span>
+                </span>
+              ) : (
+                <span>
+                  Next{" "}
+                  <span className="font-semibold">
+                    {formatCents(s.nextPayment.amountCents)}
+                  </span>{" "}
+                  on{" "}
+                  <span className="whitespace-nowrap">
+                    {formatDueDate(s.nextPayment.dueDate, today)}
+                  </span>
+                </span>
+              ))}
           </span>
         )}
       </div>

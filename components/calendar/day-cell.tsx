@@ -13,11 +13,14 @@ const MAX_DOTS = 3;
 export function DayCell({
   day,
   selected,
+  expanded,
   onSelect,
   onKeyDown,
 }: {
   day: CalendarDay;
   selected: boolean;
+  /** Its payments are showing in a popover. */
+  expanded: boolean;
   onSelect: () => void;
   onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
@@ -37,6 +40,9 @@ export function DayCell({
       // keys move between days (see MonthGrid).
       tabIndex={selected ? 0 : -1}
       aria-pressed={selected}
+      // Days with payments open them in a popover.
+      aria-haspopup={hasPayments ? "dialog" : undefined}
+      aria-expanded={hasPayments ? expanded : undefined}
       aria-current={day.isToday ? "date" : undefined}
       aria-label={dayLabel(day)}
       className={cn(

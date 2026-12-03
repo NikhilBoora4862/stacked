@@ -28,6 +28,8 @@ export type CalendarTone = "upcoming" | "overdue" | "paid";
 
 export interface CalendarPayment extends DuePayment {
   tone: CalendarTone;
+  /** The installment's position in its plan (for marking it paid). */
+  index: number;
 }
 
 export interface CalendarDay {
@@ -137,8 +139,9 @@ export function buildCalendarMonth(
   const month = first.slice(0, 7);
 
   const joined: CalendarPayment[] = items.flatMap(({ plan, payments }) =>
-    payments.map((payment) => ({
+    payments.map((payment, index) => ({
       payment,
+      index,
       planId: plan.id,
       merchant: plan.merchant,
       provider: plan.provider,

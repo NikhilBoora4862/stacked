@@ -1,9 +1,12 @@
-import { useRef, type KeyboardEvent } from "react";
+"use client";
+
+import { useRef, useState, type KeyboardEvent } from "react";
 import type { CalendarMonth } from "@/lib/calendar";
 import { addDaysISO } from "@/lib/dates";
 import type { ISODate } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DayCell } from "./day-cell";
+import { DayPopover } from "./day-popover";
 
 /** Days to move for each arrow/Home/End key, given the day's column (0 = Sun). */
 function keyOffset(key: string, column: number): number | null {
@@ -45,6 +48,16 @@ export function MonthGrid({
   onSelect: (date: ISODate) => void;
 }) {
   const tableRef = useRef<HTMLTableElement>(null);
+  // The day whose payments are showing in a popover beside it.
+  const [openDate, setOpenDate] = useState<ISODate | null>(null);
+  const openDay =
+    month.weeks.flatMap((w) => w.days).find((d) => d.date === openDate) ?? null;
+  const dayButton = (date: ISODate | null) =>
+    date
+      ? (tableRef.current?.querySelector<HTMLButtonElement>(
+          `button[data-date="${date}"]`,
+        ) ?? null)
+      : null;
 
   const handleKeyDown = (
     e: KeyboardEvent<HTMLButtonElement>,
@@ -65,56 +78,66 @@ export function MonthGrid({
   };
 
   return (
-    <table
-      ref={tableRef}
-      className="w-full table-fixed border-separate border-spacing-y-1"
-    >
-      <caption className="sr-only">
-        Payments in {month.label}
-        . Use the arrow keys to move between days.
-      </caption>
-      <thead>
-        <tr>
-          {WEEKDAYS.map(([short, full]) => (
-            <th
-              key={full}
-              scope="col"
-              abbr={full}
-              className="pb-1 text-xs font-semibold text-muted"
-            >
-              {short}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {month.weeks.map((week) => (
-          <tr key={week.weekStart}>
-            {week.days.map((day, i) => (
-              <td
-                key={day.date}
-                className={cn(
-                  "p-0",
-                  // Light amber band: amber always means "stacked week".
-                  week.stacked && "bg-amber-bg",
-                  week.stacked && i === 0 && "rounded-l-lg",
-                  week.stacked && i === 6 && "rounded-r-lg",
-                )}
+    <>
+      <table
+        ref={tableRef}
+        className="w-full table-fixed border-separate border-spacing-y-1"
+      >
+        <caption className="sr-only">
+          Payments in {month.label}. Use the arrow keys to move between days.
+        </caption>
+        <thead>
+          <tr>
+            {WEEKDAYS.map(([short, full]) => (
+              <th
+                key={full}
+                scope="col"
+                abbr={full}
+                className="pb-1 text-xs font-semibold text-muted"
               >
-                {week.stacked && i === 0 && (
-                  <span className="sr-only">Stacked week. </span>
-                )}
-                <DayCell
-                  day={day}
-                  selected={day.date === selected}
-                  onSelect={() => onSelect(day.date)}
-                  onKeyDown={(e) => handleKeyDown(e, day.date, i)}
-                />
-              </td>
+                {short}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {month.weeks.map((week) => (
+            <tr key={week.weekStart}>
+              {week.days.map((day, i) => (
+                <td
+                  key={day.date}
+                  className={cn(
+                    "p-0",
+                    // Light amber band: amber always means "stacked week".
+                    week.stacked && "bg-amber-bg",
+                    week.stacked && i === 0 && "rounded-l-lg",
+                    week.stacked && i === 6 && "rounded-r-lg",
+                  )}
+                >
+                  {week.stacked && i === 0 && (
+                    <span className="sr-only">Stacked week. </span>
+                  )}
+                  <DayCell
+                    day={day}
+                    selected={day.date === selected}
+                    expanded={day.date === openDate}
+                    onSelect={() => {
+                      onSelect(day.date);
+                      if (day.payments.length > 0) setOpenDate(day.date);
+                    }}
+                    onKeyDown={(e) => handleKeyDown(e, day.date, i)}
+                  />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <DayPopover
+        day={openDay}
+        anchor={() => dayButton(openDate)}
+        onClose={() => setOpenDate(null)}
+      />
+    </>
   );
 }

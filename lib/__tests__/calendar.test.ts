@@ -271,9 +271,10 @@ describe("buildCalendarMonth", () => {
       merchant: "Nike",
       provider: "afterpay",
       planId: "a",
+      index: 1,
       tone: "upcoming",
     });
-    expect(day(m, "2027-01-02").payments).toHaveLength(1);
+    expect(day(m, "2027-01-02").payments[0].index).toBe(2);
   });
 
   it("totals only unpaid payments per day and tones each one", () => {

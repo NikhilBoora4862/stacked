@@ -87,7 +87,7 @@ export function DayCell({
             />
           ))}
           {extra > 0 && (
-            <span className="text-[9px] leading-none text-muted">
+            <span className="text-[11px] leading-none text-muted">
               +{extra}
             </span>
           )}
@@ -97,7 +97,7 @@ export function DayCell({
         <span
           aria-hidden
           className={cn(
-            "text-[10px] leading-tight font-semibold md:text-xs",
+            "text-[11px] leading-tight font-semibold md:text-xs",
             overdue ? "text-red" : "text-ink",
             allPaid && "text-muted",
           )}

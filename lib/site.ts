@@ -1,2 +1,6 @@
 /** The live site. Used for absolute URLs: link previews, robots, sitemap. */
 export const SITE_URL = "https://stackedtracker.vercel.app";
+
+/** Who built Stacked: the footer, the About page and <meta name="author">. */
+export const AUTHOR_NAME = "Nikhil Boora";
+export const AUTHOR_URL = "https://github.com/NikhilBoora4862";

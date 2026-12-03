@@ -13,7 +13,7 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Toaster } from "@/components/toast";
 import { CommandPalette } from "@/components/command-palette";
 import { ThemeSync } from "@/components/theme-sync";
-import { SITE_URL } from "@/lib/site";
+import { AUTHOR_NAME, AUTHOR_URL, SITE_URL } from "@/lib/site";
 import { THEME_PAGE_COLOR, THEME_SCRIPT } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -39,6 +39,7 @@ export const metadata: Metadata = {
   title: { template: "%s — Stacked", default: SITE_TITLE },
   description: SITE_DESCRIPTION,
   applicationName: "Stacked",
+  authors: [{ name: AUTHOR_NAME, url: AUTHOR_URL }],
   openGraph: {
     type: "website",
     siteName: "Stacked",
@@ -130,7 +131,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <p
               className={cn(
                 PAGE_CONTAINER,
-                "pt-1 pb-6 text-xs leading-relaxed text-muted lg:pt-5",
+                "pt-1 text-xs leading-relaxed text-muted lg:pt-5",
+              )}
+            >
+              Built by{" "}
+              <a
+                href={AUTHOR_URL}
+                className="font-semibold text-ink underline underline-offset-2 hover:text-amber-text"
+              >
+                {AUTHOR_NAME}
+              </a>
+            </p>
+            <p
+              className={cn(
+                PAGE_CONTAINER,
+                "pt-1 pb-6 text-xs leading-relaxed text-muted",
               )}
             >
               Not financial advice. Stacked is not affiliated with any Buy Now,

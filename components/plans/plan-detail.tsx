@@ -3,19 +3,25 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { PencilIcon, Trash2Icon } from "lucide-react";
+import { CheckIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { Money } from "@/components/money";
 import { changePaymentStatus, deletePlanWithUndo } from "@/components/plan-actions";
 import { PlanRing } from "@/components/plan-ring";
+import { useJustBecame } from "@/components/use-just-became";
 import { PageBody, PageHeader, PageSkeleton } from "@/components/layout/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { usePlan } from "@/lib/hooks";
 import { formatCents, formatDueDate, todayISO } from "@/lib/format";
 import { PLAN_TYPES, providerLabel } from "@/lib/plan-form";
-import { needsAttention, summarizePlan } from "@/lib/plan-payments";
+import {
+  needsAttention,
+  payoff,
+  payoffTimeliness,
+  summarizePlan,
+} from "@/lib/plan-payments";
 import { DELETE_FAILED, SAVE_FAILED } from "@/lib/messages";
 import { generateSchedule } from "@/lib/schedule";
-import type { PaymentStatus } from "@/lib/types";
+import type { Payment, PaymentStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BackLink } from "./back-link";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -98,10 +104,7 @@ export function PlanDetail() {
             </p>
           </div>
 
-          <p className="mt-5 text-sm font-semibold text-muted">Still to pay</p>
-          <p className="mt-1 text-[34px] leading-tight font-extrabold tracking-[-0.02em]">
-            <Money cents={s.remainingCents} countUp={`plan-left-${plan.id}`} />
-          </p>
+          <PlanTotal planId={plan.id} payments={payments} />
 
           <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4 text-[13px]">
             <Stat label="Paid" value={`${s.paidCount} of ${s.totalCount}`} />
@@ -188,6 +191,60 @@ export function PlanDetail() {
       </PageBody>
     </>
   );
+}
+
+/**
+ * What's still to pay, counting down as payments are marked paid. Once
+ * every payment is paid: "Paid off", the total, and whether it was all on
+ * time.
+ */
+function PlanTotal({
+  planId,
+  payments,
+}: {
+  planId: string;
+  payments: Payment[];
+}) {
+  const done = payoff(payments);
+  const justPaidOff = useJustBecame(done !== null);
+  if (done) {
+    return (
+      <>
+        <p
+          className={cn(
+            "mt-5 flex items-center gap-1.5 text-sm font-semibold text-paid",
+            justPaidOff &&
+              "animate-[pop-in_var(--motion-base)_var(--motion-ease)_both]",
+          )}
+        >
+          <CheckIcon aria-hidden className="size-4" strokeWidth={2.4} />
+          Paid off
+        </p>
+        <p className="mt-1 text-[34px] leading-tight font-extrabold tracking-[-0.02em]">
+          <Money cents={done.totalCents} />
+        </p>
+        <p className="text-sm text-muted">
+          {done.count} {done.count === 1 ? "payment" : "payments"},{" "}
+          {lowerFirst(payoffTimeliness(done))}
+        </p>
+      </>
+    );
+  }
+  return (
+    <>
+      <p className="mt-5 text-sm font-semibold text-muted">Still to pay</p>
+      <p className="mt-1 text-[34px] leading-tight font-extrabold tracking-[-0.02em]">
+        <Money
+          cents={summarizePlan(payments).remainingCents}
+          countUp={`plan-left-${planId}`}
+        />
+      </p>
+    </>
+  );
+}
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

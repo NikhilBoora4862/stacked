@@ -1,11 +1,17 @@
+"use client";
+
+import { CheckIcon } from "lucide-react";
 import { avatarColors, storeInitial } from "@/components/store-avatar";
 import type { Provider } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useJustBecame } from "./use-just-became";
 
 /*
  * A 64px progress ring: the share of payments made, in the provider's
  * colour, around the store's avatar. It animates to new progress when a
- * payment is marked paid (never on first render). A red dot marks a late payment. All of
+ * payment is marked paid (never on first render). Paid off, the ring is
+ * closed and the avatar becomes a green check (popping in only when it just
+ * happened). A red dot marks a late payment. All of
  * it is decorative; the text next to the ring says the same.
  */
 const VARIANTS = {
@@ -43,6 +49,8 @@ export function PlanRing({
   const v = VARIANTS[variant];
   const circumference = 2 * Math.PI * v.radius;
   const done = count > 0 ? (circumference * paidCount) / count : 0;
+  const paidOff = count > 0 && paidCount === count;
+  const justPaidOff = useJustBecame(paidOff);
   return (
     <span aria-hidden className="relative block size-16 shrink-0">
       <svg width="64" height="64" viewBox="0 0 64 64" className="-rotate-90">
@@ -72,12 +80,25 @@ export function PlanRing({
           }}
         />
       </svg>
-      <span
-        style={avatarColors(provider)}
-        className={cn("absolute grid place-items-center rounded-full", v.inset)}
-      >
-        {storeInitial(merchant)}
-      </span>
+      {paidOff ? (
+        <span
+          className={cn(
+            "absolute grid place-items-center rounded-full bg-paid text-on-paid",
+            v.inset,
+            justPaidOff &&
+              "animate-[pop-in_var(--motion-base)_var(--motion-ease)_both] [animation-delay:var(--motion-base)]",
+          )}
+        >
+          <CheckIcon className="size-5" strokeWidth={2.6} />
+        </span>
+      ) : (
+        <span
+          style={avatarColors(provider)}
+          className={cn("absolute grid place-items-center rounded-full", v.inset)}
+        >
+          {storeInitial(merchant)}
+        </span>
+      )}
       {late && (
         <span
           className={cn(

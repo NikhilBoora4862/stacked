@@ -151,8 +151,16 @@ export interface PlanProgress {
   leftCents: number;
 }
 
-/** Plans with something left to pay, most left first; ties by store name. */
-export function planProgress(items: Items, today: ISODate): PlanProgress[] {
+/**
+ * Plans with something left to pay, most left first; ties by store name.
+ * Plans in `keep` stay even once paid off, so a plan paid off while you're
+ * looking can show its paid-off moment instead of vanishing.
+ */
+export function planProgress(
+  items: Items,
+  today: ISODate,
+  keep?: ReadonlySet<string>,
+): PlanProgress[] {
   return items
     .map(({ plan, payments }) => {
       const unpaid = payments.filter((p) => p.status !== "paid");
@@ -168,7 +176,7 @@ export function planProgress(items: Items, today: ISODate): PlanProgress[] {
         leftCents: unpaid.reduce((s, p) => s + p.amountCents, 0),
       };
     })
-    .filter((p) => p.paidCount < p.count)
+    .filter((p) => p.paidCount < p.count || keep?.has(p.planId))
     .sort(
       (a, b) =>
         b.leftCents - a.leftCents || a.merchant.localeCompare(b.merchant),
@@ -181,6 +189,7 @@ export function progressText(p: {
   count: number;
   lateCount: number;
 }): string {
+  if (p.count > 0 && p.paidCount === p.count) return "Paid off";
   const paid = `${p.paidCount} of ${p.count} paid`;
   return p.lateCount > 0 ? `${paid}, ${p.lateCount} late` : paid;
 }

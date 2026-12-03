@@ -32,6 +32,9 @@ export function Dashboard() {
   const schedule = usePaySchedule();
   // Tablet and up get the desktop layout (Tailwind's md, 48rem).
   const wide = useMediaQuery("(min-width: 48rem)");
+  // Plans that were active while the dashboard was showing: one paid off
+  // here keeps its ring (closed, with a check) instead of vanishing.
+  const [seenActive, setSeenActive] = useState<ReadonlySet<string>>(new Set());
   useScrollToComingUp(plans !== undefined && schedule !== undefined);
 
   if (plans === undefined || schedule === undefined) return <PageSkeleton />;
@@ -51,7 +54,13 @@ export function Dashboard() {
     );
   }
 
-  const progress = planProgress(plans, today);
+  const activeIds = plans
+    .filter((p) => p.payments.some((x) => x.status !== "paid"))
+    .map((p) => p.plan.id);
+  if (activeIds.some((id) => !seenActive.has(id))) {
+    setSeenActive(new Set([...seenActive, ...activeIds]));
+  }
+  const progress = planProgress(plans, today, seenActive);
   const { totalOwedCents, activePlanCount } = buildDashboard(
     plans,
     today,

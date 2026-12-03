@@ -4,7 +4,12 @@ import { Badge } from "@/components/ui/badge";
 import { formatCents, formatDueDate } from "@/lib/format";
 import type { PlanWithPayments } from "@/lib/hooks";
 import { providerLabel } from "@/lib/plan-form";
-import { needsAttention, summarizePlan } from "@/lib/plan-payments";
+import {
+  needsAttention,
+  payoff,
+  payoffTimeliness,
+  summarizePlan,
+} from "@/lib/plan-payments";
 
 export function PlanCard({
   item,
@@ -16,6 +21,7 @@ export function PlanCard({
   const { plan, payments } = item;
   const s = summarizePlan(payments);
   const done = s.paidCount === s.totalCount;
+  const paidOff = payoff(payments);
   const late = needsAttention(payments, today);
 
   return (
@@ -47,7 +53,9 @@ export function PlanCard({
       {/* mt-auto keeps footers lined up across a row of cards; wraps when narrow. */}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line pt-3 text-[13px]">
         <span className="text-muted">
-          {s.paidCount} of {s.totalCount} paid
+          {paidOff
+            ? `${formatCents(paidOff.totalCents)}, ${payoffTimeliness(paidOff).toLowerCase()}`
+            : `${s.paidCount} of ${s.totalCount} paid`}
         </span>
         {done ? (
           <Badge variant="secondary">Paid off</Badge>

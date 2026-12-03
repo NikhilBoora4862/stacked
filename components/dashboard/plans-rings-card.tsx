@@ -51,9 +51,11 @@ export function PlansRingsCard({
                   {p.merchant}
                 </span>
                 <span className="text-xs text-muted">{progressText(p)}</span>
-                <span className="text-xs text-muted">
-                  {formatCents(p.leftCents)} left
-                </span>
+                {p.paidCount < p.count && (
+                  <span className="text-xs text-muted">
+                    {formatCents(p.leftCents)} left
+                  </span>
+                )}
               </Link>
             </li>
           ))}

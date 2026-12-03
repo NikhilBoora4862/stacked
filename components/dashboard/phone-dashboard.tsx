@@ -162,6 +162,8 @@ function RingRow({ plans }: { plans: PlanProgress[] }) {
                     , {p.paidCount} of {p.count} paid
                   </span>
                 </span>
+              ) : p.paidCount === p.count ? (
+                <span className="text-xs font-semibold text-paid">Paid off</span>
               ) : (
                 <span className="text-xs text-muted">
                   {p.paidCount} of {p.count}

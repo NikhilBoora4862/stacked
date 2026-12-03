@@ -11,6 +11,7 @@ import {
   updatePlan,
 } from "@/lib/repo";
 import type { BackupData } from "@/lib/backup";
+import { paymentsForPlan, payoff, payoffTimeliness } from "@/lib/plan-payments";
 import type { PaymentStatus, Plan } from "@/lib/types";
 import { showUndoToast } from "./toast";
 
@@ -33,9 +34,20 @@ export async function changePaymentStatus(
 ) {
   const previous = await getPaymentStatus(planId, index);
   await setPaymentStatus(planId, index, status);
-  showUndoToast(STATUS_TOAST[status], () =>
+  showUndoToast(await statusToastTitle(planId, status), () =>
     restorePaymentStatus(planId, index, previous),
   );
+}
+
+/** "Payment marked paid", or for the last one "Zara paid off, all on time". */
+async function statusToastTitle(planId: string, status: PaymentStatus) {
+  if (status !== "paid") return STATUS_TOAST[status];
+  const snapshot = await snapshotPlan(planId);
+  const done = snapshot
+    ? payoff(paymentsForPlan(snapshot.plan, snapshot.overrides))
+    : null;
+  if (!snapshot || !done) return STATUS_TOAST.paid;
+  return `${snapshot.plan.merchant} paid off, ${payoffTimeliness(done).toLowerCase()}`;
 }
 
 export async function deletePlanWithUndo(id: string) {

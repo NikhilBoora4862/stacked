@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  payoff,
+  payoffTimeliness,
   applyStatuses,
   editImpact,
   filterPlans,
@@ -179,5 +181,47 @@ describe("filterPlans", () => {
     expect(ids("")).toEqual(["1", "2", "3", "4"]);
     expect(ids("   ")).toEqual(["1", "2", "3", "4"]);
     expect(ids("zzz")).toEqual([]);
+  });
+});
+
+describe("payoff", () => {
+  const pays = (rows: [string, number, "paid" | "upcoming" | "missed", string?][]) =>
+    rows.map(([dueDate, amountCents, status, paidAt], i) => ({
+      id: `p-${i}`,
+      planId: "p",
+      dueDate,
+      amountCents,
+      status,
+      ...(paidAt ? { paidAt } : {}),
+    }));
+
+  it("is null until every payment is paid", () => {
+    expect(payoff([])).toBeNull();
+    expect(
+      payoff(pays([["2026-03-01", 2500, "paid", "2026-03-01"], ["2026-03-15", 2500, "upcoming"]])),
+    ).toBeNull();
+    expect(payoff(pays([["2026-03-01", 2500, "missed"]]))).toBeNull();
+  });
+
+  it("totals the plan to the cent and counts late payments", () => {
+    const p = payoff(
+      pays([
+        ["2026-03-01", 2501, "paid", "2026-03-01"],
+        ["2026-03-15", 2500, "paid", "2026-03-16"],
+        ["2026-03-29", 2500, "paid", "2026-03-20"],
+        ["2026-04-12", 2500, "paid"],
+      ]),
+    );
+    expect(p).toEqual({ totalCents: 10001, count: 4, lateCount: 1 });
+  });
+
+  it.each([
+    [{ totalCents: 1, count: 4, lateCount: 0 }, "All on time"],
+    [{ totalCents: 1, count: 1, lateCount: 0 }, "Paid on time"],
+    [{ totalCents: 1, count: 1, lateCount: 1 }, "Paid late"],
+    [{ totalCents: 1, count: 4, lateCount: 1 }, "1 payment late"],
+    [{ totalCents: 1, count: 4, lateCount: 2 }, "2 of 4 payments late"],
+  ])("%o → %s", (p, text) => {
+    expect(payoffTimeliness(p)).toBe(text);
   });
 });

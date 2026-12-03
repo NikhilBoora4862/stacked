@@ -275,6 +275,21 @@ describe("planProgress", () => {
       ["Beta", 1, 3, 2, 5000],
     ]);
   });
+
+  it("keeps a plan that was paid off while showing, when asked", () => {
+    const items = [
+      {
+        plan: plan("done", "Done"),
+        payments: [0, 1].map((i) =>
+          pay("done", i, `2026-11-0${i + 1}`, 2500, "paid"),
+        ),
+      },
+    ];
+    expect(planProgress(items, TODAY)).toEqual([]);
+    const [kept] = planProgress(items, TODAY, new Set(["done"]));
+    expect([kept.paidCount, kept.count, kept.leftCents]).toEqual([2, 2, 0]);
+    expect(progressText(kept)).toBe("Paid off");
+  });
 });
 
 describe("progressText", () => {

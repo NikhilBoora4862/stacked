@@ -84,6 +84,34 @@ export function summarizePlan(payments: Payment[]): PlanSummary {
   };
 }
 
+/** A plan with every payment paid: what it cost, and how many were late. */
+export interface Payoff {
+  totalCents: number;
+  count: number;
+  /** Paid after their due date. */
+  lateCount: number;
+}
+
+/** null until every payment is paid. */
+export function payoff(payments: Payment[]): Payoff | null {
+  if (payments.length === 0 || payments.some((p) => p.status !== "paid")) {
+    return null;
+  }
+  return {
+    totalCents: payments.reduce((s, p) => s + p.amountCents, 0),
+    count: payments.length,
+    lateCount: payments.filter((p) => p.paidAt && p.paidAt > p.dueDate).length,
+  };
+}
+
+/** "All on time", "1 payment late", "2 of 4 payments late". */
+export function payoffTimeliness(p: Payoff): string {
+  if (p.lateCount === 0) return p.count === 1 ? "Paid on time" : "All on time";
+  if (p.count === 1) return "Paid late";
+  if (p.lateCount === 1) return "1 payment late";
+  return `${p.lateCount} of ${p.count} payments late`;
+}
+
 /** Derived, never stored: an upcoming payment whose due date has passed. */
 export function isOverdue(payment: Payment, today: string): boolean {
   return payment.status === "upcoming" && payment.dueDate < today;

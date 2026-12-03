@@ -1,18 +1,26 @@
+"use client";
+
 import Link from "next/link";
+import { useRef, useState } from "react";
 import { ClockIcon } from "@/components/icons";
 import { Money } from "@/components/money";
 import { PlanRing } from "@/components/plan-ring";
+import { changePaymentStatus } from "@/components/plan-actions";
 import { StoreAvatar } from "@/components/store-avatar";
+import { SwipeToPay } from "@/components/swipe-to-pay";
+import { Button } from "@/components/ui/button";
 import {
   beforePayday,
   dayHeading,
   installmentLabel,
   paycheckAfterBnpl,
   type ComingUpGroup,
+  type ComingUpRow,
   type PlanProgress,
 } from "@/lib/coming-up";
 import type { ProviderOwed } from "@/lib/dashboard";
 import { formatCents, formatDueDate, formatSignedCents } from "@/lib/format";
+import { SAVE_FAILED } from "@/lib/messages";
 import { providerLabel } from "@/lib/plan-form";
 import type { ISODate, PaySchedule, Payment, Plan } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -163,7 +171,9 @@ function RingRow({ plans }: { plans: PlanProgress[] }) {
                   </span>
                 </span>
               ) : p.paidCount === p.count ? (
-                <span className="text-xs font-semibold text-paid">Paid off</span>
+                <span className="text-xs font-semibold text-paid">
+                  Paid off
+                </span>
               ) : (
                 <span className="text-xs text-muted">
                   {p.paidCount} of {p.count}
@@ -222,15 +232,40 @@ function ComingUpList({
   groups: ComingUpGroup[];
   today: ISODate;
 }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Swipe or tap: the payment is marked paid (with an Undo toast) and its
+  // row leaves the list, so focus moves to the list's heading.
+  async function markPaid(row: ComingUpRow) {
+    setError(null);
+    try {
+      await changePaymentStatus(row.planId, row.index, "paid");
+      headingRef.current?.focus();
+    } catch {
+      setError(SAVE_FAILED);
+    }
+  }
+
   return (
     <section
       id={COMING_UP_ID}
       aria-labelledby="phone-coming-up"
       className="mt-[18px] scroll-mt-4"
     >
-      <h2 id="phone-coming-up" className="sr-only">
+      <h2
+        ref={headingRef}
+        id="phone-coming-up"
+        tabIndex={-1}
+        className="sr-only"
+      >
         Coming up
       </h2>
+      {error && (
+        <p role="alert" className="mb-3 px-1 text-sm font-medium text-red">
+          {error}
+        </p>
+      )}
       {groups.length === 0 && (
         <p className="rounded-2xl bg-surface px-[18px] py-4 text-sm text-muted">
           Nothing left to pay. Every plan is paid off.
@@ -260,42 +295,58 @@ function ComingUpList({
               {formatSignedCents(-group.totalCents)}
             </span>
           </h3>
-          <ul
-            className={cn(
-              "rounded-2xl bg-surface px-[18px]",
-              group.rows.length === 1 ? "py-0.5" : "py-1",
-            )}
-          >
+          <ul className="overflow-hidden rounded-2xl bg-surface">
             {group.rows.map((row) => (
               <li
                 key={row.payment.id}
-                className="relative flex items-center gap-3.5 border-b border-surface-2 py-3 last:border-b-0"
+                className="border-b border-surface-2 last:border-b-0"
               >
-                <StoreAvatar
-                  merchant={row.merchant}
-                  provider={row.provider}
-                  className="size-11 rounded-full text-[17px] font-extrabold"
-                />
-                <span className="min-w-0 flex-1">
-                  <Link
-                    href={planHref(row.planId)}
-                    // The link's ::after covers the row: a 68px tap target.
-                    className="block truncate rounded-sm text-[17px] font-bold after:absolute after:inset-0"
-                  >
-                    {row.merchant}
-                  </Link>
-                  <span className="block text-sm text-muted">
-                    {providerLabel(row.provider)},{" "}
-                    {group.kind === "overdue"
-                      ? `due ${formatDueDate(row.payment.dueDate, today)}`
-                      : installmentLabel(row, "short")}
-                  </span>
-                </span>
-                {/* On the store name's baseline (the text block is taller
+                {/* Swipe right past 40% to mark paid (phones); the button
+                    below the amount does the same with a tap. */}
+                <SwipeToPay enabled onPaid={() => markPaid(row)}>
+                  <div className="relative flex items-center gap-3.5 px-[18px] py-3">
+                    <StoreAvatar
+                      merchant={row.merchant}
+                      provider={row.provider}
+                      className="size-11 rounded-full text-[17px] font-extrabold"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <Link
+                        href={planHref(row.planId)}
+                        // The link's ::after covers the row: a 68px tap target.
+                        className="block truncate rounded-sm text-[17px] font-bold after:absolute after:inset-0"
+                      >
+                        {row.merchant}
+                      </Link>
+                      <span className="block text-sm text-muted">
+                        {providerLabel(row.provider)},{" "}
+                        {group.kind === "overdue"
+                          ? `due ${formatDueDate(row.payment.dueDate, today)}`
+                          : installmentLabel(row, "short")}
+                      </span>
+                    </span>
+                    {/* On the store name's baseline (the text block is taller
                     than the avatar, so both start at the row's top). */}
-                <span className="shrink-0 self-start text-right text-[17px] font-bold">
-                  {formatSignedCents(-row.payment.amountCents)}
-                </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1.5 self-start">
+                      <span className="text-right text-[17px] font-bold">
+                        {formatSignedCents(-row.payment.amountCents)}
+                      </span>
+                      {/* Above the row's link (its ::after covers the row). */}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="relative bg-transparent font-semibold"
+                        onClick={() => markPaid(row)}
+                      >
+                        Mark paid
+                        <span className="sr-only">
+                          : {row.merchant},{" "}
+                          {formatCents(row.payment.amountCents)}
+                        </span>
+                      </Button>
+                    </span>
+                  </div>
+                </SwipeToPay>
               </li>
             ))}
           </ul>

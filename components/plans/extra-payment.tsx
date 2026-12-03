@@ -28,8 +28,8 @@ export const EXTRA_NOTE =
 /**
  * Pay extra toward a plan, or pay it off. Typing an amount (or tapping a
  * chip) opens a live preview: the remaining payments' bars shrink, last
- * payment first; a payment brought to $0 fades with a strikethrough and its
- * timeline dot fills with a check; the summary numbers ease to their new
+ * payment first; a payment brought to $0 fades with a strikethrough and a
+ * check draws on before its date; the summary numbers ease to their new
  * values. Apply saves it with an Undo toast and closes the preview. Motion
  * only follows typing, Apply or Undo; nothing moves when the page opens.
  */
@@ -211,31 +211,14 @@ export function ExtraPayment({
   );
 }
 
-/** The remaining payments: bars, amounts, and a timeline of dots. */
+/**
+ * The remaining payments: date, bar, amount. A covered payment gets a check
+ * drawn on before its date, fades, and its amount is struck through (with
+ * "Covered" in words).
+ */
 function Preview({ rows, today }: { rows: PreviewRow[]; today: string }) {
   return (
     <div className="mt-4 border-t border-line pt-4">
-      {/* One dot per remaining payment; it fills with a check once covered.
-          Text below says the same, so the dots are decoration. */}
-      <ol aria-hidden className="mb-3 flex flex-wrap items-center gap-1.5">
-        {rows.map((row, i) => (
-          <li
-            key={row.index}
-            className="relative grid size-5 place-items-center rounded-full border border-line-2"
-          >
-            <span
-              className={cn(
-                "absolute inset-[-1px] rounded-full bg-paid transition-[scale,opacity] duration-(--motion-base) ease-motion",
-                row.covered ? "scale-100 opacity-100" : "scale-50 opacity-0",
-              )}
-              style={{ transitionDelay: stagger(rows.length, i) }}
-            />
-            {row.covered && (
-              <DrawCheck className="relative size-3 text-on-paid" strokeWidth={3} />
-            )}
-          </li>
-        ))}
-      </ol>
       {/* One grid for every row (each row a subgrid), so the date column is
           exactly as wide as the longest date shown, and dates never wrap. */}
       <ul className="grid grid-cols-[max-content_minmax(0,1fr)_auto] gap-x-3 gap-y-2">
@@ -248,7 +231,18 @@ function Preview({ rows, today }: { rows: PreviewRow[]; today: string }) {
             )}
             style={{ transitionDelay: stagger(rows.length, i) }}
           >
-            <span className="whitespace-nowrap text-muted tabular-nums">
+            <span className="flex items-center gap-1.5 whitespace-nowrap text-muted tabular-nums">
+              {/* Every row keeps the check's slot, so the date column
+                  doesn't shift when one appears. */}
+              <span className="grid size-3.5 shrink-0 place-items-center">
+                {row.covered && (
+                  <DrawCheck
+                    className="size-3.5 text-paid"
+                    strokeWidth={3}
+                    delay={stagger(rows.length, i)}
+                  />
+                )}
+              </span>
               {formatDueDate(row.dueDate, today)}
             </span>
             <span className="h-2 overflow-hidden rounded-full bg-surface-2">

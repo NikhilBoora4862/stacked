@@ -82,11 +82,12 @@ export function PlanDetail() {
       <BackLink href="/plans" label="All plans" className="mb-3" />
 
       {/*
-       * Phone and tablet: summary, payments, then actions. Laptop and up: the
-       * summary and actions on the left, the payment schedule on the right
-       * (grid placement; the DOM keeps the phone order).
+       * Phone and tablet: summary, payments, Extra payment, then actions.
+       * Laptop and up: the summary, Extra payment and actions on the left,
+       * the payment schedule on the right (grid placement; the DOM keeps the
+       * phone order).
        */}
-      <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8 xl:gap-x-10">
+      <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:items-start lg:gap-x-8 xl:gap-x-10">
         <section className="surface mt-1 p-5 lg:col-start-1 lg:row-start-1 lg:mt-0 lg:p-[22px]">
           <div className="flex items-center gap-3">
             {/* The plan's progress ring: it animates as payments are marked
@@ -144,10 +145,10 @@ export function PlanDetail() {
           </p>
         )}
 
-        {/* The schedule, then Extra payment below it (right column on
-            laptops; on phones, between the payments and Edit plan). */}
-        <div className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
-        <section aria-labelledby="payments">
+        <section
+          aria-labelledby="payments"
+          className="lg:col-start-2 lg:row-span-4 lg:row-start-1"
+        >
           <h2
             id="payments"
             className="mt-7 mb-3 text-[17px] font-bold lg:mt-0"
@@ -166,15 +167,17 @@ export function PlanDetail() {
             ))}
           </ul>
         </section>
-        <div className="mt-7 lg:mt-6">
+
+        {/* Below the plan card on laptops; after the payments on phones. */}
+        <div className="mt-7 lg:col-start-1 lg:row-start-3 lg:mt-4">
           <ExtraPayment planId={plan.id} payments={payments} today={today} />
-        </div>
         </div>
 
         {/* Edit is the plan's main action, full width. Delete sits on its own
-            row below as a small red text button, well away from it. (Mark
-            paid stays the page's amber button, so Edit is outline.) */}
-        <div className="mt-7 flex flex-col gap-3 lg:col-start-1 lg:row-start-3 lg:mt-4">
+            row below as a small red text button, well away from it. (Apply
+            extra payment is the page's one amber button, so Edit is
+            outline.) */}
+        <div className="mt-7 flex flex-col gap-3 lg:col-start-1 lg:row-start-4 lg:mt-4">
           <Link
             href={`/plans/edit?id=${encodeURIComponent(plan.id)}`}
             className={cn(

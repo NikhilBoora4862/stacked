@@ -111,9 +111,13 @@ export function PaymentRow({
               {/* The same element before and after, so focus stays on it. */}
               <Button
                 ref={actionRef}
+                // Outline, not amber: Apply extra payment is the page's one
+                // filled amber button.
+                variant="outline"
                 className={cn(
-                  "h-11 flex-1 lg:h-[38px]",
-                  showPaid && "bg-paid text-on-paid hover:bg-paid",
+                  "h-11 flex-1 font-semibold lg:h-[38px]",
+                  showPaid &&
+                    "border-paid bg-paid text-on-paid hover:bg-paid",
                 )}
                 aria-disabled={showPaid || undefined}
                 onClick={showPaid ? undefined : markPaid}

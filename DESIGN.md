@@ -93,8 +93,8 @@ ratios against the background named.
 | `green-bg` | #DDF4EA | #14352A | Green chips |
 | `badge` | #D93036 | #D93036 | The overdue count (white text 4.7:1) and red dots |
 
-Cards carry `0 1px 2px rgba(16,24,40,.05)` in light mode and no shadow in
-dark mode (`--card-shadow`).
+Cards carry two layered shadows in light mode, `0 1px 2px rgba(16,24,40,.04),
+0 1px 3px rgba(16,24,40,.06)`, and no shadow in dark mode (`--card-shadow`).
 
 **Additions to the brief, and why.** `amber-text-strong` exists because
 #B45309 on #FEF0D3 is 4.45:1, just under 4.5:1. `input-line` keeps form

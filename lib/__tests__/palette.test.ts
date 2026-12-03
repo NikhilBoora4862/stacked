@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { filterPalette, moveActive, paletteItems } from "@/lib/palette";
+
+const items = paletteItems([
+  { id: "b", merchant: "Zara", provider: "klarna" },
+  { id: "a", merchant: "Café Nero", provider: "afterpay" },
+]);
+
+describe("paletteItems", () => {
+  it("lists pages, then actions, then plans by store", () => {
+    expect(items[0]).toMatchObject({ label: "Dashboard", href: "/" });
+    expect(items.find((i) => i.id === "add-plan")).toMatchObject({ href: "/plans/new", shortcut: "N" });
+    expect(items.filter((i) => i.group === "Plans").map((i) => i.label)).toEqual(["Café Nero", "Zara"]);
+    expect(items.at(-1)?.href).toBe("/plans/view?id=b");
+  });
+});
+
+describe("filterPalette", () => {
+  const labels = (q: string) => filterPalette(items, q).map((i) => i.label);
+
+  it("lists everything for an empty query", () => {
+    expect(filterPalette(items, "  ")).toHaveLength(items.length);
+  });
+
+  it("matches labels, providers and keywords, ignoring case and accents", () => {
+    expect(labels("cafe")).toEqual(["Café Nero"]);
+    expect(labels("KLARNA")).toEqual(["Zara"]);
+    expect(labels("home")).toEqual(["Dashboard"]);
+    expect(labels("zz")).toEqual([]);
+  });
+
+  it("needs every word, and puts labels starting with the query first", () => {
+    expect(labels("export backup")).toEqual(["Export data"]);
+    expect(labels("pay")[0]).toBe("Paycheck");
+  });
+});
+
+describe("moveActive", () => {
+  it("wraps with the arrows and jumps with Home/End", () => {
+    expect(moveActive("ArrowDown", 2, 3)).toBe(0);
+    expect(moveActive("ArrowUp", 0, 3)).toBe(2);
+    expect(moveActive("Home", 2, 3)).toBe(0);
+    expect(moveActive("End", 0, 3)).toBe(2);
+    expect(moveActive("Enter", 0, 3)).toBeNull();
+    expect(moveActive("ArrowDown", -1, 0)).toBe(-1);
+  });
+});

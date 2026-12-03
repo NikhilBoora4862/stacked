@@ -11,6 +11,7 @@ import { PhoneTopRow } from "@/components/layout/phone-top-row";
 import { SampleDataNote } from "@/components/layout/sample-data-note";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Toaster } from "@/components/toast";
+import { CommandPalette } from "@/components/command-palette";
 import { SITE_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -129,6 +130,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <BottomNav />
         <AddPlanButton />
         <Toaster />
+        <CommandPalette />
         <Analytics />
         <DemoModeSync />
       </body>

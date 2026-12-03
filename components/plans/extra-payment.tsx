@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { CrossFade } from "@/components/cross-fade";
 import { DrawCheck, PaidOffMark } from "@/components/draw-check";
 import { applyExtraWithUndo } from "@/components/plan-actions";
@@ -52,6 +52,15 @@ export function ExtraPayment({
   const [saveError, setSaveError] = useState(false);
   const { shake, shakeProps } = useShake();
 
+  // Opened from a payment's options ("#extra-payment"): the plan loads after
+  // the page does, so bring the panel into view and focus the amount here.
+  useEffect(() => {
+    if (window.location.hash !== "#extra-payment") return;
+    const input = document.getElementById(`${id}-amount`);
+    input?.scrollIntoView({ block: "center" });
+    input?.focus({ preventScroll: true });
+  }, [id]);
+
   if (paidOff) {
     return (
       <section
@@ -97,8 +106,9 @@ export function ExtraPayment({
 
   return (
     <section
+      id="extra-payment"
       aria-labelledby={`${id}-title`}
-      className="surface p-5 lg:p-[22px]"
+      className="surface scroll-mt-20 p-5 lg:p-[22px]"
     >
       <h2 id={`${id}-title`} className="text-[17px] font-bold">
         Extra payment

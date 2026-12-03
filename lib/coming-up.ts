@@ -248,3 +248,17 @@ export function paycheckAfterBnpl(
 function sumRows(rows: ComingUpRow[]): number {
   return rows.reduce((s, r) => s + r.payment.amountCents, 0);
 }
+
+/**
+ * The phone total card's "Next paycheck" view: unpaid BNPL due from today
+ * until the payday after next (overdue carried in), i.e. what the next check
+ * has to cover.
+ */
+export function nextPaycheckCents(
+  items: Items,
+  schedule: PaySchedule,
+  today: ISODate,
+): number {
+  const all = items.flatMap((i) => i.payments);
+  return paycheckCommitment(all, schedule, today, 1)[0].committedCents;
+}

@@ -4,6 +4,7 @@ import {
   comingUp,
   dayHeading,
   installmentLabel,
+  nextPaycheckCents,
   paycheckAfterBnpl,
   planProgress,
   progressText,
@@ -357,5 +358,22 @@ describe("paycheckAfterBnpl", () => {
       amount: "$300.00 short",
       short: true,
     });
+  });
+});
+
+describe("nextPaycheckCents", () => {
+  it("is what the next paycheck's window has to cover, and drops when paid", () => {
+    const { items, paySchedule } = sample();
+    const all = items.flatMap((i) => i.payments);
+    const cents = nextPaycheckCents(items, paySchedule, SAMPLE_DAY);
+    expect(cents).toBeGreaterThan(0);
+    expect(cents).toBeLessThanOrEqual(
+      all.filter((p) => p.status !== "paid").reduce((s, p) => s + p.amountCents, 0),
+    );
+    const paidAll = items.map((i) => ({
+      ...i,
+      payments: i.payments.map((p) => ({ ...p, status: "paid" as const })),
+    }));
+    expect(nextPaycheckCents(paidAll, paySchedule, SAMPLE_DAY)).toBe(0);
   });
 });

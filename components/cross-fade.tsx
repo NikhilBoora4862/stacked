@@ -12,11 +12,22 @@ export function CrossFade({
   value,
   children,
   className,
+  variant = "fade",
 }: {
   value: string;
   children: ReactNode;
   className?: string;
+  /** "slide": the old content slides out the top, the new in from below. */
+  variant?: "fade" | "slide";
 }) {
+  const out =
+    variant === "slide"
+      ? "animate-[slide-out-up_var(--motion-base)_var(--motion-ease)_both]"
+      : "animate-[fade-out_var(--motion-base)_var(--motion-ease)_both]";
+  const into =
+    variant === "slide"
+      ? "animate-[slide-in-up_var(--motion-base)_var(--motion-ease)_both]"
+      : "animate-[fade-in_var(--motion-base)_var(--motion-ease)_both]";
   const [state, setState] = useState<{
     value: string;
     current: ReactNode;
@@ -35,7 +46,7 @@ export function CrossFade({
         <span
           key={`out-${state.n}`}
           aria-hidden
-          className="[grid-area:1/1] animate-[fade-out_var(--motion-base)_var(--motion-ease)_both]"
+          className={cn("[grid-area:1/1]", out)}
           // Gone once faded out.
           onAnimationEnd={() => setState((s) => ({ ...s, previous: null }))}
         >
@@ -46,7 +57,7 @@ export function CrossFade({
         key={`in-${state.n}`}
         className={cn(
           "[grid-area:1/1]",
-          state.n > 0 && "animate-[fade-in_var(--motion-base)_var(--motion-ease)_both]",
+          state.n > 0 && into,
         )}
       >
         {current}

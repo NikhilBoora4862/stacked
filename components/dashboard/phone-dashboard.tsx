@@ -2,17 +2,22 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { CheckIcon, EllipsisIcon, PencilIcon, PlusIcon } from "lucide-react";
+import { BottomSheet } from "@/components/bottom-sheet";
+import { CrossFade } from "@/components/cross-fade";
 import { ClockIcon } from "@/components/icons";
 import { Money } from "@/components/money";
 import { PlanRing } from "@/components/plan-ring";
 import { changePaymentStatus } from "@/components/plan-actions";
 import { StoreAvatar } from "@/components/store-avatar";
+import { SegmentedControl } from "@/components/segmented-control";
 import { SwipeToPay } from "@/components/swipe-to-pay";
 import { Button } from "@/components/ui/button";
 import {
   beforePayday,
   dayHeading,
   installmentLabel,
+  nextPaycheckCents,
   paycheckAfterBnpl,
   type ComingUpGroup,
   type ComingUpRow,
@@ -86,6 +91,11 @@ function TotalOwedCard({
   today: ISODate;
 }) {
   const after = schedule ? paycheckAfterBnpl(items, schedule, today) : null;
+  // With a pay schedule, the number can switch to what the next paycheck
+  // has to cover. The heading changes with it, so the switch isn't silent.
+  const [view, setView] = useState<"total" | "paycheck">("total");
+  const showPaycheck = view === "paycheck" && schedule !== null;
+  const perPaycheck = schedule ? nextPaycheckCents(items, schedule, today) : 0;
   return (
     <section
       aria-labelledby="total-owed"
@@ -94,16 +104,38 @@ function TotalOwedCard({
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id="total-owed" className="text-sm font-normal text-hero-muted">
-            Total owed
+            {showPaycheck ? "Due from your next paycheck" : "Total owed"}
           </h2>
-          <p className="mt-0.5 text-4xl font-extrabold tracking-[-0.02em]">
-            <Money cents={totalOwedCents} countUp="total-owed" />
+          <p
+            className="mt-0.5 overflow-hidden text-4xl font-extrabold tracking-[-0.02em]"
+            aria-live="polite"
+          >
+            <CrossFade value={view} variant="slide">
+              {showPaycheck ? (
+                <Money cents={perPaycheck} />
+              ) : (
+                <Money cents={totalOwedCents} countUp="total-owed" />
+              )}
+            </CrossFade>
           </p>
         </div>
         <span className="mt-1 rounded-md bg-hero-chip px-[9px] py-[5px] text-xs font-semibold">
           {activePlanCount} {activePlanCount === 1 ? "plan" : "plans"}
         </span>
       </div>
+      {schedule && (
+        <SegmentedControl
+          tone="hero"
+          label="Show"
+          className="mt-3"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "total", label: "Total" },
+            { value: "paycheck", label: "Next paycheck" },
+          ]}
+        />
+      )}
       {owed.length > 0 && (
         <dl className="mt-3.5 flex flex-col gap-[7px] text-sm">
           {owed.map((p) => (
@@ -234,6 +266,8 @@ function ComingUpList({
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [error, setError] = useState<string | null>(null);
+  // The row whose options sheet is open.
+  const [options, setOptions] = useState<ComingUpRow | null>(null);
 
   // Swipe or tap: the payment is marked paid (with an Undo toast) and its
   // row leaves the list, so focus moves to the list's heading.
@@ -332,18 +366,29 @@ function ComingUpList({
                         {formatSignedCents(-row.payment.amountCents)}
                       </span>
                       {/* Above the row's link (its ::after covers the row). */}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="relative bg-transparent font-semibold"
-                        onClick={() => markPaid(row)}
-                      >
-                        Mark paid
-                        <span className="sr-only">
-                          : {row.merchant},{" "}
-                          {formatCents(row.payment.amountCents)}
-                        </span>
-                      </Button>
+                      <span className="relative flex gap-1.5">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`More options: ${row.merchant}, ${formatCents(row.payment.amountCents)}`}
+                          className="relative w-8 px-0 text-muted after:absolute after:-inset-1.5"
+                          onClick={() => setOptions(row)}
+                        >
+                          <EllipsisIcon aria-hidden className="size-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="relative bg-transparent font-semibold"
+                          onClick={() => markPaid(row)}
+                        >
+                          Mark paid
+                          <span className="sr-only">
+                            : {row.merchant},{" "}
+                            {formatCents(row.payment.amountCents)}
+                          </span>
+                        </Button>
+                      </span>
                     </span>
                   </div>
                 </SwipeToPay>
@@ -352,6 +397,75 @@ function ComingUpList({
           </ul>
         </div>
       ))}
+      <PaymentOptionsSheet
+        row={options}
+        today={today}
+        onClose={() => setOptions(null)}
+        onMarkPaid={(row) => {
+          setOptions(null);
+          markPaid(row);
+        }}
+      />
     </section>
+  );
+}
+
+/**
+ * A Coming up payment's options, in the bottom sheet: Mark paid, Extra
+ * payment (the plan page's panel) and Edit plan. Drag the handle down, Esc,
+ * or the close button closes it.
+ */
+function PaymentOptionsSheet({
+  row,
+  today,
+  onClose,
+  onMarkPaid,
+}: {
+  row: ComingUpRow | null;
+  today: ISODate;
+  onClose: () => void;
+  onMarkPaid: (row: ComingUpRow) => void;
+}) {
+  // Keeps the last row while the sheet slides away.
+  const [shown, setShown] = useState(row);
+  if (row && row !== shown) setShown(row);
+  const r = row ?? shown;
+  const option =
+    "flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold hover:bg-surface-2";
+  return (
+    <BottomSheet
+      open={row !== null}
+      onOpenChange={(open) => !open && onClose()}
+      title={r ? r.merchant : "Payment"}
+    >
+      {r && (
+        <>
+          <p className="-mt-1 mb-3 text-sm text-muted">
+            {formatCents(r.payment.amountCents)}, due{" "}
+            {formatDueDate(r.payment.dueDate, today)}
+          </p>
+          <div className="flex flex-col gap-1">
+            <button type="button" className={option} onClick={() => onMarkPaid(r)}>
+              <CheckIcon aria-hidden className="size-5 text-paid" /> Mark paid
+            </button>
+            <Link
+              href={`${planHref(r.planId)}#extra-payment`}
+              className={option}
+              onClick={onClose}
+            >
+              <PlusIcon aria-hidden className="size-5 text-amber-text" /> Extra
+              payment
+            </Link>
+            <Link
+              href={`/plans/edit?id=${encodeURIComponent(r.planId)}`}
+              className={option}
+              onClick={onClose}
+            >
+              <PencilIcon aria-hidden className="size-5 text-muted" /> Edit plan
+            </Link>
+          </div>
+        </>
+      )}
+    </BottomSheet>
   );
 }

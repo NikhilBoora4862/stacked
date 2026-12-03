@@ -28,18 +28,26 @@ export function EditPlan() {
   const { plan, overrides, extras } = data;
   const viewHref = `/plans/view?id=${encodeURIComponent(plan.id)}`;
 
-  async function save(next: Plan, clearStatuses: boolean) {
+  async function save(
+    next: Plan,
+    clearStatuses: boolean,
+    saved?: () => Promise<void>,
+  ) {
     await updatePlanWithUndo(next, { clearStatuses });
+    await saved?.();
     router.push(viewHref);
   }
 
-  async function handleSubmit(next: Plan) {
+  async function handleSubmit(
+    next: Plan,
+    { saved }: { saved: () => Promise<void> },
+  ) {
     const impact = editImpact(plan, next, overrides.length + extras.length);
     if (impact.needsConfirm) {
       setPending(next);
       return;
     }
-    await save(next, !impact.keepStatuses);
+    await save(next, !impact.keepStatuses, saved);
   }
 
   const cleared = overrides.length;

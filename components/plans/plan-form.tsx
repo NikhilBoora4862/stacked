@@ -2,6 +2,12 @@
 
 import { useState } from "react";
 import { describedBy, Field } from "@/components/form-field";
+import {
+  SaveLabel,
+  SaveProgressBar,
+  useSaveProgress,
+} from "@/components/save-progress";
+import { useShake } from "@/components/use-shake";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,13 +45,20 @@ export function PlanForm({
   /** id/createdAt for the plan being built. */
   meta: { id: string; createdAt: string };
   submitLabel: string;
-  onSubmit: (plan: Plan) => Promise<void>;
+  /**
+   * Saves `plan`. Call `saved()` once it's written (it waits out the short
+   * "Saved" moment), then navigate. Return without calling it if nothing
+   * was saved yet (a confirm step).
+   */
+  onSubmit: (plan: Plan, done: { saved: () => Promise<void> }) => Promise<void>;
 }) {
   const [values, setValues] = useState(initialValues);
   const [today] = useState(() => todayISO());
   const [showErrors, setShowErrors] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const progress = useSaveProgress();
+  const { shake, shakeProps } = useShake();
 
   const result = validatePlanForm(values, meta, today);
   const errors = showErrors && !result.ok ? result.errors : {};
@@ -58,14 +71,26 @@ export function PlanForm({
     e.preventDefault();
     setShowErrors(true);
     setSaveError(null);
-    if (!result.ok) return;
+    if (!result.ok) {
+      // A bad amount: the field shakes once, beside its error text.
+      if (result.errors.amount) shake();
+      return;
+    }
     setSaving(true);
+    progress.begin();
+    let saved = false;
     try {
-      await onSubmit(result.plan);
+      await onSubmit(result.plan, {
+        saved: () => {
+          saved = true;
+          return progress.saved();
+        },
+      });
     } catch {
       setSaveError(SAVE_FAILED);
     } finally {
       setSaving(false);
+      if (!saved) progress.reset();
     }
   }
 
@@ -110,7 +135,7 @@ export function PlanForm({
 
         <div className="grid grid-cols-2 gap-3">
           <Field id="amount" label="Purchase total" error={errors.amount}>
-            <div className="relative">
+            <div {...shakeProps} className={cn("relative", shakeProps.className)}>
               <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted">
                 $
               </span>
@@ -251,14 +276,17 @@ export function PlanForm({
           </p>
         )}
 
-        <Button
-          type="submit"
-          disabled={saving}
-          size="lg"
-          className="w-full"
-        >
-          {saving ? "Saving…" : submitLabel}
-        </Button>
+        <div>
+          <SaveProgressBar phase={progress.phase} className="mb-2" />
+          <Button
+            type="submit"
+            disabled={saving || progress.phase === "saved"}
+            size="lg"
+            className="w-full"
+          >
+            <SaveLabel phase={progress.phase} label={submitLabel} />
+          </Button>
+        </div>
       </div>
     </form>
   );

@@ -35,8 +35,9 @@ export function NewPlanForm({ onSaved }: { onSaved: (plan: Plan) => void }) {
       initialValues={defaultFormValues(todayISO())}
       meta={meta}
       submitLabel="Save plan"
-      onSubmit={async (plan) => {
+      onSubmit={async (plan, { saved }) => {
         await addPlan(plan);
+        await saved();
         onSaved(plan);
       }}
     />

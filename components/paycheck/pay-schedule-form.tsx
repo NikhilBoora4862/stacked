@@ -3,6 +3,12 @@
 import { LockIcon } from "lucide-react";
 import { useState } from "react";
 import { describedBy, Field } from "@/components/form-field";
+import {
+  SaveLabel,
+  SaveProgressBar,
+  useSaveProgress,
+} from "@/components/save-progress";
+import { useShake } from "@/components/use-shake";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -16,6 +22,7 @@ import {
   type PayScheduleFormValues,
 } from "@/lib/pay-schedule-form";
 import { savePaySchedule } from "@/lib/repo";
+import { cn } from "@/lib/utils";
 import { EARLIEST_DATE, latestFormDate } from "@/lib/dates";
 import { SAVE_FAILED } from "@/lib/messages";
 import type { PayFrequency, PaySchedule } from "@/lib/types";
@@ -40,6 +47,8 @@ export function PayScheduleForm({
   const [showErrors, setShowErrors] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const progress = useSaveProgress();
+  const { shake, shakeProps } = useShake();
 
   const result = validatePayScheduleForm(values, today);
   const errors = showErrors && !result.ok ? result.errors : {};
@@ -56,13 +65,20 @@ export function PayScheduleForm({
     e.preventDefault();
     setShowErrors(true);
     setSaveError(null);
-    if (!result.ok) return;
+    if (!result.ok) {
+      // A bad amount: the field shakes once, beside its error text.
+      if (result.errors.takeHome) shake();
+      return;
+    }
     setSaving(true);
+    progress.begin();
     try {
       await savePaySchedule(result.schedule);
+      await progress.saved();
       onSaved();
     } catch {
       setSaveError(SAVE_FAILED);
+      progress.reset();
     } finally {
       setSaving(false);
     }
@@ -125,7 +141,7 @@ export function PayScheduleForm({
         error={errors.takeHome}
         hint={TAKE_HOME_HINT}
       >
-        <div className="relative">
+        <div {...shakeProps} className={cn("relative", shakeProps.className)}>
           <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted">
             $
           </span>
@@ -156,6 +172,7 @@ export function PayScheduleForm({
         </p>
       )}
 
+      <SaveProgressBar phase={progress.phase} className="-mb-3" />
       <div className="flex gap-2">
         {onCancel && (
           <Button
@@ -172,9 +189,9 @@ export function PayScheduleForm({
           type="submit"
           size="lg"
           className="flex-1"
-          disabled={saving}
+          disabled={saving || progress.phase === "saved"}
         >
-          {saving ? "Saving…" : "Save pay schedule"}
+          <SaveLabel phase={progress.phase} label="Save pay schedule" />
         </Button>
       </div>
     </form>

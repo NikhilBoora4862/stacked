@@ -1,6 +1,5 @@
 "use client";
 
-import { CheckIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SwipeToPay } from "@/components/swipe-to-pay";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +8,7 @@ import { formatCents, formatDueDate } from "@/lib/format";
 import { isOverdue } from "@/lib/plan-payments";
 import type { Payment, PaymentStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { DrawCheck } from "@/components/draw-check";
 
 /** How long a just-paid payment shows its green "Paid" check. */
 const PAID_MOMENT_MS = 900;
@@ -117,11 +117,7 @@ export function PaymentRow({
               >
                 {showPaid ? (
                   <>
-                    <CheckIcon
-                      aria-hidden
-                      strokeWidth={2.4}
-                      className="animate-[pop-in_var(--motion-base)_var(--motion-ease)_both]"
-                    />
+                    <DrawCheck />
                     Paid
                   </>
                 ) : (

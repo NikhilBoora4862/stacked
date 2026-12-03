@@ -13,6 +13,7 @@ import { formatCents } from "@/lib/format";
 import { SAVE_FAILED } from "@/lib/messages";
 import { providerLabel } from "@/lib/plan-form";
 import { cn } from "@/lib/utils";
+import { DrawCheck } from "@/components/draw-check";
 
 /**
  * The payments on one day, next to the day: each with its amount and Mark
@@ -142,11 +143,7 @@ function PopoverRow({ item }: { item: CalendarPayment }) {
         >
           {justPaid ? (
             <>
-              <CheckIcon
-                aria-hidden
-                strokeWidth={2.4}
-                className="animate-[pop-in_var(--motion-base)_var(--motion-ease)_both]"
-              />
+              <DrawCheck />
               Paid
             </>
           ) : (

@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { CheckIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { CheckIcon, PencilIcon } from "lucide-react";
 import { Disclosure } from "@/components/disclosure";
+import { HoldToDelete } from "@/components/hold-to-delete";
 import { Money } from "@/components/money";
 import { changePaymentStatus, deletePlanWithUndo } from "@/components/plan-actions";
 import { PlanRing } from "@/components/plan-ring";
 import { useJustBecame } from "@/components/use-just-became";
 import { PageBody, PageHeader, PageSkeleton } from "@/components/layout/page-header";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { extraPaidCents } from "@/lib/extra-payment";
 import { usePlan, type PlanWithPayments } from "@/lib/hooks";
 import { formatCents, formatDueDate, todayISO } from "@/lib/format";
@@ -183,13 +184,12 @@ export function PlanDetail() {
           >
             <PencilIcon strokeWidth={1.8} /> Edit plan
           </Link>
-          <Button
-            variant="ghost"
-            className="h-11 self-center px-3 text-[13px] text-red hover:bg-red-bg hover:text-red lg:h-8"
-            onClick={() => setConfirmDelete(true)}
-          >
-            <Trash2Icon strokeWidth={1.8} className="size-3.5" /> Delete plan
-          </Button>
+          <HoldToDelete
+            label="Delete plan"
+            className="self-center"
+            onHeld={handleDelete}
+            onConfirmRequest={() => setConfirmDelete(true)}
+          />
         </div>
       </div>
 

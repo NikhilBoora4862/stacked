@@ -57,11 +57,12 @@ export function cubicBezier(
 
 export const easeMotion = cubicBezier(...MOTION_CURVE);
 
-export type MotionSpeed = "fast" | "base" | "slow" | "slower";
+export type MotionSpeed = "fast" | "base" | "medium" | "slow" | "slower";
 
 const FALLBACK_MS: Record<MotionSpeed, number> = {
   fast: 200,
   base: 320,
+  medium: 450,
   slow: 600,
   slower: 700,
 };

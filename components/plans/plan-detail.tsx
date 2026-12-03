@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import { BackLink } from "./back-link";
 import { ConfirmDialog } from "./confirm-dialog";
 import { PlanNotFound } from "./not-found";
+import { ExtraPayment } from "./extra-payment";
 import { PaymentRow } from "./payment-row";
 
 export function PlanDetail() {
@@ -134,10 +135,10 @@ export function PlanDetail() {
           </p>
         )}
 
-        <section
-          aria-labelledby="payments"
-          className="lg:col-start-2 lg:row-span-3 lg:row-start-1"
-        >
+        {/* The schedule, then Extra payment below it (right column on
+            laptops; on phones, between the payments and Edit plan). */}
+        <div className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
+        <section aria-labelledby="payments">
           <h2
             id="payments"
             className="mt-7 mb-3 text-[17px] font-bold lg:mt-0"
@@ -156,6 +157,10 @@ export function PlanDetail() {
             ))}
           </ul>
         </section>
+        <div className="mt-7 lg:mt-6">
+          <ExtraPayment planId={plan.id} payments={payments} today={today} />
+        </div>
+        </div>
 
         {/* Edit is the plan's main action, full width. Delete sits on its own
             row below as a small red text button, well away from it. (Mark

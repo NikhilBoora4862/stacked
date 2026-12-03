@@ -2,15 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { countUpStart, interpolateCents } from "@/lib/count-up";
-import { easeMotion, motionDuration } from "@/lib/motion";
+import { easeMotion, motionDuration, type MotionSpeed } from "@/lib/motion";
 import { recallValue, rememberValue } from "./motion-memory";
 
 /**
  * `value`, animated: when it changes, counts from the old amount to the new
- * one over --motion-slow (600ms) on the shared curve. Never on the first
- * render of a key in this tab. Instant under reduced motion.
+ * one over --motion-slow (600ms; `speed` picks another token) on the shared
+ * curve. Never on the first render of a key in this tab. Instant under
+ * reduced motion.
  */
-export function useCountUp(value: number, memoryKey?: string): number {
+export function useCountUp(
+  value: number,
+  memoryKey?: string,
+  speed: MotionSpeed = "slow",
+): number {
   const [start] = useState(() =>
     countUpStart(recallValue(memoryKey), value),
   );
@@ -21,7 +26,7 @@ export function useCountUp(value: number, memoryKey?: string): number {
     rememberValue(memoryKey, value);
     const from = shown.current;
     if (from === value) return;
-    const duration = motionDuration("slow");
+    const duration = motionDuration(speed);
     const began = performance.now();
     let frame = 0;
     const tick = (now: number) => {
@@ -33,7 +38,7 @@ export function useCountUp(value: number, memoryKey?: string): number {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [value, memoryKey]);
+  }, [value, memoryKey, speed]);
 
   return display;
 }

@@ -99,3 +99,49 @@ export interface ExtraPayment {
   /** ISO timestamp, for ordering. */
   createdAt: string;
 }
+
+export type BillingCycle = "weekly" | "monthly" | "quarterly" | "yearly";
+
+export type SubscriptionStatus = "active" | "trial" | "paused" | "cancelled";
+
+export type SubscriptionCategory =
+  | "streaming"
+  | "music"
+  | "software"
+  | "cloud"
+  | "news"
+  | "fitness"
+  | "gaming"
+  | "food"
+  | "shopping"
+  | "other";
+
+/** A price and the day it started. */
+export interface PricePoint {
+  date: ISODate;
+  /** Integer cents per billing cycle. */
+  priceCents: number;
+}
+
+/**
+ * A recurring charge the user tracks by hand (lib/subscriptions.ts). Only
+ * one renewal date is stored; later ones are counted from it.
+ */
+export interface Subscription {
+  id: string;
+  name: string;
+  /** The current price per cycle, integer cents (the history's last price). */
+  priceCents: number;
+  cycle: BillingCycle;
+  /** The next charge. For a trial, the first charge is `trialEnd`. */
+  nextRenewal: ISODate;
+  status: SubscriptionStatus;
+  /** Trials only: the day it turns into a paid subscription. */
+  trialEnd?: ISODate;
+  category: SubscriptionCategory;
+  notes?: string;
+  /** Every price it has had, oldest first. At least one entry. */
+  priceHistory: PricePoint[];
+  /** ISO timestamp. */
+  createdAt: string;
+}

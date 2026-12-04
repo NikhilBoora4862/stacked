@@ -4,6 +4,7 @@ import type {
   PaymentStatusOverride,
   PaySchedule,
   Plan,
+  Subscription,
 } from "./types";
 
 /*
@@ -11,8 +12,8 @@ import type {
  * renders inside <BrowserOnly>. Creating the Dexie instance doesn't touch
  * IndexedDB; the first query opens it.
  *
- * Stored: plans, paid/missed overrides, extra payments, and the single pay
- * schedule.
+ * Stored: plans, paid/missed overrides, extra payments, the single pay
+ * schedule, and subscriptions.
  * Payments are never stored; they're regenerated from the plan (see
  * lib/plan-payments.ts).
  *
@@ -36,6 +37,7 @@ export class StackedDB extends Dexie {
   paymentStatuses!: Dexie.Table<PaymentStatusOverride, [string, number]>;
   paySchedule!: Dexie.Table<StoredPaySchedule, string>;
   extraPayments!: EntityTable<ExtraPayment, "id">;
+  subscriptions!: EntityTable<Subscription, "id">;
 
   constructor(name = REAL_DB_NAME) {
     super(name);
@@ -47,6 +49,9 @@ export class StackedDB extends Dexie {
     this.version(2).stores({ paySchedule: "id" });
     // v3: extra payments, by plan. Existing tables are untouched.
     this.version(3).stores({ extraPayments: "id, planId" });
+    // v4: subscriptions. A new, empty table: nothing to migrate, and the
+    // tables above are untouched.
+    this.version(4).stores({ subscriptions: "id, createdAt" });
   }
 }
 

@@ -5,6 +5,12 @@ import { addDaysISO, compareISO } from "@/lib/dates";
 import { buildDemoData, demoItems } from "@/lib/demo";
 import { paymentsForPlan } from "@/lib/plan-payments";
 import { stackedWeeks, upcomingPayDates } from "@/lib/schedule";
+import {
+  recentPriceIncreases,
+  subscriptionAlerts,
+  subscriptionTotals,
+  trialsEndingSoon,
+} from "@/lib/subscriptions";
 
 function everyDay(from: string, to: string): string[] {
   const days: string[] = [];
@@ -112,6 +118,29 @@ describe("demoItems", () => {
       frequency: "biweekly",
       nextPayDate: "2026-12-04",
       netPayCents: 115000,
+    });
+  });
+});
+
+describe("the sample subscriptions", () => {
+  it.each(DAYS)("give the bell all three kinds of alert on %s", (today) => {
+    const subs = buildDemoData(today).subscriptions!;
+    expect(subs).toHaveLength(6);
+    expect(subs.every((s) => s.id.startsWith("demo-sub-"))).toBe(true);
+    const kinds = subscriptionAlerts(subs, today).map((a) => a.kind);
+    expect(kinds).toEqual(["trial-ending", "renews-tomorrow", "price-up"]);
+    expect(trialsEndingSoon(subs, today, 3)).toHaveLength(1);
+    expect(recentPriceIncreases(subs, today)).toHaveLength(1);
+  });
+
+  it("cost $42.05 a month, with a $13.99 trial to come", () => {
+    const totals = subscriptionTotals(buildDemoData("2026-12-03").subscriptions!, "2026-12-03");
+    expect(totals).toMatchObject({
+      monthlyCents: 4205,
+      yearlyCents: 50464,
+      billingCount: 4,
+      trialCount: 1,
+      trialMonthlyCents: 1399,
     });
   });
 });

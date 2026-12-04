@@ -2,7 +2,14 @@ import { isDateInRange, isISODate } from "./dates";
 import { PAY_FREQUENCIES } from "./pay-schedule-form";
 import { PLAN_TYPES, PROVIDERS } from "./plan-form";
 import { generatePayments } from "./schedule";
+import {
+  BILLING_CYCLES,
+  SUBSCRIPTION_CATEGORIES,
+  SUBSCRIPTION_STATUSES,
+  sortedHistory,
+} from "./subscriptions";
 import type {
+  BillingCycle,
   ExtraAllocation,
   ExtraPayment,
   PaymentStatusOverride,
@@ -11,6 +18,9 @@ import type {
   PlanType,
   Provider,
   PayFrequency,
+  Subscription,
+  SubscriptionCategory,
+  SubscriptionStatus,
 } from "./types";
 
 /*
@@ -22,6 +32,8 @@ export const BACKUP_APP = "stacked";
 export const BACKUP_VERSION = 1;
 export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
 const MAX_PLANS = 1000;
+const MAX_SUBSCRIPTIONS = 1000;
+const MAX_PRICE_POINTS = 500;
 const MAX_TEXT = 500;
 
 export interface BackupData {
@@ -30,6 +42,8 @@ export interface BackupData {
   /** Absent in files made before extra payments existed. */
   extraPayments?: ExtraPayment[];
   paySchedule: PaySchedule | null;
+  /** Absent in files made before subscriptions existed. */
+  subscriptions?: Subscription[];
 }
 
 export interface BackupFile extends BackupData {
@@ -41,6 +55,7 @@ export interface BackupFile extends BackupData {
 
 export interface BackupSummary {
   planCount: number;
+  subscriptionCount: number;
   hasPaySchedule: boolean;
   /** YYYY-MM-DD the file was made, if the file says. */
   exportedOn: string | null;
@@ -65,11 +80,20 @@ export function backupFileName(today: string): string {
   return `stacked-backup-${today}.json`;
 }
 
-/** A short description of what's stored, for the import confirmation. */
+/**
+ * A short description of what's stored, for the import confirmation:
+ * "3 plans, 2 subscriptions and a pay schedule". Subscriptions are only
+ * named when there are some.
+ */
 export function summarize(data: BackupData): string {
   const n = data.plans.length;
-  const plans = `${n} ${n === 1 ? "plan" : "plans"}`;
-  return data.paySchedule ? `${plans} and a pay schedule` : plans;
+  const parts = [`${n} ${n === 1 ? "plan" : "plans"}`];
+  const s = data.subscriptions?.length ?? 0;
+  if (s > 0) parts.push(`${s} ${s === 1 ? "subscription" : "subscriptions"}`);
+  if (data.paySchedule) parts.push("a pay schedule");
+  return parts.length === 1
+    ? parts[0]
+    : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 }
 
 class BackupError extends Error {}
@@ -84,6 +108,9 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 const PROVIDER_VALUES = new Set<string>(PROVIDERS.map((p) => p.value));
 const PLAN_TYPE_VALUES = new Set<string>(PLAN_TYPES.map((t) => t.value));
 const FREQUENCY_VALUES = new Set<string>(PAY_FREQUENCIES.map((f) => f.value));
+const CYCLE_VALUES = new Set<string>(BILLING_CYCLES.map((c) => c.value));
+const STATUS_VALUES = new Set<string>(SUBSCRIPTION_STATUSES.map((c) => c.value));
+const CATEGORY_VALUES = new Set<string>(SUBSCRIPTION_CATEGORIES.map((c) => c.value));
 
 function text(
   v: unknown,
@@ -243,6 +270,69 @@ function parseExtra(
   };
 }
 
+function parseSubscription(v: unknown, i: number): Subscription {
+  const where = `Subscription ${i + 1}`;
+  if (!isObject(v)) fail(`${where} isn't a valid subscription.`);
+  if (typeof v.cycle !== "string" || !CYCLE_VALUES.has(v.cycle)) {
+    fail(`${where} has an unknown billing cycle.`);
+  }
+  if (typeof v.status !== "string" || !STATUS_VALUES.has(v.status)) {
+    fail(`${where} has an unknown status.`);
+  }
+  // An unknown category (from a newer version) becomes Other.
+  const category =
+    typeof v.category === "string" && CATEGORY_VALUES.has(v.category)
+      ? (v.category as SubscriptionCategory)
+      : "other";
+  const priceCents = positiveInt(v.priceCents, "price", where);
+  if (
+    !Array.isArray(v.priceHistory) ||
+    v.priceHistory.length > MAX_PRICE_POINTS
+  ) {
+    fail(`${where} has an invalid price history.`);
+  }
+  const history = sortedHistory(
+    v.priceHistory.map((p) => {
+      if (!isObject(p)) fail(`${where} has an invalid price history.`);
+      return {
+        date: isoDate(p.date, "price date", where),
+        priceCents: positiveInt(p.priceCents, "price", where),
+      };
+    }),
+  );
+  const sub: Subscription = {
+    id: text(v.id, "id", where, 100),
+    name: text(v.name, "name", where, 100),
+    priceCents,
+    cycle: v.cycle as BillingCycle,
+    nextRenewal: isoDate(v.nextRenewal, "renewal date", where),
+    status: v.status as SubscriptionStatus,
+    category,
+    // A file with no history gets one: the current price, from the day it
+    // was added. The current price is always the history's last.
+    priceHistory: history.length
+      ? history
+      : [{ date: isoDate(v.nextRenewal, "renewal date", where), priceCents }],
+    createdAt: text(v.createdAt, "createdAt", where, 100),
+  };
+  if (history.length && history.at(-1)!.priceCents !== priceCents) {
+    fail(`${where}'s price doesn't match its price history.`);
+  }
+  if (v.trialEnd !== undefined) {
+    sub.trialEnd = isoDate(v.trialEnd, "trial end date", where);
+  }
+  if (sub.status === "trial" && !sub.trialEnd) {
+    fail(`${where} is a trial with no end date.`);
+  }
+  if (v.notes !== undefined) {
+    if (typeof v.notes !== "string" || v.notes.length > MAX_TEXT) {
+      fail(`${where} has invalid notes.`);
+    }
+    if (v.notes) sub.notes = v.notes;
+  }
+  return sub;
+}
+
 function parsePaySchedule(v: unknown): PaySchedule | null {
   if (v === null || v === undefined) return null;
   const where = "The pay schedule";
@@ -308,6 +398,19 @@ export function parseBackup(raw: string): ParseBackupResult {
       fail("That backup lists the same extra payment twice.");
     }
 
+    if (json.subscriptions !== undefined && !Array.isArray(json.subscriptions)) {
+      fail("That backup's subscriptions aren't valid.");
+    }
+    if ((json.subscriptions?.length ?? 0) > MAX_SUBSCRIPTIONS) {
+      fail("That backup has too many subscriptions.");
+    }
+    const subscriptions = (json.subscriptions ?? []).map(
+      (v: unknown, i: number) => parseSubscription(v, i),
+    );
+    if (new Set(subscriptions.map((x) => x.id)).size !== subscriptions.length) {
+      fail("That backup has two subscriptions with the same id.");
+    }
+
     const paySchedule = parsePaySchedule(json.paySchedule);
     const exportedOn =
       typeof json.exportedAt === "string" &&
@@ -317,9 +420,10 @@ export function parseBackup(raw: string): ParseBackupResult {
 
     return {
       ok: true,
-      data: { plans, paymentStatuses, extraPayments, paySchedule },
+      data: { plans, paymentStatuses, extraPayments, paySchedule, subscriptions },
       summary: {
         planCount: plans.length,
+        subscriptionCount: subscriptions.length,
         hasPaySchedule: paySchedule !== null,
         exportedOn,
       },

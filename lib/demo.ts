@@ -2,7 +2,13 @@ import { addDaysISO, dayOfWeek } from "./dates";
 import type { BackupData } from "./backup";
 import { paymentsForPlan } from "./plan-payments";
 import { generatePayments } from "./schedule";
-import type { Payment, PaymentStatusOverride, PaySchedule, Plan } from "./types";
+import type {
+  Payment,
+  PaymentStatusOverride,
+  PaySchedule,
+  Plan,
+  Subscription,
+} from "./types";
 
 /*
  * Sample data for demo mode. Pure and dated relative to `today`, so whatever
@@ -102,7 +108,96 @@ export function buildDemoData(today: string): BackupData {
       nextPayDate: day(daysToFriday),
       netPayCents: 115000,
     },
+    subscriptions: demoSubscriptions(today),
   };
+}
+
+/**
+ * Six subscriptions, so the bell always has something to say: Netflix renews
+ * tomorrow, a Disney+ trial ends in 3 days, and Spotify went up 9 days ago.
+ * One yearly, one paused.
+ */
+export function demoSubscriptions(today: string): Subscription[] {
+  const day = (offset: number) => addDaysISO(today, offset);
+  const sub = (
+    id: string,
+    fields: Omit<Subscription, "id" | "createdAt" | "priceHistory"> & {
+      priceHistory?: Subscription["priceHistory"];
+      addedDaysAgo: number;
+    },
+  ): Subscription => {
+    const { addedDaysAgo, priceHistory, ...rest } = fields;
+    return {
+      id: `demo-sub-${id}`,
+      ...rest,
+      priceHistory: priceHistory ?? [
+        { date: day(-addedDaysAgo), priceCents: rest.priceCents },
+      ],
+      createdAt: `${day(-addedDaysAgo)}T12:00:00.000Z`,
+    };
+  };
+  return [
+    sub("netflix", {
+      name: "Netflix",
+      priceCents: 1549,
+      cycle: "monthly",
+      nextRenewal: day(1),
+      status: "active",
+      category: "streaming",
+      addedDaysAgo: 300,
+    }),
+    sub("spotify", {
+      name: "Spotify Premium",
+      priceCents: 1199,
+      cycle: "monthly",
+      nextRenewal: day(12),
+      status: "active",
+      category: "music",
+      addedDaysAgo: 420,
+      priceHistory: [
+        { date: day(-420), priceCents: 1099 },
+        { date: day(-9), priceCents: 1199 },
+      ],
+    }),
+    sub("disney", {
+      name: "Disney+",
+      priceCents: 1399,
+      cycle: "monthly",
+      nextRenewal: day(3),
+      status: "trial",
+      trialEnd: day(3),
+      category: "streaming",
+      notes: "Signed up for one show. Cancel before the trial ends if done.",
+      addedDaysAgo: 4,
+    }),
+    sub("icloud", {
+      name: "iCloud+",
+      priceCents: 299,
+      cycle: "monthly",
+      nextRenewal: day(18),
+      status: "active",
+      category: "cloud",
+      addedDaysAgo: 200,
+    }),
+    sub("prime", {
+      name: "Amazon Prime",
+      priceCents: 13900,
+      cycle: "yearly",
+      nextRenewal: day(75),
+      status: "active",
+      category: "shopping",
+      addedDaysAgo: 290,
+    }),
+    sub("peloton", {
+      name: "Peloton App",
+      priceCents: 1299,
+      cycle: "monthly",
+      nextRenewal: day(20),
+      status: "paused",
+      category: "fitness",
+      addedDaysAgo: 150,
+    }),
+  ];
 }
 
 /**

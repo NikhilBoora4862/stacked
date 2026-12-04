@@ -115,7 +115,9 @@ export function DataView() {
 
   const hasCurrent =
     pending &&
-    (pending.current.plans.length > 0 || pending.current.paySchedule);
+    (pending.current.plans.length > 0 ||
+      (pending.current.subscriptions?.length ?? 0) > 0 ||
+      pending.current.paySchedule);
 
   // Tablet and up: export and import side by side, buttons lined up.
   return (
@@ -139,8 +141,8 @@ export function DataView() {
             Export
           </h2>
           <p className="mt-1 text-sm text-muted">
-            Downloads a JSON file of your plans, payment statuses and pay
-            schedule.
+            Downloads a JSON file of your plans, payment statuses, pay
+            schedule and subscriptions.
           </p>
           <div className="mt-auto pt-4">
             <Button

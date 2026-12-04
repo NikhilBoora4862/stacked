@@ -9,6 +9,7 @@ import type {
   PaymentStatusOverride,
   PaySchedule,
   Plan,
+  Subscription,
 } from "./types";
 
 /*
@@ -72,4 +73,9 @@ export function usePaySchedule(): PaySchedule | null | undefined {
     const { frequency, nextPayDate, netPayCents } = stored;
     return { frequency, nextPayDate, netPayCents };
   });
+}
+
+/** Every subscription, oldest first; `undefined` = loading. */
+export function useSubscriptions(): Subscription[] | undefined {
+  return useLiveQuery(() => getDb().subscriptions.orderBy("createdAt").toArray());
 }

@@ -7,6 +7,7 @@ import type {
   PaymentStatusOverride,
   PaySchedule,
   Plan,
+  Subscription,
 } from "./types";
 
 /*
@@ -168,16 +169,37 @@ export async function savePaySchedule(
   });
 }
 
+/** Adds a subscription, or replaces it (an edit, a price change, Undo). */
+export async function putSubscription(
+  subscription: Subscription,
+  db: StackedDB = getDb(),
+) {
+  await db.subscriptions.put(subscription);
+}
+
+export async function getSubscription(
+  id: string,
+  db: StackedDB = getDb(),
+): Promise<Subscription | undefined> {
+  return db.subscriptions.get(id);
+}
+
+export async function deleteSubscription(id: string, db: StackedDB = getDb()) {
+  await db.subscriptions.delete(id);
+}
+
 /** Everything the user has stored, for export. */
 export async function readAllData(
   db: StackedDB = getDb(),
 ): Promise<BackupData> {
-  const [plans, paymentStatuses, extraPayments, stored] = await Promise.all([
-    db.plans.orderBy("createdAt").toArray(),
-    db.paymentStatuses.toArray(),
-    db.extraPayments.orderBy("id").toArray(),
-    db.paySchedule.get(PAY_SCHEDULE_ID),
-  ]);
+  const [plans, paymentStatuses, extraPayments, stored, subscriptions] =
+    await Promise.all([
+      db.plans.orderBy("createdAt").toArray(),
+      db.paymentStatuses.toArray(),
+      db.extraPayments.orderBy("id").toArray(),
+      db.paySchedule.get(PAY_SCHEDULE_ID),
+      db.subscriptions.orderBy("createdAt").toArray(),
+    ]);
   const paySchedule = stored
     ? {
         frequency: stored.frequency,
@@ -185,12 +207,13 @@ export async function readAllData(
         netPayCents: stored.netPayCents,
       }
     : null;
-  return { plans, paymentStatuses, extraPayments, paySchedule };
+  return { plans, paymentStatuses, extraPayments, paySchedule, subscriptions };
 }
 
 /**
- * Replaces all plans, statuses, extra payments and the pay schedule in one
- * transaction: on any failure nothing changes.
+ * Replaces all plans, statuses, extra payments, the pay schedule and
+ * subscriptions in one transaction: on any failure nothing changes. A
+ * backup made before subscriptions existed clears them (it's a restore).
  */
 export async function replaceAllData(
   data: BackupData,
@@ -198,18 +221,26 @@ export async function replaceAllData(
 ) {
   await db.transaction(
     "rw",
-    [db.plans, db.paymentStatuses, db.extraPayments, db.paySchedule],
+    [
+      db.plans,
+      db.paymentStatuses,
+      db.extraPayments,
+      db.paySchedule,
+      db.subscriptions,
+    ],
     async () => {
       await Promise.all([
         db.plans.clear(),
         db.paymentStatuses.clear(),
         db.extraPayments.clear(),
         db.paySchedule.clear(),
+        db.subscriptions.clear(),
       ]);
       await db.plans.bulkAdd(data.plans);
       await db.paymentStatuses.bulkAdd(data.paymentStatuses);
       await db.extraPayments.bulkAdd(data.extraPayments ?? []);
       if (data.paySchedule) await savePaySchedule(data.paySchedule, db);
+      await db.subscriptions.bulkAdd(data.subscriptions ?? []);
     },
   );
 }

@@ -8,7 +8,7 @@ import {
   summarize,
   type BackupData,
 } from "@/lib/backup";
-import type { Plan } from "@/lib/types";
+import type { Plan, Subscription } from "@/lib/types";
 
 function plan(overrides: Partial<Plan> = {}): Plan {
   return {
@@ -62,7 +62,27 @@ const data: BackupData = {
     nextPayDate: "2026-12-04",
     netPayCents: 110000,
   },
+  subscriptions: [subscription()],
 };
+
+function subscription(overrides: Partial<Subscription> = {}): Subscription {
+  return {
+    id: "s1",
+    name: "Spotify Premium",
+    priceCents: 1199,
+    cycle: "monthly",
+    nextRenewal: "2026-12-15",
+    status: "active",
+    category: "music",
+    notes: "Family plan",
+    priceHistory: [
+      { date: "2025-10-01", priceCents: 1099 },
+      { date: "2026-11-20", priceCents: 1199 },
+    ],
+    createdAt: "2025-10-01T12:00:00.000Z",
+    ...overrides,
+  };
+}
 
 const EXPORTED_AT = "2026-11-30T18:00:00.000Z";
 const file = () =>
@@ -89,10 +109,22 @@ describe("export", () => {
   });
 
   it("summarizes what's stored", () => {
-    expect(summarize(data)).toBe("2 plans and a pay schedule");
-    expect(summarize({ ...data, plans: [plan()], paySchedule: null })).toBe(
-      "1 plan",
+    expect(summarize(data)).toBe(
+      "2 plans, 1 subscription and a pay schedule",
     );
+    expect(summarize({ ...data, subscriptions: [] })).toBe(
+      "2 plans and a pay schedule",
+    );
+    expect(
+      summarize({ ...data, plans: [plan()], paySchedule: null, subscriptions: undefined }),
+    ).toBe("1 plan");
+    expect(
+      summarize({
+        ...data,
+        paySchedule: null,
+        subscriptions: [subscription(), subscription({ id: "s2" })],
+      }),
+    ).toBe("2 plans and 2 subscriptions");
   });
 });
 
@@ -101,7 +133,12 @@ describe("parseBackup", () => {
     expect(parse(file())).toEqual({
       ok: true,
       data,
-      summary: { planCount: 2, hasPaySchedule: true, exportedOn: "2026-11-30" },
+      summary: {
+        planCount: 2,
+        subscriptionCount: 1,
+        hasPaySchedule: true,
+        exportedOn: "2026-11-30",
+      },
     });
   });
 
@@ -124,6 +161,64 @@ describe("parseBackup", () => {
     delete f.extraPayments;
     const r = parse(f);
     expect(r).toMatchObject({ ok: true, data: { extraPayments: [] } });
+  });
+
+  it("imports files made before subscriptions existed", () => {
+    const f = file();
+    delete f.subscriptions;
+    expect(parse(f)).toMatchObject({
+      ok: true,
+      data: { subscriptions: [], plans: data.plans },
+      summary: { subscriptionCount: 0 },
+    });
+  });
+
+  it("rejects a subscription with a bad cycle, status, price or date", () => {
+    const withSub = (s: unknown) => ({ ...file(), subscriptions: [s] });
+    expectError(withSub({ ...subscription(), cycle: "daily" }), /Subscription 1 has an unknown billing cycle/);
+    expectError(withSub({ ...subscription(), status: "gone" }), /unknown status/);
+    expectError(withSub({ ...subscription(), priceCents: 0 }), /invalid price/);
+    expectError(withSub({ ...subscription(), priceCents: 12.5 }), /invalid price/);
+    expectError(withSub({ ...subscription(), nextRenewal: "2026-02-30" }), /invalid renewal date/);
+    expectError(withSub({ ...subscription(), name: " " }), /invalid name/);
+    expectError(withSub({ ...subscription(), priceHistory: "no" }), /invalid price history/);
+    expectError(withSub("Netflix"), /isn't a valid subscription/);
+    expectError({ ...file(), subscriptions: {} }, /subscriptions aren't valid/);
+  });
+
+  it("rejects a trial with no end date, and a price that isn't the history's last", () => {
+    const withSub = (s: unknown) => ({ ...file(), subscriptions: [s] });
+    expectError(withSub({ ...subscription(), status: "trial" }), /trial with no end date/);
+    expectError(withSub({ ...subscription(), priceCents: 999 }), /doesn't match its price history/);
+  });
+
+  it("rejects two subscriptions with the same id", () => {
+    expectError(
+      { ...file(), subscriptions: [subscription(), subscription()] },
+      /two subscriptions with the same id/,
+    );
+  });
+
+  it("fills in a missing price history, sorts one out of order, and maps an unknown category to Other", () => {
+    const r = parse({
+      ...file(),
+      subscriptions: [
+        { ...subscription({ id: "a" }), priceHistory: [], category: "pets" },
+        {
+          ...subscription({ id: "b" }),
+          priceHistory: [
+            { date: "2026-11-20", priceCents: 1199 },
+            { date: "2025-10-01", priceCents: 1099 },
+          ],
+        },
+      ],
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const [a, b] = r.data.subscriptions!;
+    expect(a.priceHistory).toEqual([{ date: "2026-12-15", priceCents: 1199 }]);
+    expect(a.category).toBe("other");
+    expect(b.priceHistory.map((p) => p.date)).toEqual(["2025-10-01", "2026-11-20"]);
   });
 
   it("rejects an extra payment whose parts don't add up", () => {

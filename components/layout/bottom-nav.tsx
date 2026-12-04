@@ -8,6 +8,7 @@ import {
   FlowIcon,
   HomeIcon,
   PlansIcon,
+  RepeatIcon,
 } from "@/components/icons";
 import { useJustBecame } from "@/components/use-just-became";
 import { isCurrent } from "@/lib/nav";
@@ -17,6 +18,8 @@ import { NavIndicator, useNavIndicator } from "./nav-indicator";
 const ITEMS: {
   href: string;
   label: string;
+  /** The full name, when the label is shortened to fit. */
+  name?: string;
   icon: (active: boolean) => ReactNode;
 }[] = [
   {
@@ -31,6 +34,12 @@ const ITEMS: {
     icon: () => <CalendarIcon size={22} />,
   },
   { href: "/paycheck", label: "Paychecks", icon: () => <FlowIcon size={22} /> },
+  {
+    href: "/subscriptions",
+    label: "Subs",
+    name: "Subscriptions",
+    icon: () => <RepeatIcon size={22} />,
+  },
 ];
 
 /**
@@ -45,13 +54,13 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-3.5 bottom-[max(24px,env(safe-area-inset-bottom))] z-30 mx-auto grid h-[72px] max-w-[420px] grid-cols-4 rounded-2xl border border-line bg-surface/95 p-1.5 text-xs font-semibold shadow-float backdrop-blur lg:hidden"
+      className="fixed inset-x-3.5 bottom-[max(24px,env(safe-area-inset-bottom))] z-30 mx-auto grid h-[72px] max-w-[420px] grid-cols-5 rounded-2xl border border-line bg-surface/95 p-1.5 text-xs font-semibold shadow-float backdrop-blur lg:hidden"
     >
-      {/* The current item's pill slides between items: a quarter of the
+      {/* The current item's highlight slides between items: a fifth of the
           nav's inner width each. */}
       <NavIndicator
         visible={visible}
-        className="top-1.5 bottom-1.5 left-1.5 w-[calc((100%-12px)/4)] rounded-[calc(var(--radius-2xl)-6px)] bg-surface-2"
+        className="top-1.5 bottom-1.5 left-1.5 w-[calc((100%-12px)/5)] rounded-[calc(var(--radius-2xl)-6px)] bg-surface-2"
         style={{ transform: `translateX(${index * 100}%)` }}
       />
       {ITEMS.map((item) => (
@@ -68,6 +77,7 @@ export function BottomNav() {
 function NavItem({
   href,
   label,
+  name,
   icon,
   active,
 }: (typeof ITEMS)[number] & { active: boolean }) {
@@ -77,6 +87,9 @@ function NavItem({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
+      // "Subs" on screen, "Subscriptions" to a screen reader: the visible
+      // word starts the spoken name, so voice control still finds it.
+      aria-label={name}
       className={cn(
         "press relative flex flex-col items-center justify-center gap-1 rounded-[calc(var(--radius-2xl)-6px)] text-ink",
         active && "text-amber-text-strong",

@@ -8,6 +8,7 @@ const STORAGE = "Your browser may be blocking storage (private browsing?).";
 
 export const SAVE_FAILED = `Couldn't save. ${STORAGE}`;
 export const DELETE_FAILED = `Couldn't delete this plan. ${STORAGE}`;
+export const DELETE_SUBSCRIPTION_FAILED = `Couldn't delete this subscription. ${STORAGE}`;
 export const EXPORT_FAILED = `Couldn't export. ${STORAGE}`;
 export const DEMO_FAILED = `Couldn't load the sample data. ${STORAGE}`;
 export const IMPORT_READ_FAILED = `Couldn't read your data to compare. ${STORAGE}`;

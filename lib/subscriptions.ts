@@ -295,6 +295,12 @@ export function inDays(days: number): string {
   return `in ${days} days`;
 }
 
+/** When a charge lands, for a sentence: "today", "tomorrow", "Dec 15". */
+export function renewalWhen(date: ISODate, today: ISODate): string {
+  const days = daysBetweenISO(today, date);
+  return days <= 1 ? inDays(days) : formatDueDate(date, today);
+}
+
 // ---------------------------------------------------------------------------
 // Price changes
 // ---------------------------------------------------------------------------
@@ -493,4 +499,102 @@ export function subscriptionAlerts(
     }),
   );
   return [...trials, ...renewals, ...prices];
+}
+
+// ---------------------------------------------------------------------------
+// What a card says
+// ---------------------------------------------------------------------------
+
+export interface SubscriptionState {
+  /** A tag beside the text, for anything that isn't simply active. */
+  tag: "Trial" | "Paused" | "Cancelled" | null;
+  /** "Renews tomorrow", "Renews Dec 15", "Ends in 3 days", "Not charging". */
+  text: string;
+  /** The price read the other way: "$185.88 a year", "Then $13.99 a month". */
+  aside: string | null;
+}
+
+/** How a subscription stands today, in words, for its card. */
+export function subscriptionState(sub: Subscription, today: ISODate): SubscriptionState {
+  if (sub.status === "paused") return { tag: "Paused", text: "Not charging", aside: null };
+  if (sub.status === "cancelled") return { tag: "Cancelled", text: "Not charging", aside: null };
+  if (isOpenTrial(sub, today) || (sub.status === "trial" && sub.trialEnd === today)) {
+    return {
+      tag: "Trial",
+      text: `Ends ${inDays(daysBetweenISO(today, sub.trialEnd!))}`,
+      aside: `Then ${formatPrice(sub.priceCents, sub.cycle)}`,
+    };
+  }
+  const next = nextChargeDate(sub, today)!;
+  return {
+    tag: null,
+    text: `Renews ${renewalWhen(next, today)}`,
+    aside:
+      sub.cycle === "monthly"
+        ? `${formatCents(yearlyCostCents(sub))} a year`
+        : `${formatCents(monthlyCostCents(sub))} a month`,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Summary tiles
+// ---------------------------------------------------------------------------
+
+export type SubscriptionTileKey = "monthly" | "next" | "trials" | "prices";
+
+export interface SubscriptionTile {
+  key: SubscriptionTileKey;
+  label: string;
+  cents: number;
+  context: string;
+}
+
+/**
+ * The four tiles on the Subscriptions page: the monthly total, the next
+ * renewal, what free trials add once they end, and what recent price rises
+ * add a year.
+ */
+export function buildSubscriptionTiles(
+  subs: Subscription[],
+  today: ISODate,
+): SubscriptionTile[] {
+  const totals = subscriptionTotals(subs, today);
+  const next = nextRenewal(subs, today);
+  const trials = trialsEndingSoon(subs, today, 30);
+  const rises = recentPriceIncreases(subs, today, PRICE_ALERT_DAYS);
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  return [
+    {
+      key: "monthly",
+      label: "Monthly total",
+      cents: totals.monthlyCents,
+      context: `${totals.billingCount} charging now, ${formatCents(totals.yearlyCents)} a year`,
+    },
+    {
+      key: "next",
+      label: "Next renewal",
+      cents: next?.amountCents ?? 0,
+      context: next
+        ? `${next.subscription.name}, ${renewalWhen(next.date, today)}`
+        : "Nothing renewing",
+    },
+    {
+      key: "trials",
+      label: "Trials ending",
+      cents: trials.reduce((sum, t) => sum + monthlyCostCents(t.subscription), 0),
+      context: trials.length
+        ? `A month once ${trials[0].subscription.name} ends ${inDays(trials[0].daysLeft)}${
+            trials.length > 1 ? ` (and ${count(trials.length - 1, "more", "more")})` : ""
+          }`
+        : "No trials in the next 30 days",
+    },
+    {
+      key: "prices",
+      label: "Price rises",
+      cents: rises.reduce((sum, r) => sum + r.change.perYearCents, 0),
+      context: rises.length
+        ? `A year more, ${rises.map((r) => r.subscription.name).join(", ")}`
+        : "None in the last 30 days",
+    },
+  ];
 }

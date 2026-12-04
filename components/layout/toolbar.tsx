@@ -3,16 +3,20 @@ import { BrowserOnly } from "@/components/browser-only";
 import { DownloadIcon, PlusIcon } from "@/components/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { BellMenu, BellPlaceholder } from "./bell-menu";
 import { MonthLink } from "./month-link";
 import { SampleDataPill } from "./sample-data-pill";
 
 /**
- * Top-bar actions on laptop and up: this month, Sample data (while it's
- * on), Export data, Add plan.
+ * Top-bar actions on laptop and up: the bell, this month, Sample data
+ * (while it's on), Export data, Add plan.
  */
 export function Toolbar({ className }: { className?: string }) {
   return (
     <div className={cn("flex items-center gap-2", className)}>
+      <BrowserOnly fallback={<BellPlaceholder variant="toolbar" />}>
+        <BellMenu variant="toolbar" />
+      </BrowserOnly>
       <BrowserOnly
         fallback={<span aria-hidden className="h-[38px] w-[152px]" />}
       >

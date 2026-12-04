@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildSubscriptionTiles,
   describePriceChange,
+  renewalWhen,
   inDays,
   isBilling,
   latestPriceChange,
@@ -13,6 +15,7 @@ import {
   sortSubscriptions,
   sortedHistory,
   subscriptionAlerts,
+  subscriptionState,
   subscriptionTotals,
   trialsEndingSoon,
   upcomingRenewals,
@@ -408,5 +411,91 @@ describe("subscriptionAlerts", () => {
 
   it("is empty when nothing needs attention", () => {
     expect(subscriptionAlerts([sub({ id: "Quiet", nextRenewal: "2026-12-20" })], TODAY)).toEqual([]);
+  });
+});
+
+describe("subscriptionState", () => {
+  it("says when it renews, and the price the other way round", () => {
+    expect(subscriptionState(sub({ id: "a", priceCents: 1549, nextRenewal: "2026-12-04" }), TODAY)).toEqual({
+      tag: null,
+      text: "Renews tomorrow",
+      aside: "$185.88 a year",
+    });
+    expect(subscriptionState(sub({ id: "a", nextRenewal: TODAY }), TODAY).text).toBe("Renews today");
+    expect(
+      subscriptionState(sub({ id: "y", priceCents: 13900, cycle: "yearly", nextRenewal: "2027-02-16" }), TODAY),
+    ).toEqual({ tag: null, text: "Renews Feb 16, 2027", aside: "$11.58 a month" });
+  });
+
+  it("tags trials, paused and cancelled ones", () => {
+    expect(
+      subscriptionState(sub({ id: "t", priceCents: 1399, status: "trial", trialEnd: "2026-12-06" }), TODAY),
+    ).toEqual({ tag: "Trial", text: "Ends in 3 days", aside: "Then $13.99 a month" });
+    expect(subscriptionState(sub({ id: "t", status: "trial", trialEnd: TODAY }), TODAY).text).toBe("Ends today");
+    // A trial that ended is just a subscription now.
+    expect(subscriptionState(sub({ id: "t", status: "trial", trialEnd: "2026-11-20" }), TODAY)).toMatchObject({
+      tag: null,
+      text: "Renews Dec 20",
+    });
+    expect(subscriptionState(sub({ id: "p", status: "paused" }), TODAY)).toEqual({
+      tag: "Paused",
+      text: "Not charging",
+      aside: null,
+    });
+    expect(subscriptionState(sub({ id: "c", status: "cancelled" }), TODAY).tag).toBe("Cancelled");
+  });
+});
+
+describe("buildSubscriptionTiles", () => {
+  it("sums the month, names the next renewal, and adds up trials and price rises", () => {
+    const subs = [
+      sub({ id: "Netflix", priceCents: 1549, nextRenewal: "2026-12-04" }),
+      sub({ id: "Disney+", priceCents: 1399, status: "trial", trialEnd: "2026-12-06" }),
+      sub({ id: "Max", priceCents: 999, status: "trial", trialEnd: "2026-12-20" }),
+      sub({
+        id: "Spotify",
+        priceCents: 1199,
+        nextRenewal: "2026-12-15",
+        priceHistory: [
+          { date: "2026-01-01", priceCents: 1099 },
+          { date: "2026-11-20", priceCents: 1199 },
+        ],
+      }),
+    ];
+    expect(buildSubscriptionTiles(subs, TODAY)).toEqual([
+      {
+        key: "monthly",
+        label: "Monthly total",
+        cents: 2748,
+        context: "2 charging now, $329.76 a year",
+      },
+      { key: "next", label: "Next renewal", cents: 1549, context: "Netflix, tomorrow" },
+      {
+        key: "trials",
+        label: "Trials ending",
+        cents: 2398,
+        context: "A month once Disney+ ends in 3 days (and 1 more)",
+      },
+      { key: "prices", label: "Price rises", cents: 1200, context: "A year more, Spotify" },
+    ]);
+  });
+
+  it("reads plainly with nothing in each", () => {
+    const tiles = buildSubscriptionTiles([sub({ id: "Paused", status: "paused" })], TODAY);
+    expect(tiles.map((t) => [t.cents, t.context])).toEqual([
+      [0, "0 charging now, $0.00 a year"],
+      [0, "Nothing renewing"],
+      [0, "No trials in the next 30 days"],
+      [0, "None in the last 30 days"],
+    ]);
+  });
+});
+
+describe("renewalWhen", () => {
+  it("says today and tomorrow, then the date", () => {
+    expect(renewalWhen(TODAY, TODAY)).toBe("today");
+    expect(renewalWhen("2026-12-04", TODAY)).toBe("tomorrow");
+    expect(renewalWhen("2026-12-05", TODAY)).toBe("Dec 5");
+    expect(renewalWhen("2027-01-05", TODAY)).toBe("Jan 5, 2027");
   });
 });

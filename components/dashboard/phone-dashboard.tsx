@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { CheckIcon, EllipsisIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { Collapse } from "@/components/collapse";
@@ -38,7 +38,8 @@ type Items = { plan: Plan; payments: Payment[] }[];
 
 /**
  * The phone dashboard (R5-Phone): the charcoal total card, a sideways row of
- * plan rings, what's due before payday, and the coming payments by day.
+ * plan rings, what's due before payday, subscriptions, and the coming
+ * payments by day.
  */
 export function PhoneDashboard({
   items,
@@ -48,6 +49,7 @@ export function PhoneDashboard({
   plans,
   groups,
   schedule,
+  subscriptions,
   today,
 }: {
   items: Items;
@@ -57,6 +59,8 @@ export function PhoneDashboard({
   plans: PlanProgress[];
   groups: ComingUpGroup[];
   schedule: PaySchedule | null;
+  /** The subscriptions card, placed after what's due before payday. */
+  subscriptions?: ReactNode;
   today: ISODate;
 }) {
   return (
@@ -73,6 +77,7 @@ export function PhoneDashboard({
       {schedule && (
         <BeforePaydayCard items={items} schedule={schedule} today={today} />
       )}
+      {subscriptions}
       <ComingUpList groups={groups} today={today} />
     </div>
   );

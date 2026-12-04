@@ -375,12 +375,27 @@ by segment, when you open the page (and again when the data changes).
 | 1024px and up (`lg`) | 232px sidebar, 64px top bar with title and toolbar | Desktop layout |
 
 - **Sidebar** (`components/layout/sidebar.tsx`): logo, a search link to
-  `/plans#search`, Dashboard / Plans / Calendar / Paycheck, then Settings
-  (a gear), Your data and About at the foot. The red badge on Plans counts
-  overdue payments.
-- **Top bar** (`PageHeader`): the page title and the toolbar (this month,
-  linking to the calendar; the sample-data pill in demo mode; Export data,
-  linking to Your data; Add plan). No view tabs or toggles in the top bar.
+  `/plans#search`, Dashboard / Plans / Calendar / Paycheck / Subscriptions,
+  then Settings (a gear), Your data and About at the foot. The red badge on
+  Plans counts overdue payments.
+- **Bottom nav** (phones and tablets): five items, Home / Plans / Calendar
+  / Paychecks / Subs. "Subs" is the visible word; its accessible name is
+  "Subscriptions", which starts with it, so voice control still matches.
+- **Top bar** (`PageHeader`): the page title and the toolbar (the bell;
+  this month, linking to the calendar; the sample-data pill in demo mode;
+  Export data, linking to Your data; Add plan). No view tabs or toggles in
+  the top bar.
+- **The bell** (`BellMenu`, on the phone top row and in the toolbar): a
+  button that opens a popover titled "Updates", with a red dot when it has
+  anything. It lists, in this order: overdue payments ("1 payment is
+  overdue", to Coming up), a free trial ending within 3 days ("Disney+
+  trial ends in 3 days" / "Then $13.99 a month"), a subscription renewing
+  tomorrow ("Netflix renews tomorrow"), and a price that went up in the
+  last 30 days ("Spotify Premium went up to $11.99 a month" / "From $10.99
+  on Nov 24, $12.00 more a year"). Each row links to its card. Empty, it
+  says "Nothing needs you right now." It never asks for notification
+  permission and nothing is pushed to the device: it's what the bell shows
+  when you open it. The wording comes from `subscriptionAlerts`.
 - **Sample-data pill** (`SampleDataPill`): "Sample data" with an Exit
   button inside, between the month and Export data, only in demo mode. A
   neutral outline (line-2 edge, 12px corners like the buttons beside it,
@@ -388,10 +403,9 @@ by segment, when you open the page (and again when the data changes).
   stays on one row from 1024px. (The plans list has its own Upcoming, Paid
   and Overdue tabs, and the phone total card a Total / Next paycheck
   switch.)
-- **Phone shell**: the bell links to the dashboard's Coming up list and
-  shows a red dot (and the count, for screen readers) when something is
-  overdue. Search ("Search plans", labelled in full for screen readers)
-  submits to `/plans?q=`. The gear opens Settings. In demo mode, "You're
+- **Phone shell**: the bell (above) and the gear are 48px circles. Search
+  ("Search plans", labelled in full for screen readers) submits to
+  `/plans?q=`. The gear opens Settings. In demo mode, "You're
   viewing sample data" sits under the top row with a full-width, 44px
   outline Exit sample data button.
 - **Exit sample data** is in four places (the pill, the phone bar,
@@ -402,9 +416,10 @@ by segment, when you open the page (and again when the data changes).
   From tablets up it is fluid, filling the space (beside the sidebar from
   1024px) with 24px sides, 28px from 1024px and 40px from 1536px. No max
   width.
-- **Grids follow the space they get, not the screen.** Plans and paychecks:
-  `repeat(auto-fill, minmax(min(300px, 100%), 1fr))`. Coming up and Your
-  plans: side by side at 430px each or more. Stat tiles and the calendar's
+- **Grids follow the space they get, not the screen.** Plans, paychecks
+  and subscription cards: `repeat(auto-fill, minmax(min(300px, 100%),
+  1fr))`. Coming up beside Your plans and Subscriptions, and Renewing soon
+  beside Free trials: side by side at 430px each or more. Stat tiles and the calendar's
   day panel use container queries (see below).
 - **Reading width.** About, Your data, the plan and pay-schedule forms are
   centred at up to 1024px (`max-w-5xl`), the landing page at up to 1152px.
@@ -461,9 +476,51 @@ shown day of a week with two or more payments. **Your plans**: a 64px
 progress ring per active plan, most owed first, with a red dot for a late
 payment.
 
+**Subscriptions** (`SubscriptionsCard`): under Your plans in the right-hand
+column, and after Before payday on the phone. The monthly total (27px,
+counts when it changes), "A month, 4 charging now", then the next renewal
+and any free trial ending within 7 days, each linking to its card on
+Subscriptions. With no subscriptions it's one sentence and an "Add a
+subscription" link. With subscriptions but no plans, the dashboard shows
+the plans empty state with this card beside it (the landing page is only
+for a visitor with neither).
+
 **Phone**: the charcoal total card (total, plan count, a line per provider,
-what's left of the next check), the sideways ring row, Before payday, then
-Coming up grouped by day, starting at the first payday.
+what's left of the next check), the sideways ring row, Before payday,
+Subscriptions, then Coming up grouped by day, starting at the first payday.
+
+## Subscriptions
+
+`/subscriptions` (`components/subscriptions/`). Typed in by hand, stored on
+the device like plans; nothing is linked to a bank. The money and the
+words come from `lib/subscriptions.ts`; the page only lays them out.
+
+- **Summary tiles** (`Tile` / `TileGrid`, shared with the dashboard; numbers
+  from `buildSubscriptionTiles`): Monthly total, Next renewal, Trials ending
+  (what they'll add a month), Price rises (what the last 30 days' rises add
+  a year). `compact`: two across even on a phone, four from 880px.
+- **Renewing soon** (the next 30 days, with their total) beside **Free
+  trials** and **Price changes**, 430px each or more, else stacked.
+- **All subscriptions**: a card each, sorted (active ones and trials by
+  next charge, then paused, then cancelled). Name, category, price and cycle;
+  a line with a tag (Trial in amber; Paused or Cancelled in grey), when it
+  renews or ends, and the price read the other way ("$185.88 a year"); the
+  last price change, amber when it went up; notes. Actions: Edit, Log price
+  change, and Mark cancelled (or Mark active), each with an Undo toast.
+- **Add and edit** use the Add plan pattern: a card of fields, a
+  full-width save with the thin progress bar, Hold to delete when editing.
+  In a `BottomSheet`, which from 768px is a 560px column rising from the
+  bottom edge rather than the full width. Picking Free trial swaps Next
+  renewal for Trial ends ("The first charge is the day the trial ends").
+  Editing the price corrects it (a typo); a real change goes through **Log
+  price change**: the new price and since when (today by default, never
+  in the future, never before the last change), with "Up 16.1%, $30.00
+  more a year" shown as you type. The old price stays in the history.
+- The floating + on this page adds a subscription, not a plan; the toolbar
+  keeps Add plan. `/subscriptions?add=1` opens Add (the command palette's
+  "Add subscription").
+- Copy states facts: what it costs, when it charges. It never says to
+  cancel anything.
 
 ## Settings
 

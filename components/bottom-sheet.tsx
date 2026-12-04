@@ -5,9 +5,11 @@ import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 /**
- * A phone bottom sheet: a drag handle, swipe down (or Esc, or the close
- * button) to close. It follows the finger while swiping and otherwise moves
- * on the shared motion curve. `trigger` (optional) is a Drawer.Trigger's
+ * A bottom sheet: a drag handle, swipe down (or Esc, or the close button)
+ * to close. Full width on phones; from tablets up it's a 560px column
+ * rising from the bottom edge, so a form doesn't stretch across a laptop.
+ * It follows the finger while swiping and otherwise moves on the shared
+ * motion curve. `trigger` (optional) is a Drawer.Trigger's
  * props for a button that opens it; otherwise open it with `open`.
  */
 export function BottomSheet({
@@ -30,7 +32,7 @@ export function BottomSheet({
         <Drawer.Portal>
           <Drawer.Backdrop className="fixed inset-0 z-50 min-h-dvh bg-scrim opacity-[calc(1-var(--drawer-swipe-progress))] transition-opacity duration-(--motion-base) ease-motion data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0" />
           <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
-            <Drawer.Popup className="flex max-h-[92dvh] w-full flex-col rounded-t-2xl border-t border-line bg-background text-ink shadow-sheet outline-none [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-(--motion-base) ease-motion data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] data-swiping:duration-0 data-swiping:select-none">
+            <Drawer.Popup className="flex max-h-[92dvh] w-full flex-col rounded-t-2xl border-t border-line md:max-w-[560px] md:border-x bg-background text-ink shadow-sheet outline-none [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-(--motion-base) ease-motion data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] data-swiping:duration-0 data-swiping:select-none">
               <div className="relative shrink-0 px-5 pt-3 pb-2 touch-none select-none">
                 {/* The drag handle: swipe down anywhere on the sheet to close. */}
                 <div

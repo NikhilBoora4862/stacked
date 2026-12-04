@@ -63,59 +63,118 @@ export function StatTiles({
   className?: string;
 }) {
   return (
-    <section aria-label="Summary" className={cn("@container", className)}>
-      <dl className="grid grid-cols-1 gap-3.5 @min-[400px]:grid-cols-2 @min-[880px]:grid-cols-4">
-        {tiles.map((tile) => (
-          <div
-            key={tile.key}
-            className="lift relative flex flex-col rounded-xl border border-line bg-surface px-[18px] pt-[18px] pb-4 shadow-card"
-          >
-            <dt className="flex items-start justify-between gap-2.5">
-              <Link
-                href={TILE_HREF[tile.key]}
-                className="text-sm font-semibold text-muted outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-amber-text"
-              >
-                {tile.label}
-              </Link>
-              <span
-                aria-hidden
-                className={cn(
-                  "grid size-[34px] shrink-0 place-items-center rounded-lg",
-                  CHIP[tile.key].className,
-                )}
-              >
-                {CHIP[tile.key].icon}
-              </span>
-            </dt>
-            {/* The colour eases as long as the count does (--motion-slow):
-                paying the last overdue payment counts Overdue down to $0.00
-                as its red fades to ink, and Undo runs it back. */}
-            <dd
-              className={cn(
-                "mt-1.5 text-[27px] leading-tight font-extrabold tracking-[-0.02em]",
-                animate && "transition-colors duration-(--motion-slow) ease-motion",
-                tile.tone === "danger" ? "text-red" : "text-ink",
-              )}
-            >
-              {tile.cents === null ? (
-                <span className="text-muted">Not set</span>
-              ) : (
-                <Money
-                  cents={tile.cents}
-                  signed
-                  // What's left of the check rolls its changed digits; the
-                  // totals count up.
-                  roll={animate && tile.key === "left" ? TILE_MEMORY.left : undefined}
-                  countUp={animate ? TILE_MEMORY[tile.key] : undefined}
-                />
-              )}
-            </dd>
-            <dd className="mt-1 text-[13px] text-muted wrap-anywhere">
-              {tile.context}
-            </dd>
-          </div>
-        ))}
+    <TileGrid className={className}>
+      {tiles.map((tile) => (
+        <Tile
+          key={tile.key}
+          href={TILE_HREF[tile.key]}
+          label={tile.label}
+          chip={CHIP[tile.key]}
+          tone={tile.tone === "danger" ? "danger" : "default"}
+          animateTone={animate}
+          context={tile.context}
+        >
+          {tile.cents === null ? (
+            <span className="text-muted">Not set</span>
+          ) : (
+            <Money
+              cents={tile.cents}
+              signed
+              // What's left of the check rolls its changed digits; the
+              // totals count up.
+              roll={animate && tile.key === "left" ? TILE_MEMORY.left : undefined}
+              countUp={animate ? TILE_MEMORY[tile.key] : undefined}
+            />
+          )}
+        </Tile>
+      ))}
+    </TileGrid>
+  );
+}
+
+/**
+ * The grid summary tiles sit in (a container query on its own width).
+ * `compact`: two across even on a phone, for short values.
+ */
+export function TileGrid({
+  label = "Summary",
+  compact = false,
+  className,
+  children,
+}: {
+  label?: string;
+  compact?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-label={label} className={cn("@container", className)}>
+      <dl
+        className={cn(
+          "grid gap-3.5 @min-[880px]:grid-cols-4",
+          compact ? "grid-cols-2 gap-2.5 @min-[400px]:gap-3.5" : "grid-cols-1 @min-[400px]:grid-cols-2",
+        )}
+      >
+        {children}
       </dl>
     </section>
+  );
+}
+
+/**
+ * One summary tile: the label (a stretched link to the page behind it), a
+ * tinted icon chip, the big value and a line of context. Shared by the
+ * dashboard and the Subscriptions page.
+ */
+export function Tile({
+  href,
+  label,
+  chip,
+  tone = "default",
+  animateTone = true,
+  context,
+  children,
+}: {
+  href: string;
+  label: string;
+  chip: { className: string; icon: ReactNode };
+  tone?: "default" | "danger";
+  animateTone?: boolean;
+  context: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="lift relative flex flex-col rounded-xl border border-line bg-surface px-[18px] pt-[18px] pb-4 shadow-card">
+      <dt className="flex items-start justify-between gap-2.5">
+        <Link
+          href={href}
+          className="text-sm font-semibold text-muted outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-amber-text"
+        >
+          {label}
+        </Link>
+        <span
+          aria-hidden
+          className={cn(
+            "grid size-[34px] shrink-0 place-items-center rounded-lg",
+            chip.className,
+          )}
+        >
+          {chip.icon}
+        </span>
+      </dt>
+      {/* The colour eases as long as the count does (--motion-slow):
+          paying the last overdue payment counts Overdue down to $0.00 as
+          its red fades to ink, and Undo runs it back. */}
+      <dd
+        className={cn(
+          "mt-1.5 text-[27px] leading-tight font-extrabold tracking-[-0.02em]",
+          animateTone && "transition-colors duration-(--motion-slow) ease-motion",
+          tone === "danger" ? "text-red" : "text-ink",
+        )}
+      >
+        {children}
+      </dd>
+      <dd className="mt-1 text-[13px] text-muted wrap-anywhere">{context}</dd>
+    </div>
   );
 }

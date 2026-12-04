@@ -84,6 +84,18 @@ export function ClockIcon(props: IconProps) {
   );
 }
 
+/** Subscriptions: a charge that comes round again. */
+export function RepeatIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4.5 11a7.5 7.5 0 0 1 13-4.6L19.5 8.5" />
+      <path d="M19.5 4v4.5H15" />
+      <path d="M19.5 13a7.5 7.5 0 0 1-13 4.6L4.5 15.5" />
+      <path d="M4.5 20v-4.5H9" />
+    </Icon>
+  );
+}
+
 export function DataIcon(props: IconProps) {
   return (
     <Icon {...props}>

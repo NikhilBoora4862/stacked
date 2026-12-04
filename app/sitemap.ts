@@ -3,9 +3,9 @@ import { PUBLISHED, SITE_URL } from "@/lib/site";
 
 /*
  * The pages with content of their own. The rest (plans, calendar, paycheck,
- * your data) show only what's stored in the visitor's browser, so a crawler
- * would find them empty. lastModified is the publication date, set by hand
- * in lib/site.ts.
+ * subscriptions, your data) show only what's stored in the visitor's
+ * browser, so a crawler would find them empty. lastModified is the
+ * publication date, set by hand in lib/site.ts.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

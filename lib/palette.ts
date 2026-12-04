@@ -35,6 +35,7 @@ const PAGES: PaletteItem[] = [
   { id: "page-plans", group: "Go to", label: "Plans", keywords: "list search", href: "/plans" },
   { id: "page-calendar", group: "Go to", label: "Calendar", keywords: "month due dates", href: "/calendar" },
   { id: "page-paycheck", group: "Go to", label: "Paycheck", keywords: "pay schedule paychecks", href: "/paycheck" },
+  { id: "page-subscriptions", group: "Go to", label: "Subscriptions", keywords: "recurring trials renewals streaming", href: "/subscriptions" },
   { id: "page-settings", group: "Go to", label: "Settings", keywords: "preferences appearance theme", href: "/settings" },
   { id: "page-data", group: "Go to", label: "Your data", keywords: "backup", href: "/data" },
   { id: "page-about", group: "Go to", label: "About", keywords: "research why", href: "/about" },
@@ -42,6 +43,7 @@ const PAGES: PaletteItem[] = [
 
 const ACTIONS: PaletteItem[] = [
   { id: "add-plan", group: "Actions", label: "Add plan", keywords: "new create purchase", href: "/plans/new", shortcut: "N" },
+  { id: "add-subscription", group: "Actions", label: "Add subscription", keywords: "new recurring trial", href: "/subscriptions?add=1" },
   { id: "export", group: "Actions", label: "Export data", keywords: "backup download json", href: "/data" },
   { id: "import", group: "Actions", label: "Import data", keywords: "restore upload json", href: "/data" },
   { id: "pay-schedule", group: "Actions", label: "Edit pay schedule", keywords: "paycheck net pay salary", href: "/paycheck" },

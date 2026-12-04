@@ -1,7 +1,8 @@
 # Stacked design system
 
-Round 5: a calm, neutral app. Grey page, white cards with hairline edges,
-one typeface (Manrope), brand amber for the main action, and colour that
+Round 5: a calm, neutral app. A soft off-white page with white-ish cards in
+light mode, matte black in dark mode, hairline edges, one corner scale, one
+typeface (Manrope), brand amber for the main action, and colour that
 always means something: red for late, amber for busy weeks and the brand,
 green for money that's still yours, and one colour per provider. Every
 number in the Round 5 mockups comes from the built-in sample data on
@@ -23,15 +24,17 @@ Lists of facts are joined with commas ("Afterpay, payment 2 of 4"), never a
 middle dot. Links say where they go in words ("See all", "Manage"), with no
 trailing arrow.
 
-**The one exception: the phone shell.** R5-Phone draws these shapes round,
-and the app matches them exactly. Nothing else is round or pill-shaped.
+**Circles, not pills.** A few things are true circles, as R5-Phone draws
+them. Everything else takes a corner from the radius scale (see Shape), and
+nothing is pill-shaped: the phone's search field and bottom nav, round in
+the mockup, now use the scale too.
 
 | Phone element | Shape |
 |---|---|
 | Bell (top left) | 48px circle |
 | Settings gear (top right) | 48px circle, like the bell |
-| Search field (top row) | 48px tall, 24px corners |
-| Floating bottom nav | 72px tall, 36px corners; active tab 30px corners |
+| Search field (top row) | 48px tall, 12px corners, like every field |
+| Floating bottom nav | 72px tall, 24px corners; current tab 18px (24 minus the 6px padding) |
 | Add a plan button | 60px circle |
 | Store avatars and the Before payday icon chip in the phone dashboard | circles |
 | Avatars inside progress rings, the late dot | circles (desktop too: a ring is round) |
@@ -82,52 +85,79 @@ command palette (Theme: System / Light / Dark) change it.
 
 ### Core
 
+Dark mode is matte black: a near-black page and each raised layer (sidebar,
+cards, fills, the current item) a small, neutral step lighter, never blue.
+Light mode is a soft off-white: a warm-neutral page with white-ish cards and
+warm greys. Amber is the only accent in both.
+
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `page` | #F4F5F7 | #141517 | Page background |
-| `sidebar` | #FFFFFF | #191A1D | Desktop sidebar |
-| `surface` | #FFFFFF | #1D1F22 | Cards, inputs |
-| `surface-2` | #EEF0F3 | #25272B | Quiet fills, chips, the phone nav's active tab |
-| `active` | #E8EAEE | #2C2E33 | Current sidebar item, ring track (desktop) |
-| `line` | #E4E6EA | #2A2C30 | Card edges, dividers |
-| `line-2` | #D3D6DC | #3A3D43 | Outline buttons |
-| `input-line` | #868C97 | #6B717C | Form-field edges: 3.4:1 on a card |
-| `ink` | #16181D | #ECEDEF | Text: 17.8:1 / 14.1:1 on a card |
-| `muted` | #5C6270 | #9AA0AB | Secondary text: 6.1:1 / 6.3:1 on a card, 5.4:1 / 5.7:1 on surface-2 |
-| `nav` | #3D424D | #C2C6CE | Sidebar links |
+| `page` | #F6F5F2 | #0A0A0B | Page background |
+| `sidebar` | #FBFAF8 | #0E0E10 | Desktop sidebar |
+| `surface` | #FEFEFC | #131315 | Cards, inputs |
+| `surface-2` | #EFEDE8 | #1B1B1E | Quiet fills, chips, the phone nav's current tab |
+| `active` | #E8E6E0 | #232327 | Current sidebar item, ring track (desktop) |
+| `line` | #E6E3DC | #242427 | Card edges, dividers |
+| `line-2` | #D4D0C7 | #323237 | Outline buttons |
+| `input-line` | #8A857B | #6E6E76 | Form-field edges: 3.6:1 / 3.7:1 on a card |
+| `ink` | #1B1A17 | #EDEDEE | Text: 17.2:1 / 15.9:1 on a card |
+| `muted` | #5F5B53 | #9D9DA5 | Secondary text: 6.7:1 / 6.9:1 on a card, 6.2:1 / 7.4:1 on the page, 5.8:1 / 6.4:1 on surface-2 |
+| `nav` | #3E3B35 | #C4C4CA | Sidebar links |
 | `amber` | #F59E0B | #D6931F | Primary button, logo top bar, today in the calendar (softer in dark mode) |
 | `on-amber` | #1A1206 | #1A1206 | Text on amber: 8.6:1 light, 7.1:1 dark |
-| `amber-text` | #B45309 | #F5A524 | Amber text and links: 5.0:1 on a card, 4.6:1 on the page (light) |
-| `amber-text-strong` | #A14A08 | #F5A524 | Amber text on a tinted fill: 5.3:1 on amber-bg and surface-2 |
-| `amber-bg` | #FEF0D3 | #3A2A0C | Busy-week tags and calendar bands, amber chips |
+| `amber-text` | #B45309 | #F5A524 | Amber text and links: 5.0:1 / 9.1:1 on a card, 4.6:1 / 9.7:1 on the page |
+| `amber-text-strong` | #A14A08 | #F5A524 | Amber text on a tinted fill: 5.3:1 on amber-bg, 5.1:1 on surface-2 (light) |
+| `amber-bg` | #FDEFD2 | #2E2209 | Busy-week tags and calendar bands, amber chips |
 | `paid` / `on-paid` | #0B7A55 / #FFFFFF | #34C38F / #0B1F17 | A payment just marked paid, a paid-off plan (5.3:1 light, 7.7:1 dark) |
-| `red` | #C62D2D | #FF6B6B | Overdue text and amounts: 5.5:1 / 6.0:1 on a card, 4.7:1 / 5.5:1 on red-bg |
-| `red-bg` | #FDE8E8 | #3A1E20 | "Overdue" tags, red chips |
-| `green` | #0E8A5F | #34C38F | Icons and graphics only (4.4:1 on white is short of text contrast) |
-| `green-bg` | #DDF4EA | #14352A | Green chips |
+| `red` | #C62D2D | #FF6B6B | Overdue text and amounts: 5.5:1 / 6.7:1 on a card, 4.6:1 / 6.0:1 on red-bg |
+| `red-bg` | #FCE7E5 | #2E1718 | "Overdue" tags, red chips |
+| `green` | #0E8A5F | #34C38F | Icons and graphics only (4.3:1 on a light card is short of text contrast) |
+| `green-bg` | #DDF3E8 | #10291F | Green chips |
 | `badge` | #D93036 | #D93036 | The overdue count (white text 4.7:1) and red dots |
 
-Cards carry two layered shadows in light mode, `0 1px 2px rgba(16,24,40,.04),
-0 1px 3px rgba(16,24,40,.06)`, and no shadow in dark mode (`--card-shadow`).
+**Shadows and scrims** are tokens too, so nothing writes a colour by hand.
+Light-mode shadows are warm, like the page (`rgba(40,32,20,…)`); dark mode
+drops card shadows and uses plain black for things that float.
+
+| Token | Use |
+|---|---|
+| `card-shadow` | Cards and stat tiles: `0 1px 2px` at 4% and `0 1px 3px` at 6% in light mode, none in dark |
+| `lift-shadow` | A lifted card on hover or focus (none in dark) |
+| `pop-shadow` (`shadow-pop`) | Popovers and the command palette |
+| `sheet-shadow` (`shadow-sheet`) | The bottom sheet |
+| `float-shadow` (`shadow-float`) | Toasts, the phone nav, the + button (neutral, never amber) |
+| `scrim` (`bg-scrim`) | Behind dialogs and sheets: ink at 32% light, black at 60% dark |
+
+**Checked by a test.** `lib/__tests__/colors.test.ts` reads these values
+from `globals.css` and checks WCAG AA in both themes: ink, muted, nav, amber
+text, red, paid and the hero card's text on every background they sit on
+(4.5:1), field edges, amber text and the badge as graphics (3:1), the order
+of the layers, and that the toolbar colour and the link-preview card match.
+Card hairlines (`line`, 1.3:1 / 1.2:1 on a card) are decoration, not a
+boundary anyone needs to find a control: cards also differ from the page in
+fill and, in light mode, shadow, and every control inside has its own edge
+or text. The amber fill is 2.0:1 on the light page, so a primary button is
+found by its text (8.6:1), never by its edge alone.
 
 **Additions to the brief, and why.** `amber-text-strong` exists because
-#B45309 on #FEF0D3 is 4.45:1, just under 4.5:1. `input-line` keeps form
-fields at a 3:1 boundary (line-2 is 1.4:1). The badge is darker than the
+#B45309 on an amber tint is just under 4.5:1. `input-line` keeps form
+fields at a 3:1 boundary (line-2 is 1.5:1). The badge is darker than the
 mockup's #E5484D, which only gives white text 3.9:1.
 
 ### The phone total card
 
-A charcoal card in light mode, a normal card with a hairline in dark mode.
+A warm charcoal card in light mode, a normal card with a hairline in dark
+mode.
 
 | Token | Light | Dark |
 |---|---|---|
-| `hero` | #17191E | #1D1F22 |
-| `hero-border` | transparent | #2A2C30 |
+| `hero` | #1C1B19 | #131315 |
+| `hero-border` | transparent | #242427 |
 | `hero-ink` | #FFFFFF | #FFFFFF |
-| `hero-muted` | #A9AEB8 (7.9:1) | same |
-| `hero-soft` | #C9CDD4 | same |
-| `hero-chip` | #2C2F36 | same |
-| `hero-amber` | #FFC65C (11.3:1) | same |
+| `hero-muted` | #AEAAA2 (7.4:1) | same (8.0:1) |
+| `hero-soft` | #CFCBC3 | same |
+| `hero-chip` | #2F2D2A | #232327 |
+| `hero-amber` | #FFC65C (11.1:1) | same (11.9:1) |
 
 ### Providers
 
@@ -162,15 +192,44 @@ at 100% and over the percentage is red and "Left" becomes "Short".
 
 ## Shape
 
-| Element | Radius | Tailwind |
+**One radius scale**, five steps, set once in `globals.css` (`@theme`) and
+used everywhere through Tailwind's `rounded-*`. `rounded-full` is only for
+true circles. `lib/__tests__/radius.test.ts` fails on any other radius.
+
+| Step | Radius | Used for |
 |---|---|---|
-| Cards (the `surface` utility) | 16px | `rounded-2xl` |
-| Stat tiles, info notes | 14px | `rounded-xl` |
-| Buttons, inputs, selects | 10px | `rounded-lg` |
-| Small buttons (Mark paid) | 9px | `rounded-[9px]` |
-| Icon chips (34px), desktop store avatars (38px) | 10 to 12px | `rounded-lg`, `rounded-xl` |
-| Tags, the overdue badge | 6px | `rounded-md` |
-| Landing preview frame | 20px | `rounded-3xl` |
+| `rounded-sm` | 4px | Hairlines: progress and commitment bars, an inline link's focus ring |
+| `rounded-md` | 8px | Tags and badges, keys (`kbd`), tooltips, small buttons (Mark paid, Exit), the calendar's date chip, sidebar items |
+| `rounded-lg` | 12px | Buttons, inputs, selects, textareas, the search field, icon chips, store avatars (38px), list rows, calendar days, info notes, plan rings' hover area, segmented controls |
+| `rounded-xl` | 16px | Cards (the `surface` utility), stat tiles, the phone total card, popovers, dialogs, the command palette, toasts |
+| `rounded-2xl` | 24px | The bottom sheet, the phone bottom nav, the phone sample-data bar, the landing page's preview frame |
+
+**Concentric corners.** When one rounded thing sits close inside another,
+the inner corner is the outer radius minus the padding between them, so the
+two curves share a centre. It's written against the scale's variable, never
+a new number: `rounded-[calc(var(--radius-2xl)-6px)]`. Where the padding is
+as big as the outer radius or bigger, the inner element simply takes its
+own step from the scale.
+
+| Outer | Padding | Inner |
+|---|---|---|
+| Phone bottom nav, 24px | 6px | Current-tab highlight and tabs, 18px |
+| Segmented control, 12px | 2px | Highlight and options, 10px |
+| Command palette, 16px | 6px + 1px edge | Result rows, 9px |
+| Toast, 16px | 8px | Undo and Dismiss, 8px |
+| Sample-data pill, 12px | 4px | Exit, 8px |
+| Phone sample-data bar, 24px | 12px | Exit sample data, 12px |
+| Landing preview frame, 24px | 8px | Stat tiles and the flow card, 16px |
+| Switch, 8px | about 1px | Thumb, 7px |
+
+**Squircles, as an enhancement.** Inside `@supports (corner-shape:
+squircle)` (Chrome 139 and later), every element with a `rounded-*` step
+gets `corner-shape: squircle`, and the scale steps up about 1.4 times (6,
+11, 16, 22 and 32px) because a squircle with the same radius reads
+tighter. The nested `calc()` corners follow the variables, so they stay
+concentric. Safari and Firefox don't support `corner-shape` yet and keep
+plain `border-radius`, which is the baseline the scale above describes.
+Circles stay circles.
 
 Buttons: 38px tall (`h-[38px]`, 13px side padding) from `lg`; actions on
 phone pages are 44px (`h-11`). Primary is amber with `on-amber` text;
@@ -324,7 +383,7 @@ by segment, when you open the page (and again when the data changes).
   linking to Your data; Add plan). No view tabs or toggles in the top bar.
 - **Sample-data pill** (`SampleDataPill`): "Sample data" with an Exit
   button inside, between the month and Export data, only in demo mode. A
-  neutral outline (line-2 edge, 10px corners like the buttons beside it,
+  neutral outline (line-2 edge, 12px corners like the buttons beside it,
   not round: see the hard rules); amber stays on Add plan. The top bar
   stays on one row from 1024px. (The plans list has its own Upcoming, Paid
   and Overdue tabs, and the phone total card a Total / Next paycheck

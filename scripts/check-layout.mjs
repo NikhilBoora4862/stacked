@@ -295,8 +295,13 @@ function audit(phone) {
       'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[role=switch],[role=radio],[role=gridcell][tabindex],[tabindex="0"]';
     for (const el of document.querySelectorAll(selector)) {
       if (!visible(el) || el.disabled) continue;
-      // Links inside running text are exempt (WCAG 2.5.8 inline exception).
-      if (el.tagName === "A" && getComputedStyle(el).display === "inline") continue;
+      // Links inside running text are exempt (WCAG 2.5.8 inline exception),
+      // unless an ::after grows their hit area: then it's measured.
+      if (
+        el.tagName === "A" &&
+        getComputedStyle(el).display === "inline" &&
+        getComputedStyle(el, "::after").position !== "absolute"
+      ) continue;
       // Visually hidden until focused (the skip link): not a tap target.
       if (el.matches(".sr-only:not(:focus)")) continue;
       const r = hitBox(el);

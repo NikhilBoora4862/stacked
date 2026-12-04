@@ -2,6 +2,7 @@
 
 import { DownloadIcon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { FeedbackLink } from "@/components/feedback-link";
 import { importWithUndo } from "@/components/plan-actions";
 import { ConfirmDialog } from "@/components/plans/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -128,7 +129,7 @@ export function DataView() {
 
       {demo && (
         <p className="rounded-xl bg-surface-2 px-5 py-3 text-sm">
-          Exit demo mode to export or import your data.
+          Exit sample data to export or import your data.
         </p>
       )}
 
@@ -196,6 +197,8 @@ export function DataView() {
           {message.text}
         </p>
       )}
+
+      <FeedbackLink />
 
       <ConfirmDialog
         open={pending !== null}

@@ -26,7 +26,7 @@ The paper argues that splitting a purchase into small payments makes it feel che
 - **Plans:** add and edit plans with provider presets, preview the full schedule before saving, and mark payments paid or missed.
 - **Extra payments:** see how paying more shortens a plan, with undo.
 - **Supported plan types:** Pay in 4, pay in 30 days, and monthly installments with APR, using standard amortization.
-- **Demo mode:** "Try with sample data" loads realistic example plans without touching your own data.
+- **Sample data:** "Try with sample data" loads realistic example plans without touching your own data.
 - **Export and import:** back up or restore everything as a JSON file.
 - **Light and dark mode:** follows your device by default; pick System, Light, or Dark in Settings and it's remembered in this browser, with no flash of the other theme on load.
 - **Layouts for phone, tablet, and desktop.**

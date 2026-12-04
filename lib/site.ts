@@ -10,3 +10,6 @@ export const AUTHOR_URL = "https://github.com/NikhilBoora4862";
  * and the sitemap. Set by hand; there is no automatic "last updated".
  */
 export const PUBLISHED = "2026-12-04";
+
+/** Where "Send feedback" goes: the project's GitHub issues. */
+export const FEEDBACK_URL = "https://github.com/NikhilBoora4862/stacked/issues";

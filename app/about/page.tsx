@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { FeedbackLink } from "@/components/feedback-link";
 import { PageBody, PageHeader } from "@/components/layout/page-header";
 import { formatDateWithYear } from "@/lib/format";
 import { AUTHOR_NAME, PUBLISHED } from "@/lib/site";
@@ -117,6 +118,7 @@ export default function AboutPage() {
           Built by {AUTHOR_NAME}. Published{" "}
           <time dateTime={PUBLISHED}>{formatDateWithYear(PUBLISHED)}</time>.
         </p>
+        <FeedbackLink />
       </section>
 
       <Link

@@ -2,6 +2,7 @@
 
 import { DownloadIcon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { FeedbackLink } from "@/components/feedback-link";
 import { importWithUndo } from "@/components/plan-actions";
 import { ConfirmDialog } from "@/components/plans/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -196,6 +197,8 @@ export function DataView() {
           {message.text}
         </p>
       )}
+
+      <FeedbackLink />
 
       <ConfirmDialog
         open={pending !== null}

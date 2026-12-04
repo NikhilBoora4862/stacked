@@ -137,9 +137,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               )}
             >
               Built by{" "}
+              {/* A 44px+ tap area without changing the line: an invisible
+                  ::after, grown down on phones (About and Your data sit
+                  just above) and evenly on laptops. */}
               <a
                 href={AUTHOR_URL}
-                className="font-semibold text-ink underline underline-offset-2 hover:text-amber-text"
+                className="relative font-semibold text-ink underline underline-offset-2 after:absolute after:inset-x-0 after:-top-1 after:-bottom-6 hover:text-amber-text lg:after:-inset-y-3.5"
               >
                 {AUTHOR_NAME}
               </a>

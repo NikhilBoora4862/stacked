@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 /*
- * Buttons are rounded rectangles (10px), never pills. Primary is brand amber
+ * Buttons are rounded rectangles (12px), never pills. Primary is brand amber
  * with near-black text; outline is a surface with a line-2 edge. Focus uses
  * the global 2px amber outline from globals.css. Motion is the shared
  * `press` (globals.css): 97% while pressed, colours easing on hover.
@@ -28,7 +28,7 @@ const buttonVariants = cva(
       size: {
         default: "h-[38px] px-[13px]",
         xs: "h-7 gap-1 rounded-md px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1 rounded-[9px] px-[11px] text-[13px] [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-8 gap-1 rounded-md px-[11px] text-[13px] [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-11 px-4 text-[15px]",
         icon: "size-[38px]",
         "icon-xs": "size-7 rounded-md [&_svg:not([class*='size-'])]:size-3",

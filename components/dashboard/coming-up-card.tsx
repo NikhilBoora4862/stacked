@@ -131,7 +131,7 @@ export function ComingUpCard({
                           <StoreAvatar
                             merchant={row.merchant}
                             provider={row.provider}
-                            className="size-[38px] rounded-xl text-sm font-bold"
+                            className="size-[38px] rounded-lg text-sm font-bold"
                           />
                           <span className="min-w-0 flex-1">
                             <Link

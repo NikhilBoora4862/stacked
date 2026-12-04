@@ -198,7 +198,7 @@ export default async function OpengraphImage() {
               display: "flex",
               flexDirection: "column",
               padding: "22px 26px 20px",
-              borderRadius: 20,
+              borderRadius: 24,
               background: SURFACE,
               border: `2px solid ${LINE}`,
             }}

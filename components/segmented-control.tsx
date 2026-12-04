@@ -40,7 +40,8 @@ export function SegmentedControl<T extends string>({
     >
       <Glide
         className={cn(
-          "top-0.5 bottom-0.5 left-0.5 rounded-md",
+          // Concentric: the track's radius minus the 2px inset.
+          "top-0.5 bottom-0.5 left-0.5 rounded-[calc(var(--radius-lg)-2px)]",
           tone === "hero" ? "bg-hero" : "bg-surface shadow-sm",
         )}
         style={{
@@ -57,7 +58,7 @@ export function SegmentedControl<T extends string>({
             aria-pressed={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              "press relative h-11 rounded-md px-3 text-xs whitespace-nowrap",
+              "press relative h-11 rounded-[calc(var(--radius-lg)-2px)] px-3 text-xs whitespace-nowrap",
               on
                 ? "font-bold"
                 : tone === "hero"

@@ -161,7 +161,7 @@ export function PayScheduleForm({
         </div>
       </Field>
 
-      <p className="flex items-start gap-2 rounded-xl bg-surface-2 px-4 py-3 text-[13px] text-muted">
+      <p className="flex items-start gap-2 rounded-lg bg-surface-2 px-4 py-3 text-[13px] text-muted">
         <LockIcon aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={1.8} />
         Your pay info stays on this device. It&apos;s never uploaded.
       </p>

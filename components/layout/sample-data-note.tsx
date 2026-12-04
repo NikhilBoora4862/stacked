@@ -20,7 +20,8 @@ export function SampleDataNote({ className }: { className?: string }) {
         <div
           role="region"
           aria-label="Sample data"
-          className="rounded-xl bg-surface-2 p-3 text-[13px] leading-[1.4] text-muted"
+          // Concentric: the button's 12px corner plus the 12px padding.
+          className="rounded-2xl bg-surface-2 p-3 text-[13px] leading-[1.4] text-muted"
         >
           <p>You&apos;re viewing sample data.</p>
           <Button

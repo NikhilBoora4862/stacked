@@ -17,7 +17,7 @@ export function DayDetail({
         {formatLongDate(day.date, today)}
       </h2>
       {week?.stacked && (
-        <p className="rounded-xl bg-amber-bg px-5 py-3 text-sm text-ink">
+        <p className="rounded-lg bg-amber-bg px-5 py-3 text-sm text-ink">
           <span className="font-semibold text-amber-text-strong">Busy week.</span>{" "}
           {week.stacked.label}
         </p>

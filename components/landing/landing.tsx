@@ -87,7 +87,7 @@ export function Landing({ today }: { today: string }) {
               links and scrolling out of the tab order and away from clicks. */}
           <div
             inert
-            className="flex flex-col gap-4 rounded-3xl border border-line bg-page p-4 select-none"
+            className="flex flex-col gap-4 rounded-2xl border border-line bg-page p-2 select-none"
           >
             <StatTiles
               tiles={buildStatTiles(sample.items, today, sample.paySchedule)}

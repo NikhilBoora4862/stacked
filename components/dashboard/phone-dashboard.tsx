@@ -102,7 +102,7 @@ function TotalOwedCard({
   return (
     <section
       aria-labelledby="total-owed"
-      className="rounded-2xl border border-hero-border bg-hero px-5 pt-5 pb-4 text-hero-ink"
+      className="rounded-xl border border-hero-border bg-hero px-5 pt-5 pb-4 text-hero-ink"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -239,7 +239,7 @@ function BeforePaydayCard({
   return (
     <section
       aria-labelledby="before-payday"
-      className="mt-[18px] flex items-center gap-3.5 rounded-2xl bg-surface px-[18px] py-4"
+      className="mt-[18px] flex items-center gap-3.5 rounded-xl bg-surface px-[18px] py-4"
     >
       <span
         aria-hidden
@@ -306,7 +306,7 @@ function ComingUpList({
         </p>
       )}
       {groups.length === 0 && (
-        <p className="rounded-2xl bg-surface px-[18px] py-4 text-sm text-muted">
+        <p className="rounded-xl bg-surface px-[18px] py-4 text-sm text-muted">
           Nothing left to pay. Every plan is paid off.
         </p>
       )}
@@ -329,7 +329,7 @@ function ComingUpList({
                     : dayHeading(group.date, today)}
                 </span>
                 {group.busyWeek && (
-                  <span className="ml-1 rounded-lg bg-amber-bg px-2 py-0.5 text-[13px] text-amber-text-strong">
+                  <span className="ml-1 rounded-md bg-amber-bg px-2 py-0.5 text-[13px] text-amber-text-strong">
                     Busy week
                   </span>
                 )}
@@ -339,7 +339,7 @@ function ComingUpList({
                 {formatSignedCents(-group.totalCents)}
               </span>
             </h3>
-            <ul className="overflow-hidden rounded-2xl bg-surface">
+            <ul className="overflow-hidden rounded-xl bg-surface">
               <PresenceList items={group.rows} keyOf={rowKey}>
                 {(row, leaving) => (
                   <li
@@ -451,7 +451,7 @@ function PaymentOptionsSheet({
   if (row && row !== shown) setShown(row);
   const r = row ?? shown;
   const option =
-    "press flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold hover:bg-surface-2";
+    "press flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-[15px] font-semibold hover:bg-surface-2";
   return (
     <BottomSheet
       open={row !== null}

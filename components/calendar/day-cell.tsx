@@ -52,7 +52,7 @@ export function DayCell({
       aria-current={day.isToday ? "date" : undefined}
       aria-label={dayLabel(day, today)}
       className={cn(
-        "press relative flex h-16 w-full flex-col items-center gap-0.5 rounded-xl pt-1 md:h-20 md:gap-1 md:pt-2 xl:h-24 hover:bg-surface-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
+        "press relative flex h-16 w-full flex-col items-center gap-0.5 rounded-lg pt-1 md:h-20 md:gap-1 md:pt-2 xl:h-24 hover:bg-surface-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
         // Muted text (not opacity) so neighbouring-month dates keep 4.5:1.
         !day.inMonth && "text-muted",
         selected && "bg-surface-2 ring-2 ring-ring",
@@ -61,12 +61,12 @@ export function DayCell({
       {justSelected && (
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 animate-[ring-out_var(--motion-slow)_var(--motion-ease)_both] rounded-xl ring-2 ring-ring"
+          className="pointer-events-none absolute inset-0 animate-[ring-out_var(--motion-slow)_var(--motion-ease)_both] rounded-lg ring-2 ring-ring"
         />
       )}
       <span
         className={cn(
-          "flex size-6 items-center justify-center rounded-md text-sm md:size-8 md:rounded-lg md:text-[15px]",
+          "flex size-6 items-center justify-center rounded-md text-sm md:size-8 md:text-[15px]",
           day.isToday && "bg-amber font-bold text-on-amber",
         )}
       >

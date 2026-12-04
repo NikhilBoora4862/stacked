@@ -128,7 +128,7 @@ export function DataView() {
       </div>
 
       {demo && (
-        <p className="rounded-xl bg-surface-2 px-5 py-3 text-sm">
+        <p className="rounded-lg bg-surface-2 px-5 py-3 text-sm">
           Exit sample data to export or import your data.
         </p>
       )}

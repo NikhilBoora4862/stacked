@@ -11,6 +11,17 @@
    the --motion-* variables below. */
 @theme {
   --ease-motion: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Radius: one scale, five steps (DESIGN.md, Shape). Emitted as variables
+     (not inline) so a nested corner can be its parent's radius minus the
+     padding between them, and so the squircle enhancement below can retune
+     the whole scale at once. rounded-full is only for true circles. */
+  --radius-*: initial;
+  --radius-sm: 4px; /* hairlines: bars, an inline link's focus ring */
+  --radius-md: 8px; /* tags, badges, keys, tooltips, small buttons */
+  --radius-lg: 12px; /* buttons, fields, icon chips, avatars, rows, notes */
+  --radius-xl: 16px; /* cards, stat tiles, popovers, dialogs, toasts */
+  --radius-2xl: 24px; /* sheets, the phone nav, the landing preview */
 }
 
 @theme inline {
@@ -103,15 +114,6 @@
   --shadow-sheet: var(--sheet-shadow);
   --shadow-float: var(--float-shadow);
   --color-scrim: var(--scrim);
-
-  /* Radius: buttons and inputs 10px, tiles 14px, cards 16px. */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-  --radius-2xl: 16px;
-  --radius-3xl: 20px;
-  --radius-4xl: 24px;
 }
 
 :root {
@@ -612,7 +614,7 @@ html.theme-fade *::after {
   .tip {
     position: absolute;
     z-index: 40;
-    border-radius: 6px;
+    border-radius: var(--radius-md);
     background-color: var(--ink);
     padding: 4px 8px;
     color: var(--page);
@@ -825,9 +827,31 @@ html[data-page-transition]::view-transition-new(page-footer) {
   }
 }
 
-/* A card: white, a hairline edge, 16px corners, a soft shadow in light mode. */
+/* A card: the surface colour, a hairline edge, 16px corners (rounded-xl), a
+   soft shadow in light mode. */
 @utility surface {
-  @apply rounded-2xl border border-line bg-surface text-ink shadow-card;
+  @apply rounded-xl border border-line bg-surface text-ink shadow-card;
+}
+
+/* Squircle corners, where the browser has them (Chrome 139 and later; not
+   Safari or Firefox yet). Plain border-radius above is the baseline. A
+   squircle with the same radius reads tighter than a circular corner, so the
+   scale steps up about 1.4 times; every nested calc() follows, so corners
+   stay concentric. Circles (rounded-full) stay circles. */
+@supports (corner-shape: squircle) {
+  :root {
+    --radius-sm: 6px;
+    --radius-md: 11px;
+    --radius-lg: 16px;
+    --radius-xl: 22px;
+    --radius-2xl: 32px;
+  }
+  [class*="rounded-"]:not([class*="rounded-full"]),
+  [class*="rounded-"]:not([class*="rounded-full"])::after,
+  .surface,
+  .tip {
+    corner-shape: squircle;
+  }
 }
 
 /* Opening a plan from its card or ring (components/plan-link.tsx): the

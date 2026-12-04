@@ -26,7 +26,7 @@ import { setThemePreference } from "./use-theme";
 const BACKDROP =
   "dialog-backdrop fixed inset-0 z-50 bg-scrim supports-backdrop-filter:backdrop-blur-xs";
 const POPUP =
-  "fixed left-1/2 z-50 w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl border border-line bg-popover text-popover-foreground shadow-pop outline-none dialog-popup";
+  "fixed left-1/2 z-50 w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-line bg-popover text-popover-foreground shadow-pop outline-none dialog-popup";
 
 /** True while some other dialog (a confirm, a sheet) has the page. */
 function anotherDialogOpen(): boolean {
@@ -237,7 +237,7 @@ function PaletteBody({ onRun }: { onRun: (item: PaletteItem) => void }) {
                       onPointerMove={() => setActive(items.indexOf(item))}
                       onClick={() => onRun(item)}
                       className={cn(
-                        "flex h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-sm transition-colors duration-(--motion-fast) ease-motion",
+                        "flex h-11 cursor-pointer items-center justify-between gap-3 rounded-[calc(var(--radius-xl)-7px)] px-3 text-sm transition-colors duration-(--motion-fast) ease-motion",
                         selected && "bg-surface-2",
                       )}
                     >

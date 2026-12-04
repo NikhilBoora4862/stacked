@@ -37,7 +37,7 @@ export function PaymentListRow({
           merchant={merchant}
           provider={provider}
           className={cn(
-            "size-[38px] rounded-xl text-sm font-bold",
+            "size-[38px] rounded-lg text-sm font-bold",
             paid && "opacity-60",
           )}
         />

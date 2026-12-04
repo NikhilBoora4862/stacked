@@ -34,7 +34,7 @@ export function RowButton({
           buttonVariants({ variant, size: icon ? "icon-sm" : "sm" }),
           "pointer-events-none group-hover/row:bg-surface-2 group-focus-visible/row:outline-2 group-focus-visible/row:outline-offset-2 group-focus-visible/row:outline-amber-text",
           variant === "outline" && "bg-transparent font-semibold",
-          icon && "rounded-[9px] text-muted",
+          icon && "rounded-md text-muted",
         )}
       >
         {children}

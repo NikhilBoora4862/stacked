@@ -44,14 +44,14 @@ export function PlanCard({
         <StoreAvatar
           merchant={plan.merchant}
           provider={plan.provider}
-          className="size-[38px] rounded-xl text-sm font-bold"
+          className="size-[38px] rounded-lg text-sm font-bold"
           morph
         />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-semibold">
             <PlanLink
               href={`/plans/view?id=${encodeURIComponent(plan.id)}`}
-              className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-amber"
+              className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-amber"
             >
               {plan.merchant}
             </PlanLink>

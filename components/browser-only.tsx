@@ -31,7 +31,7 @@ export function LoadingSkeleton() {
         <div className="h-28 rounded-xl bg-surface" />
         <div className="hidden h-28 rounded-xl bg-surface md:block" />
       </div>
-      <div className="h-56 rounded-2xl bg-surface" />
+      <div className="h-56 rounded-xl bg-surface" />
     </div>
   );
 }

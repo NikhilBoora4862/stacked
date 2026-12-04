@@ -19,7 +19,7 @@ type Variant = "phone" | "page";
  * the end padding.
  */
 const LABEL: Record<Variant, string> = {
-  phone: "h-12 rounded-[24px] border-line pl-4 pr-1",
+  phone: "h-12 rounded-lg border-line pl-4 pr-1",
   page: "h-11 rounded-lg border-input-line pl-3 pr-0",
 };
 

@@ -11,7 +11,7 @@ import { Tip } from "@/components/tip";
 import { useMediaQuery } from "@/components/use-media-query";
 
 const PLUS =
-  "fixed right-[max(20px,calc(50%-204px))] bottom-[calc(max(24px,env(safe-area-inset-bottom))+88px)] z-30 grid size-[60px] place-items-center rounded-full bg-amber text-on-amber shadow-[0_8px_20px_-6px_rgba(180,83,9,0.55)] press tip-host turn-host lg:hidden";
+  "fixed right-[max(20px,calc(50%-204px))] bottom-[calc(max(24px,env(safe-area-inset-bottom))+88px)] z-30 grid size-[60px] place-items-center rounded-full bg-amber text-on-amber shadow-float press tip-host turn-host lg:hidden";
 
 /**
  * The round amber + on phones and tablets, floating above the bottom nav.

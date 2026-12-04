@@ -46,7 +46,7 @@ export function DayPopover({
         >
           <Popover.Popup
             finalFocus={() => anchor()}
-            className="w-[min(20rem,calc(100vw-2rem))] origin-(--transform-origin) rounded-xl border border-line bg-surface p-1.5 text-ink shadow-[0_1px_2px_rgba(22,24,29,0.06),0_12px_32px_-8px_rgba(22,24,29,0.22)] dialog-popup outline-none"
+            className="w-[min(20rem,calc(100vw-2rem))] origin-(--transform-origin) rounded-xl border border-line bg-surface p-1.5 text-ink shadow-pop dialog-popup outline-none"
           >
             {day && <DayPayments key={day.date} day={day} today={today} />}
           </Popover.Popup>

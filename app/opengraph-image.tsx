@@ -14,17 +14,17 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 // Dark-mode tokens (app/globals.css).
-const PAGE = "#141517";
-const SURFACE = "#1D1F22";
-const SURFACE_2 = "#25272B";
-const LINE = "#2A2C30";
-const INK = "#ECEDEF";
-const MUTED = "#9AA0AB";
+const PAGE = "#0A0A0B";
+const SURFACE = "#131315";
+const SURFACE_2 = "#1B1B1E";
+const LINE = "#242427";
+const INK = "#EDEDEE";
+const MUTED = "#9D9DA5";
 const AMBER = "#F59E0B";
 const RED = "#FF6B6B";
-const RED_BG = "#3A1E20";
+const RED_BG = "#2E1718";
 const GREEN = "#34C38F";
-const GREEN_BG = "#14352A";
+const GREEN_BG = "#10291F";
 
 /** The logo (components/logo-mark.tsx): 36×32 units, 3-unit corners. */
 function Logo({ scale }: { scale: number }) {

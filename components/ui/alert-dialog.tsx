@@ -30,7 +30,7 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
       className={cn(
-        "dialog-backdrop fixed inset-0 isolate z-50 bg-black/30 supports-backdrop-filter:backdrop-blur-xs",
+        "dialog-backdrop fixed inset-0 isolate z-50 bg-scrim supports-backdrop-filter:backdrop-blur-xs",
         className
       )}
       {...props}

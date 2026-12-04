@@ -45,7 +45,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-3.5 bottom-[max(24px,env(safe-area-inset-bottom))] z-30 mx-auto grid h-[72px] max-w-[420px] grid-cols-4 rounded-[36px] border border-line bg-surface/95 p-1.5 text-xs font-semibold shadow-[0_10px_30px_-12px_rgba(22,24,29,0.25)] backdrop-blur lg:hidden"
+      className="fixed inset-x-3.5 bottom-[max(24px,env(safe-area-inset-bottom))] z-30 mx-auto grid h-[72px] max-w-[420px] grid-cols-4 rounded-[36px] border border-line bg-surface/95 p-1.5 text-xs font-semibold shadow-float backdrop-blur lg:hidden"
     >
       {/* The current item's pill slides between items: a quarter of the
           nav's inner width each. */}

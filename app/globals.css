@@ -99,6 +99,10 @@
   --color-ring: var(--amber-text);
 
   --shadow-card: var(--card-shadow);
+  --shadow-pop: var(--pop-shadow);
+  --shadow-sheet: var(--sheet-shadow);
+  --shadow-float: var(--float-shadow);
+  --color-scrim: var(--scrim);
 
   /* Radius: buttons and inputs 10px, tiles 14px, cards 16px. */
   --radius-sm: 6px;
@@ -129,32 +133,33 @@
   /* The gap between staggered list rows (the plan list, on a filter). */
   --motion-stagger-tight: 50ms;
 
-  /* Light mode. Tokens: see DESIGN.md. */
-  --page: #f4f5f7;
-  --sidebar: #ffffff;
-  --surface: #ffffff;
-  --surface-2: #eef0f3;
-  --active: #e8eaee;
-  --line: #e4e6ea;
-  --line-2: #d3d6dc;
-  /* Form-field edges: 3.4:1 on a card, so fields read as fields. */
-  --input-line: #868c97;
-  --ink: #16181d;
-  --muted: #5c6270;
-  --nav: #3d424d;
+  /* Light mode: soft off-white. A warm-neutral page, white-ish cards, warm
+     greys. Tokens and contrast: see DESIGN.md. */
+  --page: #f6f5f2;
+  --sidebar: #fbfaf8;
+  --surface: #fefefc;
+  --surface-2: #efede8;
+  --active: #e8e6e0;
+  --line: #e6e3dc;
+  --line-2: #d4d0c7;
+  /* Form-field edges: 3.6:1 on a card, so fields read as fields. */
+  --input-line: #8a857b;
+  --ink: #1b1a17;
+  --muted: #5f5b53;
+  --nav: #3e3b35;
   /* Brand amber: the primary button and the logo's top bar. */
   --amber: #f59e0b;
   --on-amber: #1a1206;
-  /* Amber text on white or the page (5.0:1 / 4.6:1). */
+  /* Amber text on a card or the page (5.0:1 / 4.6:1). */
   --amber-text: #b45309;
-  /* Amber text on a tinted fill (amber-bg, surface-2): 5.3:1. */
+  /* Amber text on a tinted fill (amber-bg, surface-2): 5.1:1 or more. */
   --amber-text-strong: #a14a08;
-  --amber-bg: #fef0d3;
+  --amber-bg: #fdefd2;
   --red: #c62d2d;
-  --red-bg: #fde8e8;
-  /* 4.4:1 on white: icons and graphics only, never text. */
+  --red-bg: #fce7e5;
+  /* 4.3:1 on a card: icons and graphics only, never text. */
   --green: #0e8a5f;
-  --green-bg: #ddf4ea;
+  --green-bg: #ddf3e8;
   /* A payment just marked paid, and a paid-off plan: a filled green with
      text on it (5.3:1). --green is for graphics only. */
   --paid: #0b7a55;
@@ -163,21 +168,32 @@
      it is 4.74:1; as a dot it is 3.6:1 or more on every background. (The
      mockup's #E5484D gives white text only 3.9:1.) */
   --badge: #d93036;
-  /* Two small layered shadows: a tight contact edge and a soft spread. */
+  /* Two small layered shadows, warm like the page: a tight contact edge and
+     a soft spread. */
   --card-shadow:
-    0 1px 2px rgba(16, 24, 40, 0.04),
-    0 1px 3px rgba(16, 24, 40, 0.06);
+    0 1px 2px rgba(40, 32, 20, 0.04),
+    0 1px 3px rgba(40, 32, 20, 0.06);
   /* A lifted card (hover, focus): the same contact edge, a deeper spread. */
   --lift-shadow:
-    0 1px 2px rgba(16, 24, 40, 0.06),
-    0 8px 20px -8px rgba(16, 24, 40, 0.18);
+    0 1px 2px rgba(40, 32, 20, 0.06),
+    0 8px 20px -8px rgba(40, 32, 20, 0.18);
+  /* Raised layers: popovers and the command palette; the bottom sheet;
+     things that float over the page (toasts, the phone nav, the + button). */
+  --pop-shadow:
+    0 1px 2px rgba(40, 32, 20, 0.06),
+    0 16px 40px -12px rgba(40, 32, 20, 0.26);
+  --sheet-shadow: 0 -12px 40px -12px rgba(40, 32, 20, 0.3);
+  --float-shadow: 0 10px 30px -12px rgba(40, 32, 20, 0.32);
+  /* Behind a dialog or a sheet. */
+  --scrim: rgba(27, 26, 23, 0.32);
 
-  --hero: #17191e;
+  /* The phone's total card: warm charcoal in light mode. */
+  --hero: #1c1b19;
   --hero-border: transparent;
   --hero-ink: #ffffff;
-  --hero-muted: #a9aeb8;
-  --hero-soft: #c9cdd4;
-  --hero-chip: #2c2f36;
+  --hero-muted: #aeaaa2;
+  --hero-soft: #cfcbc3;
+  --hero-chip: #2f2d2a;
   --hero-amber: #ffc65c;
 
   --flow-income: #12a372;
@@ -212,37 +228,44 @@
 /* Dark mode, set by data-theme (see the top of this file). */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #141517;
-  --sidebar: #191a1d;
-  --surface: #1d1f22;
-  --surface-2: #25272b;
-  --active: #2c2e33;
-  --line: #2a2c30;
-  --line-2: #3a3d43;
-  /* 3.4:1 on a card. */
-  --input-line: #6b717c;
-  --ink: #ecedef;
-  --muted: #9aa0ab;
-  --nav: #c2c6ce;
+  /* Matte black: a near-black page, and each raised layer (sidebar, cards,
+     fills, the current item) a small step lighter, neutral, never blue. */
+  --page: #0a0a0b;
+  --sidebar: #0e0e10;
+  --surface: #131315;
+  --surface-2: #1b1b1e;
+  --active: #232327;
+  --line: #242427;
+  --line-2: #323237;
+  /* 3.7:1 on a card. */
+  --input-line: #6e6e76;
+  --ink: #ededee;
+  --muted: #9d9da5;
+  --nav: #c4c4ca;
   /* Brand amber, a little softer and darker on a dark page (75% saturation,
      48% lightness, against 92% / 50% in light mode). on-amber text on it
      is 7.1:1, 6.2:1 on hover. */
   --amber: #d6931f;
   --amber-text: #f5a524;
   --amber-text-strong: #f5a524;
-  --amber-bg: #3a2a0c;
+  --amber-bg: #2e2209;
   --red: #ff6b6b;
-  --red-bg: #3a1e20;
+  --red-bg: #2e1718;
   --green: #34c38f;
-  --green-bg: #14352a;
-  /* 7.7:1. */
+  --green-bg: #10291f;
+  /* 8.3:1. */
   --paid: #34c38f;
   --on-paid: #0b1f17;
   --card-shadow: none;
   --lift-shadow: none;
+  --pop-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.7);
+  --sheet-shadow: 0 -12px 40px -12px rgba(0, 0, 0, 0.7);
+  --float-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.8);
+  --scrim: rgba(0, 0, 0, 0.6);
 
-  --hero: #1d1f22;
-  --hero-border: #2a2c30;
+  --hero: #131315;
+  --hero-border: #242427;
+  --hero-chip: #232327;
 
   --flow-income: #34c38f;
   --flow-bnpl: #f5a524;

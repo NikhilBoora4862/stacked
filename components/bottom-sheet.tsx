@@ -28,9 +28,9 @@ export function BottomSheet({
       {trigger && <Drawer.Trigger {...trigger} />}
       <Drawer.VirtualKeyboardProvider>
         <Drawer.Portal>
-          <Drawer.Backdrop className="fixed inset-0 z-50 min-h-dvh bg-black/40 opacity-[calc(1-var(--drawer-swipe-progress))] transition-opacity duration-(--motion-base) ease-motion data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0" />
+          <Drawer.Backdrop className="fixed inset-0 z-50 min-h-dvh bg-scrim opacity-[calc(1-var(--drawer-swipe-progress))] transition-opacity duration-(--motion-base) ease-motion data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0" />
           <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
-            <Drawer.Popup className="flex max-h-[92dvh] w-full flex-col rounded-t-3xl border-t border-line bg-background text-ink shadow-[0_-12px_40px_-12px_rgba(22,24,29,0.35)] outline-none [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-(--motion-base) ease-motion data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] data-swiping:duration-0 data-swiping:select-none">
+            <Drawer.Popup className="flex max-h-[92dvh] w-full flex-col rounded-t-3xl border-t border-line bg-background text-ink shadow-sheet outline-none [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-(--motion-base) ease-motion data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] data-swiping:duration-0 data-swiping:select-none">
               <div className="relative shrink-0 px-5 pt-3 pb-2 touch-none select-none">
                 {/* The drag handle: swipe down anywhere on the sheet to close. */}
                 <div

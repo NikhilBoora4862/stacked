@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { todayISO } from "@/lib/format";
+import { persistIfFirstPlan } from "@/lib/persist";
 import { defaultFormValues } from "@/lib/plan-form";
 import { addPlan } from "@/lib/repo";
 import type { Plan } from "@/lib/types";
@@ -37,6 +38,8 @@ export function NewPlanForm({ onSaved }: { onSaved: (plan: Plan) => void }) {
       submitLabel="Save plan"
       onSubmit={async (plan, { saved }) => {
         await addPlan(plan);
+        // First real plan: ask the browser to keep the data (silent, once).
+        void persistIfFirstPlan();
         await saved();
         onSaved(plan);
       }}

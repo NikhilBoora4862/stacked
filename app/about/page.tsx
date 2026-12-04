@@ -99,6 +99,11 @@ export default function AboutPage() {
           is already spoken for.
         </p>
         <p className="text-[15px] leading-relaxed">
+          It also keeps a list of the subscriptions you type in, with what
+          they cost each month and when a free trial starts charging. That
+          part isn&apos;t from the paper.
+        </p>
+        <p className="text-[15px] leading-relaxed">
           Everything stays in your browser. There&apos;s no account and no
           server, and your financial data never leaves your device.
         </p>

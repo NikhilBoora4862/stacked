@@ -25,6 +25,7 @@ The paper argues that splitting a purchase into small payments makes it feel che
 - **Paycheck view:** enter your pay schedule (weekly, biweekly, semimonthly, or monthly) to see what percentage of each upcoming paycheck is already committed to BNPL.
 - **Plans:** add and edit plans with provider presets, preview the full schedule before saving, and mark payments paid or missed.
 - **Extra payments:** see how paying more shortens a plan, with undo.
+- **Subscriptions:** a side feature, not from the paper: type in your subscriptions to see their monthly cost, what renews next, which free trials are about to start charging, and price rises. Nothing is linked to a bank.
 - **Supported plan types:** Pay in 4, pay in 30 days, and monthly installments with APR, using standard amortization.
 - **Sample data:** "Try with sample data" loads realistic example plans without touching your own data.
 - **Export and import:** back up or restore everything as a JSON file.
@@ -36,7 +37,7 @@ The paper argues that splitting a purchase into small payments makes it feel che
 
 All screenshots use the built-in sample data.
 
-![Dashboard in light mode: $1,740.15 owed across five plans, a flow chart of where the next two paychecks go, and the payments coming up](docs/screenshots/dashboard-light.png)
+![Dashboard in light mode: $1,740.15 owed across five plans, a flow chart of where the next two paychecks go, the payments coming up, plan progress and subscriptions](docs/screenshots/dashboard-light.png)
 
 ![A Klarna plan for Zara with a $25 extra payment previewed: the last payment is covered, the one before drops to $19.98, and the plan now finishes Dec 19 with $42.47 left](docs/screenshots/plan-extra-payment-light.png)
 
@@ -57,7 +58,7 @@ All screenshots use the built-in sample data.
 
 ## How it's tested
 
-The test suite has **1,047 tests across 36 files**, run with Vitest.
+The test suite has **1,468 tests across 39 files**, run with Vitest.
 
 - All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
 - The UI never does its own date or money math.

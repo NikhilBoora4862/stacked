@@ -1,5 +1,5 @@
 // Builds app/favicon.ico (16, 32 and 48px PNGs) from the same shapes as
-// app/icon.svg: three amber bars on matte black. No dependencies: the
+// app/icon.svg: an amber bar over two white ones on #131315. No dependencies: the
 // shapes are rasterised here with 4×4 supersampling, PNG-encoded with
 // zlib and packed into an ICO. Run after changing the icon:
 //   node scripts/make-favicon.mjs
@@ -8,13 +8,12 @@ import { writeFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
 
 export const ICON = {
-  background: { x: 0, y: 0, w: 64, h: 64, r: 14, color: [0x0a, 0x0a, 0x0b] },
+  background: { x: 0, y: 0, w: 64, h: 64, r: 16, color: [0x13, 0x13, 0x15] },
   bars: [
-    { x: 18, y: 16, w: 28, h: 8, r: 3 },
-    { x: 14, y: 28, w: 36, h: 8, r: 3 },
-    { x: 14, y: 40, w: 36, h: 8, r: 3 },
+    { x: 18, y: 16, w: 28, h: 8, r: 3, color: [0xf5, 0x9e, 0x0b] },
+    { x: 14, y: 28, w: 36, h: 8, r: 3, color: [0xff, 0xff, 0xff] },
+    { x: 14, y: 40, w: 36, h: 8, r: 3, color: [0xff, 0xff, 0xff] },
   ],
-  amber: [0xf5, 0x9e, 0x0b],
 };
 
 function inside(px, py, { x, y, w, h, r }) {
@@ -31,23 +30,23 @@ function render(size) {
   for (let j = 0; j < size; j++) {
     for (let i = 0; i < size; i++) {
       let bg = 0;
-      let bar = 0;
+      // Samples inside the background, summed per colour channel.
+      const sum = [0, 0, 0];
       for (let sy = 0; sy < S; sy++) {
         for (let sx = 0; sx < S; sx++) {
           const px = (i + (sx + 0.5) / S) * k;
           const py = (j + (sy + 0.5) / S) * k;
           if (inside(px, py, ICON.background)) {
             bg++;
-            if (ICON.bars.some((b) => inside(px, py, b))) bar++;
+            const bar = ICON.bars.find((b) => inside(px, py, b));
+            const color = bar ? bar.color : ICON.background.color;
+            for (let c = 0; c < 3; c++) sum[c] += color[c];
           }
         }
       }
       const a = bg / (S * S);
-      const t = bg ? bar / bg : 0;
       const o = (j * size + i) * 4;
-      for (let c = 0; c < 3; c++) {
-        rgba[o + c] = Math.round(ICON.background.color[c] * (1 - t) + ICON.amber[c] * t);
-      }
+      for (let c = 0; c < 3; c++) rgba[o + c] = bg ? Math.round(sum[c] / bg) : 0;
       rgba[o + 3] = Math.round(a * 255);
     }
   }

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
 import { SITE_URL } from "@/lib/site";
@@ -86,5 +87,51 @@ describe("icons at their conventional paths", () => {
     expect(route).toContain('import AppleIcon from "../apple-icon"');
     expect(route).toMatch(/export function GET\(\)\s*\{\s*return AppleIcon\(\);/);
     expect(statSync(join("app", "favicon.ico")).isFile()).toBe(true);
+  });
+});
+
+describe("the app icon's colours", () => {
+  // An amber bar over two white ones on #131315, in all three files.
+  const svg = readFileSync(join("app", "icon.svg"), "utf8");
+
+  it("icon.svg: #131315 with 16px corners, one amber bar, two white", () => {
+    const fills = [...svg.matchAll(/fill="(#[0-9A-Fa-f]{6})"/g)].map((m) => m[1].toUpperCase());
+    expect(fills).toEqual(["#131315", "#F59E0B", "#FFFFFF", "#FFFFFF"]);
+    expect(svg).toContain('rx="16"');
+  });
+
+  it("the apple touch icon uses the same colours", () => {
+    const apple = readFileSync(join("app", "apple-icon.tsx"), "utf8");
+    expect(apple).toContain('background: "#131315"');
+    expect(apple.match(/color: "#F59E0B"/g)).toHaveLength(1);
+    expect(apple.match(/color: "#FFFFFF"/g)).toHaveLength(2);
+  });
+
+  it("favicon.ico was rebuilt from them (its 48px image, pixel by pixel)", () => {
+    const ico = readFileSync(join("app", "favicon.ico"));
+    const count = ico.readUInt16LE(4);
+    const entry = [...Array(count).keys()]
+      .map((n) => 6 + 16 * n)
+      .find((at) => ico[at] === 48)!;
+    const png = ico.subarray(ico.readUInt32LE(entry + 12), ico.readUInt32LE(entry + 12) + ico.readUInt32LE(entry + 8));
+    // One IDAT chunk, filter 0 on every row (scripts/make-favicon.mjs).
+    let at = 8;
+    let idat = Buffer.alloc(0);
+    while (at < png.length) {
+      const len = png.readUInt32BE(at);
+      if (png.toString("ascii", at + 4, at + 8) === "IDAT") idat = png.subarray(at + 8, at + 8 + len);
+      at += 12 + len;
+    }
+    const raw = inflateSync(idat);
+    const px = (x: number, y: number) => {
+      const o = y * (1 + 48 * 4) + 1 + x * 4;
+      return [...raw.subarray(o, o + 4)];
+    };
+    const k = 48 / 64; // icon units to pixels
+    expect(px(Math.floor(32 * k), Math.floor(6 * k))).toEqual([0x13, 0x13, 0x15, 255]);
+    expect(px(Math.floor(32 * k), Math.floor(20 * k))).toEqual([0xf5, 0x9e, 0x0b, 255]);
+    expect(px(Math.floor(32 * k), Math.floor(32 * k))).toEqual([255, 255, 255, 255]);
+    expect(px(Math.floor(32 * k), Math.floor(44 * k))).toEqual([255, 255, 255, 255]);
+    expect(px(0, 0)[3]).toBe(0); // outside the rounded corner
   });
 });

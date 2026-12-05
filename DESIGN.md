@@ -561,7 +561,9 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
   Web, free) and a WebSite, both by Nikhil Boora.
 - **Icons:** `app/icon.svg`, `app/favicon.ico` (16, 32 and 48px, built by
   `node scripts/make-favicon.mjs` from the same shapes) and the apple touch
-  icon: three amber bars (#F59E0B) on matte black (#0A0A0B), no gradient.
+  icon: an amber bar (#F59E0B) over two white ones on #131315, with
+  16px corners on the 64px icon (iOS rounds the touch icon itself), no
+  gradient.
 - **What loads first.** `npm run report:js` prints each route's first-load
   JavaScript, gzipped. Anything that opens on demand is split out and loads
   when the browser is idle, or at once if it's reached for first

@@ -62,10 +62,15 @@ export function PageBody({
   );
 }
 
-/** Loading state for pages whose header depends on stored data. */
-export function PageSkeleton() {
+/**
+ * Loading state for pages whose header depends on stored data. `title` is
+ * the page's h1 in the server-rendered HTML (visually hidden: the real
+ * header replaces it once the data is in), so every route has exactly one.
+ */
+export function PageSkeleton({ title }: { title?: string }) {
   return (
     <>
+      {title && <h1 className="sr-only">{title}</h1>}
       <div aria-hidden className="lg:min-h-16 lg:border-b lg:border-line" />
       <PageBody>
         <LoadingSkeleton />

@@ -1,26 +1,9 @@
 "use client";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import dynamic from "next/dynamic";
+import { useIdleOrNow } from "@/components/lazy";
 
-/** Controlled confirm dialog used for delete and for clearing statuses. */
-export function ConfirmDialog({
-  open,
-  onOpenChange,
-  title,
-  description,
-  note,
-  confirmLabel,
-  onConfirm,
-}: {
+export type ConfirmDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
@@ -29,28 +12,14 @@ export function ConfirmDialog({
   note?: string | null;
   confirmLabel: string;
   onConfirm: () => void;
-}) {
-  return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {description}
-            {note && <span className="mt-2 block">{note}</span>}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel className="h-11 text-base">Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            className="h-11 text-base"
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
+};
+
+// Base UI's AlertDialog loads when the browser is idle, or when it opens.
+const ConfirmDialogImpl = dynamic(() => import("./confirm-dialog-impl"), {
+  ssr: false,
+});
+
+/** Controlled confirm dialog used for delete and for clearing statuses. */
+export function ConfirmDialog(props: ConfirmDialogProps) {
+  return useIdleOrNow(props.open) ? <ConfirmDialogImpl {...props} /> : null;
 }

@@ -16,7 +16,13 @@ import { PageTransitions } from "@/components/page-transitions";
 import { RouteMemory } from "@/components/route-memory";
 import { ThemeSync } from "@/components/theme-sync";
 import { formatDateWithYear } from "@/lib/format";
-import { AUTHOR_NAME, AUTHOR_URL, PUBLISHED, SITE_URL } from "@/lib/site";
+import {
+  AUTHOR_NAME,
+  AUTHOR_URL,
+  PUBLISHED,
+  SITE_DESCRIPTION,
+  SITE_URL,
+} from "@/lib/site";
 import { THEME_PAGE_COLOR, THEME_SCRIPT } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -28,8 +34,6 @@ const manrope = Manrope({
 });
 
 const SITE_TITLE = "Stacked — all your Buy Now, Pay Later plans in one place";
-const SITE_DESCRIPTION =
-  "See every Afterpay, Klarna, Affirm, PayPal, Sezzle, and Zip payment in one place. Your data stays on your device.";
 
 // Absolute URLs for the Open Graph image: the live site on any Vercel
 // deploy (production or preview), localhost otherwise. Pinned rather than

@@ -1,14 +1,17 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
-import { BottomSheet } from "@/components/bottom-sheet";
+import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
 import { PlusIcon } from "@/components/icons";
-import { navigateWithTransition } from "@/components/page-transitions";
-import { NewPlanForm } from "@/components/plans/new-plan";
+import { useIdleOrNow } from "@/components/lazy";
 import { Tip } from "@/components/tip";
 import { useMediaQuery } from "@/components/use-media-query";
+
+// The sheet and the whole plan form load when the browser is idle, or on
+// the first tap, so they aren't in every page's first-load JavaScript.
+const AddPlanSheet = dynamic(() => import("./add-plan-sheet"), { ssr: false });
 
 /** The floating + itself; the Subscriptions page reuses it for Add subscription. */
 export const PLUS =
@@ -35,7 +38,7 @@ export function AddPlanButton() {
   return (
     <nav aria-label="Quick add" className="lg:hidden">
       {phone ? (
-        <AddPlanSheet />
+        <AddPlanSheetButton />
       ) : (
         <Link href="/plans/new" aria-label="Add a plan" className={PLUS}>
           <PlusIcon size={26} className="turn" />
@@ -47,36 +50,29 @@ export function AddPlanButton() {
 }
 
 /**
- * Add plan as a sheet (see BottomSheet). Saving opens the new plan.
+ * The + that opens Add plan as a sheet (add-plan-sheet.tsx). Saving opens
+ * the new plan; closing returns focus here.
  */
-function AddPlanSheet() {
-  const router = useRouter();
+function AddPlanSheetButton() {
   const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const load = useIdleOrNow(open);
   return (
-    <BottomSheet
-      open={open}
-      onOpenChange={setOpen}
-      title="Add a plan"
-      trigger={{
-        "aria-label": "Add a plan",
-        className: PLUS,
-        children: (
-          <>
-            <PlusIcon size={26} className="turn" />
-            <Tip side="left">Add a plan</Tip>
-          </>
-        ),
-      }}
-    >
-      <NewPlanForm
-        onSaved={(plan) => {
-          setOpen(false);
-          navigateWithTransition(
-            `/plans/view?id=${encodeURIComponent(plan.id)}`,
-            router,
-          );
-        }}
-      />
-    </BottomSheet>
+    <>
+      <button
+        ref={button}
+        type="button"
+        aria-label="Add a plan"
+        aria-haspopup="dialog"
+        className={PLUS}
+        onClick={() => setOpen(true)}
+      >
+        <PlusIcon size={26} className="turn" />
+        <Tip side="left">Add a plan</Tip>
+      </button>
+      {load && (
+        <AddPlanSheet open={open} onOpenChange={setOpen} returnFocus={button} />
+      )}
+    </>
   );
 }

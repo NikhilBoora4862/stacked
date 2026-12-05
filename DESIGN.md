@@ -406,6 +406,35 @@ when the split changes.)
 - **Undo:** every status change and every destructive action shows a toast
   with Undo for 5 seconds (Ctrl/Cmd+Z works while it's up).
 
+## Search, sharing and loading
+
+- **One h1 per route,** in the server's HTML too. Pages whose header waits
+  on stored data send their title as a visually hidden h1 in the loading
+  state (`PageSkeleton title`), which the real header replaces: the home
+  page sends the landing headline (`LANDING_HEADLINE`), the plan page
+  "Plan".
+- **Canonical URLs** on every page (`alternates: canonical(path)`), always
+  on https://stackedtracker.vercel.app, previews included.
+- **One list of public routes** (`lib/site-pages.ts`): the sitemap (/, plans,
+  calendar, paycheck, subscriptions, settings, data, about), `/llms.txt` (a
+  paragraph on what Stacked is and that data stays in the browser, then the
+  routes) and the canonicals all come from it.
+- **JSON-LD** on the home page: a SoftwareApplication (FinanceApplication,
+  Web, free) and a WebSite, both by Nikhil Boora.
+- **Icons:** `app/icon.svg`, `app/favicon.ico` (16, 32 and 48px, built by
+  `node scripts/make-favicon.mjs` from the same shapes) and the apple touch
+  icon: three amber bars (#F59E0B) on matte black (#0A0A0B), no gradient.
+- **What loads first.** `npm run report:js` prints each route's first-load
+  JavaScript, gzipped. Anything that opens on demand is split out and loads
+  when the browser is idle, or at once if it's reached for first
+  (`components/lazy.ts`): the command palette and shortcuts list, the Add
+  plan sheet, toasts, the bell's list, confirm dialogs, the calendar's day
+  popover, the subscription and payment-options sheets, and the backup
+  tools on Your data. Stand-ins look identical, so nothing blinks; focus
+  returns where it was. What's left on every page is the framework (about
+  133 KB) and the local database (Dexie, about 31 KB), which the sidebar
+  badge and the bell's dot read at once.
+
 ## Shell and breakpoints
 
 | Width | Shell | Dashboard |

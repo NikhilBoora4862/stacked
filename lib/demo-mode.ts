@@ -1,4 +1,3 @@
-import { buildDemoData } from "./demo";
 import {
   browserStorage,
   demoDatabase,
@@ -19,6 +18,9 @@ export async function enterDemo(
   db: StackedDB = demoDatabase(),
   storage: FlagStorage | null = browserStorage(),
 ) {
+  // The sample data is only needed here, so it loads with this call rather
+  // than with every page that can exit sample mode.
+  const { buildDemoData } = await import("./demo");
   await replaceAllData(buildDemoData(today), db);
   setDemoFlag(true, storage);
 }

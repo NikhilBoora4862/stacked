@@ -1,11 +1,13 @@
 "use client";
 
 import { TrendingUpIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { REVEAL_CLASS } from "@/components/plans/plan-list";
 import { CalendarIcon, ClockIcon, PlusIcon, RepeatIcon } from "@/components/icons";
 import { LoadingSkeleton } from "@/components/browser-only";
 import { PLUS } from "@/components/layout/add-plan-button";
+import { useIdleOrNow } from "@/components/lazy";
 import { Tip } from "@/components/tip";
 import { Money } from "@/components/money";
 import { PresenceList } from "@/components/presence-list";
@@ -32,7 +34,17 @@ import {
 import type { ISODate, Subscription } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SubscriptionAvatar, SubscriptionCard } from "./subscription-card";
-import { PriceChangeSheet, SubscriptionSheet } from "./subscription-sheets";
+
+// The add/edit and price-change sheets (Base UI Drawer and the forms) load
+// when the browser is idle, or when one opens: not in first-load JS.
+const SubscriptionSheet = dynamic(
+  () => import("./subscription-sheets").then((m) => m.SubscriptionSheet),
+  { ssr: false },
+);
+const PriceChangeSheet = dynamic(
+  () => import("./subscription-sheets").then((m) => m.PriceChangeSheet),
+  { ssr: false },
+);
 
 /** How far ahead "Renewing soon" looks. */
 const RENEWAL_DAYS = 30;
@@ -76,6 +88,7 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
   // The sheet: null = closed, "new" = Add, or the one being edited.
   const [editing, setEditing] = useState<Subscription | "new" | null>(null);
   const [pricing, setPricing] = useState<Subscription | null>(null);
+  const loadSheets = useIdleOrNow(editing !== null || pricing !== null);
   const justEmptied = useJustBecame(subs.length === 0);
   const renewals = upcomingRenewals(subs, today, RENEWAL_DAYS);
   const trials = trialsEndingSoon(subs, today, RENEWAL_DAYS);
@@ -99,17 +112,21 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
           <Tip side="left">Add a subscription</Tip>
         </button>
       </nav>
-      <SubscriptionSheet
-        open={editing !== null}
-        onOpenChange={(open) => !open && setEditing(null)}
-        editing={editing === "new" ? null : editing}
-        today={today}
-      />
-      <PriceChangeSheet
-        subscription={pricing}
-        onOpenChange={(open) => !open && setPricing(null)}
-        today={today}
-      />
+      {loadSheets && (
+        <>
+          <SubscriptionSheet
+            open={editing !== null}
+            onOpenChange={(open) => !open && setEditing(null)}
+            editing={editing === "new" ? null : editing}
+            today={today}
+          />
+          <PriceChangeSheet
+            subscription={pricing}
+            onOpenChange={(open) => !open && setPricing(null)}
+            today={today}
+          />
+        </>
+      )}
     </>
   );
 

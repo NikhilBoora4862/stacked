@@ -6,11 +6,13 @@ import { PageBody, PageHeader } from "@/components/layout/page-header";
 import { Signature } from "@/components/ui/signature";
 import { formatDateWithYear } from "@/lib/format";
 import { AUTHOR_NAME, PUBLISHED } from "@/lib/site";
+import { canonical } from "@/lib/site-pages";
 
 export const metadata: Metadata = {
   title: "Why I built this",
   description:
     "Why Stacked exists: research on Buy Now, Pay Later use among Gen Z and why split payments are easy to lose track of.",
+  alternates: canonical("/about"),
 };
 
 /*

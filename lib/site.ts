@@ -1,6 +1,13 @@
 /** The live site. Used for absolute URLs: link previews, robots, sitemap. */
 export const SITE_URL = "https://stackedtracker.vercel.app";
 
+/** The site's one-line description: metadata, llms.txt and JSON-LD. */
+export const SITE_DESCRIPTION =
+  "See every Afterpay, Klarna, Affirm, PayPal, Sezzle, and Zip payment in one place. Your data stays on your device.";
+
+/** The landing page's headline, also the home page's h1 before it loads. */
+export const LANDING_HEADLINE = "All your Buy Now, Pay Later plans in one place.";
+
 /** Who built Stacked: the footer, the About page and <meta name="author">. */
 export const AUTHOR_NAME = "Nikhil Boora";
 export const AUTHOR_URL = "https://github.com/NikhilBoora4862";

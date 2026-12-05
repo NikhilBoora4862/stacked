@@ -114,6 +114,7 @@ Other scripts:
 npm test        # run the test suite
 npm run lint    # ESLint
 npm run build   # production build
+npm run report:js   # first-load JavaScript per route, gzipped (after a build)
 ```
 
 ## Disclaimer

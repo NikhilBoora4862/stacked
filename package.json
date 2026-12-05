@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:layout": "node scripts/check-layout.mjs"
+    "check:layout": "node scripts/check-layout.mjs",
+    "report:js": "node scripts/route-js.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -7,16 +7,7 @@ import { importWithUndo } from "@/components/plan-actions";
 import { ConfirmDialog } from "@/components/plans/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { MorphingText } from "@/components/ui/text-morph";
-import {
-  backupFileName,
-  buildBackupFile,
-  importConfirmation,
-  MAX_BACKUP_BYTES,
-  parseBackup,
-  serializeBackup,
-  summarize,
-  type BackupData,
-} from "@/lib/backup";
+import type { BackupData } from "@/lib/backup";
 import { lastBackupText, readLastBackup, saveLastBackup } from "@/lib/last-backup";
 import { isDemoMode } from "@/lib/db";
 import { todayISO } from "@/lib/format";
@@ -31,8 +22,14 @@ import { readAllData } from "@/lib/repo";
 type Pending = {
   data: BackupData;
   current: BackupData;
-  exportedOn: string | null;
+  /** Worked out when the file is read: what's replaced, and the note. */
+  confirmation: { text: string; note: string | null };
+  /** "2 plans and a pay schedule": for the message once it's imported. */
+  summary: string;
 };
+
+/** The backup tools (building and checking files) load when first used. */
+const backupTools = () => import("@/lib/backup");
 
 export function DataView() {
   // The one place this page reads the clock; everything below gets it as a prop.
@@ -49,6 +46,8 @@ export function DataView() {
   async function handleExport() {
     setMessage(null);
     try {
+      const { backupFileName, buildBackupFile, serializeBackup, summarize } =
+        await backupTools();
       const data = await readAllData();
       const json = serializeBackup(
         buildBackupFile(data, new Date().toISOString()),
@@ -74,7 +73,14 @@ export function DataView() {
     e.target.value = ""; // let the same file be picked again
     if (!file) return;
     setMessage(null);
-    if (file.size > MAX_BACKUP_BYTES) {
+    let tools: Awaited<ReturnType<typeof backupTools>>;
+    try {
+      tools = await backupTools();
+    } catch {
+      setMessage({ tone: "error", text: FILE_READ_FAILED });
+      return;
+    }
+    if (file.size > tools.MAX_BACKUP_BYTES) {
       setMessage({
         tone: "error",
         text: "That file is too large to be a Stacked backup.",
@@ -88,7 +94,7 @@ export function DataView() {
       setMessage({ tone: "error", text: FILE_READ_FAILED });
       return;
     }
-    const result = parseBackup(raw);
+    const result = tools.parseBackup(raw);
     if (!result.ok) {
       setMessage({ tone: "error", text: result.error });
       return;
@@ -103,25 +109,29 @@ export function DataView() {
     setPending({
       data: result.data,
       current,
-      exportedOn: result.summary.exportedOn,
+      confirmation: tools.importConfirmation(
+        current,
+        result.data,
+        result.summary.exportedOn,
+        today,
+      ),
+      summary: tools.summarize(result.data),
     });
   }
 
   async function confirmImport() {
     if (!pending) return;
-    const { data, current } = pending;
+    const { data, current, summary } = pending;
     setPending(null);
     try {
       await importWithUndo(data, current);
-      setMessage({ tone: "ok", text: `Imported ${summarize(data)}.` });
+      setMessage({ tone: "ok", text: `Imported ${summary}.` });
     } catch {
       setMessage({ tone: "error", text: IMPORT_FAILED });
     }
   }
 
-  const confirmation = pending
-    ? importConfirmation(pending.current, pending.data, pending.exportedOn, today)
-    : null;
+  const confirmation = pending?.confirmation ?? null;
 
   // Tablet and up: export and import side by side, buttons lined up.
   return (

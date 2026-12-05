@@ -1,12 +1,20 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRef, useState, type KeyboardEvent } from "react";
+import { useIdleOrNow } from "@/components/lazy";
 import type { CalendarMonth } from "@/lib/calendar";
 import { addDaysISO } from "@/lib/dates";
 import type { ISODate } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DayCell } from "./day-cell";
-import { DayPopover } from "./day-popover";
+
+// A day's popover (Base UI Popover) loads when the browser is idle, or on
+// the first tap of a day.
+const DayPopover = dynamic(
+  () => import("./day-popover").then((m) => m.DayPopover),
+  { ssr: false },
+);
 
 /** Days to move for each arrow/Home/End key, given the day's column (0 = Sun). */
 function keyOffset(key: string, column: number): number | null {
@@ -52,6 +60,7 @@ export function MonthGrid({
   const tableRef = useRef<HTMLTableElement>(null);
   // The day whose payments are showing in a popover beside it.
   const [openDate, setOpenDate] = useState<ISODate | null>(null);
+  const loadPopover = useIdleOrNow(openDate !== null);
   const openDay =
     month.weeks.flatMap((w) => w.days).find((d) => d.date === openDate) ?? null;
   const dayButton = (date: ISODate | null) =>
@@ -136,12 +145,14 @@ export function MonthGrid({
           ))}
         </tbody>
       </table>
-      <DayPopover
-        day={openDay}
-        today={today}
-        anchor={() => dayButton(openDate)}
-        onClose={() => setOpenDate(null)}
-      />
+      {loadPopover && (
+        <DayPopover
+          day={openDay}
+          today={today}
+          anchor={() => dayButton(openDate)}
+          onClose={() => setOpenDate(null)}
+        />
+      )}
     </>
   );
 }

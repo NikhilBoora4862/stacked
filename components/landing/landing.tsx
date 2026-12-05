@@ -13,6 +13,7 @@ import { demoItems } from "@/lib/demo";
 import { enterDemo } from "@/lib/demo-mode";
 import { DEMO_FAILED } from "@/lib/messages";
 import { cn } from "@/lib/utils";
+import { LANDING_HEADLINE } from "@/lib/site";
 
 export function Landing({ today }: { today: string }) {
   const [loading, setLoading] = useState(false);
@@ -45,7 +46,7 @@ export function Landing({ today }: { today: string }) {
       {/* Centred at a comfortable width on wide screens. */}
       <div className="mx-auto max-w-6xl">
         <h1 className="max-w-3xl text-[34px] leading-[1.1] font-extrabold tracking-[-0.02em] md:text-[46px]">
-          All your Buy Now, Pay Later plans in one place.
+          {LANDING_HEADLINE}
         </h1>
         <p className="mt-3 max-w-xl text-base text-muted md:text-[17px]">
           See what you owe, when it&apos;s due, and how much of your next paycheck

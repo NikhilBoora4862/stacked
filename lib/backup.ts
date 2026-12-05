@@ -1,3 +1,4 @@
+import { keepsSubscriptions } from "./backup-keep";
 import { isDateInRange, isISODate } from "./dates";
 import { formatDueDate } from "./format";
 import { PAY_FREQUENCIES } from "./pay-schedule-form";
@@ -97,15 +98,7 @@ export function summarize(data: BackupData): string {
     : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 }
 
-/**
- * A backup made before subscriptions existed has no subscriptions section.
- * Importing it replaces everything else and leaves the user's own
- * subscriptions as they are. A section that's there, even an empty one,
- * replaces them like the rest.
- */
-export function keepsSubscriptions(data: BackupData): boolean {
-  return data.subscriptions === undefined;
-}
+export { keepsSubscriptions };
 
 export const KEEPS_SUBSCRIPTIONS_NOTE =
   "This backup doesn't include subscriptions. Yours will stay as they are.";

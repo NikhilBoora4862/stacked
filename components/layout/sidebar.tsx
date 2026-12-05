@@ -28,7 +28,7 @@ const MORE_HREFS = ["/settings", "/data", "/about"];
  */
 export function Sidebar() {
   return (
-    <aside className="fixed inset-y-0 left-0 z-20 hidden w-[232px] flex-col gap-[18px] overflow-y-auto border-r border-line bg-sidebar px-3 py-[18px] lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-20 hidden w-[232px] flex-col gap-[18px] overflow-y-auto border-r border-line bg-sidebar px-3 pt-[calc(18px+env(safe-area-inset-top))] pb-[calc(18px+env(safe-area-inset-bottom))] lg:flex">
       <div className="flex items-center justify-between px-2">
         <Link
           href="/"

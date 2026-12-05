@@ -18,7 +18,7 @@ export function PageHeader({
   hideTitleOnPhone?: boolean;
 }) {
   return (
-    <header className="lg:border-b lg:border-line">
+    <header className="lg:border-b lg:border-line lg:pt-[env(safe-area-inset-top)]">
       <div
         className={cn(
           PAGE_CONTAINER,

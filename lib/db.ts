@@ -23,7 +23,9 @@ import type {
 
 export const REAL_DB_NAME = "stacked";
 export const DEMO_DB_NAME = "stacked-demo";
-export const DEMO_FLAG_KEY = "stacked:demo-mode";
+import { DEMO_FLAG_KEY } from "./sample-flag";
+
+export { DEMO_FLAG_KEY };
 
 /** The pay schedule is a single record under this id. */
 export const PAY_SCHEDULE_ID = "default";

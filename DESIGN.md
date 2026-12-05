@@ -65,7 +65,26 @@ WOFF files (see below).
 | Context lines, group headers | 13px, 500 to 600, muted |
 | Tags ("Busy week", "Overdue"), ring captions | 12px, 600 |
 
-Sentence case everywhere. No all-caps, no letter-spaced labels, no italics.
+Sentence case everywhere. No all-caps, no italics, no letter-spaced
+labels (the 0.01em below is a fine adjustment, not spaced-out caps).
+
+**Setting** (the base layer in `globals.css`, checked by
+`lib/__tests__/type-layout.test.ts`):
+
+| Rule | Value |
+|---|---|
+| Figures | `tabular-nums` on `html`, so every amount, date and count lines up |
+| Body line height | 1.5 |
+| Headings (`h1` to `h4`) | line height 1.2, −0.01em, `text-wrap: balance`. The big figures and headlines (27px and up) set −0.02em themselves |
+| Small labels (13px and under) | +0.01em. A `tracking-*` class still wins |
+| Running text (`p`, `li`, `dd`, `figcaption`, `blockquote`) | `text-wrap: pretty` |
+| Paragraph measure | at most 65ch |
+
+**Icons in buttons** are blocks that never shrink, so the line box can't
+push them off centre. Glyphs that carry their weight on one side are
+nudged 0.06em towards their point when they sit alone in a button:
+`icon-optical-left` and `icon-optical-right` (the calendar's month arrows),
+`icon-optical-down`. Icons beside a label need no nudge.
 
 ## Colour
 
@@ -250,8 +269,38 @@ plain `border-radius`, which is the baseline the scale above describes.
 Circles stay circles.
 
 Buttons: 38px tall (`h-[38px]`, 13px side padding) from `lg`; actions on
-phone pages are 44px (`h-11`). Primary is amber with `on-amber` text;
-outline is a line-2 edge on the card colour.
+phone pages are 44px (`h-11`). Primary is amber with `on-amber` text
+(`amber-hover` while hovered or pressed); outline is a line-2 edge on the
+card colour.
+
+**Touch targets.** On a coarse pointer, at any width (an iPad in landscape
+gets the desktop layout), every link, button, tab, option and field is at
+least 44px each way: `min-block-size` and `min-inline-size` in the base
+layer, so the 38px desktop sizes stay where a mouse is the pointer.
+Things that hold a control grow with it (`pointer-coarse:`), like the
+sample-data pill (46px, Exit 44px with a concentric 11px corner). Switches
+keep their own 46px hit band. The one exception is the paycheck flow
+chart: its ribbons and provider labels are tap-to-highlight extras, as
+close together as the money they draw, and the same figures are in its
+text summary and the plan list. `check:layout --audit` measures phones and
+a 1180px touch tablet.
+
+**Safe areas.** The viewport is `viewport-fit=cover`, so
+`env(safe-area-inset-*)` is real: the phone header and the desktop header
+pad by the top inset, the sidebar by the top and bottom, the bottom nav,
+the + button, toasts and the bottom sheet by the bottom, the command
+palette sits below the top inset, and the body pads left and right (a
+phone in landscape keeps content out of the notch).
+
+**No layout shift** (CLS 0 on every route measured, phone, desktop and
+touch tablet, both themes, empty and with sample data). The loading state
+is a skeleton the shape of the page; `main` is at least a screen tall, so
+the footer starts below the fold and can't jump into view; the top bar's
+placeholders are the exact box of what replaces them (the month link is a
+fixed 164px, wide enough for "September 2026"); and a head script marks
+`<html data-sample>` before first paint, so the bar keeps the sample-data
+pill's place before the pill loads. There are no raster images in the app;
+every SVG has its size set.
 
 Icons are 1.8px-stroke line icons: `components/icons.tsx` (paths from the
 mockups) and lucide with `strokeWidth={1.8}`. Icons in the 34px chips are

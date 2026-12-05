@@ -48,7 +48,7 @@ export function SubscriptionsCard({
         <Link
           href="/subscriptions"
           // 44px tall on touch screens, without moving the text.
-          className="link-draw-host -my-3.5 inline-flex min-h-11 min-w-11 items-center justify-end rounded-sm text-[13px] font-semibold text-muted hover:text-amber-text md:my-0 md:min-h-0 md:min-w-0"
+          className="link-draw-host -my-3.5 inline-flex min-h-11 min-w-11 items-center justify-end rounded-sm text-[13px] font-semibold text-muted hover:text-amber-text pointer-fine:my-0 pointer-fine:min-h-0 pointer-fine:min-w-0"
         >
           <span className="link-draw">{subs.length ? "See all" : "Add"}</span>
           <span className="sr-only"> subscriptions</span>

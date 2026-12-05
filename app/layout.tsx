@@ -23,6 +23,7 @@ import {
   SITE_DESCRIPTION,
   SITE_URL,
 } from "@/lib/site";
+import { SAMPLE_FLAG_SCRIPT } from "@/lib/sample-flag";
 import { THEME_PAGE_COLOR, THEME_SCRIPT } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -63,6 +64,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Draw under the notch and home indicator, so env(safe-area-inset-*) is
+  // real: the header, bottom nav, sheets and toasts pad themselves by it.
+  viewportFit: "cover",
   // Tells the browser both themes are supported before any CSS loads. The
   // head script then sets the one in use (Settings, or the OS setting).
   colorScheme: "light dark",
@@ -87,6 +91,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Light or dark before first paint, so a saved choice never
             flashes the other theme (lib/theme.ts). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* Sample data on? Marks <html data-sample> so the top bar holds
+            the pill's place before it loads (lib/sample-flag.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: SAMPLE_FLAG_SCRIPT }} />
       </head>
       {/* Phones and tablets: room at the bottom so the last content scrolls
           clear of the floating nav (24px + 72px) and the + button above it. */}
@@ -104,7 +111,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="flex flex-1 flex-col lg:pl-[232px]">
           <PhoneTopRow />
 
-          <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+          {/* At least a screen tall, so the footer starts below the fold and
+              a page swapping its skeleton for shorter content can't pull it
+              up into view (layout shift). */}
+          <main id="main" tabIndex={-1} className="min-h-dvh flex-1 focus:outline-none">
             {/* Inside main and the browser-only boundary, so the note
                 appears in the same render as the page's content instead of
                 pushing it down afterwards (layout shift). */}

@@ -19,21 +19,42 @@ export function SampleDataPill() {
   return (
     <Collapse open={state === "on"} axis="x" speed="medium" className="-ml-2">
       <div className="pl-2">
-        <div className="flex h-[38px] items-center gap-2.5 rounded-lg border border-line-2 bg-surface pr-1 pl-3 text-[13px] font-medium whitespace-nowrap text-muted">
+        <div className={PILL}>
           Sample data
           <button
             type="button"
             onClick={exitSampleData}
             disabled={state === "exiting"}
-            className={cn(
-              buttonVariants({ variant: "secondary", size: "sm" }),
-              "h-7 rounded-md px-2.5",
-            )}
+            className={EXIT}
           >
             Exit<span className="sr-only"> sample data</span>
           </button>
         </div>
       </div>
     </Collapse>
+  );
+}
+
+const PILL =
+  "flex h-[38px] items-center gap-2.5 rounded-lg border border-line-2 bg-surface pr-1 pl-3 pointer-coarse:h-[46px] pointer-coarse:pr-0 text-[13px] font-medium whitespace-nowrap text-muted";
+const EXIT = cn(
+  buttonVariants({ variant: "secondary", size: "sm" }),
+  "h-7 rounded-md px-2.5 pointer-coarse:rounded-[calc(var(--radius-lg)-1px)]",
+);
+
+/**
+ * The pill's stand-in while the top bar loads: the same box, shown only
+ * when <html data-sample> says sample data is on (lib/sample-flag.ts), so
+ * the bar is already the right width. Not interactive, hidden from
+ * screen readers.
+ */
+export function SampleDataPillPlaceholder() {
+  return (
+    <span aria-hidden className="sample-pill-placeholder hidden">
+      <span className={PILL}>
+        Sample data
+        <span className={cn(EXIT, "min-w-0")}>Exit</span>
+      </span>
+    </span>
   );
 }

@@ -4,8 +4,8 @@ import { DownloadIcon, PlusIcon } from "@/components/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BellMenu, BellPlaceholder } from "./bell-menu";
-import { MonthLink } from "./month-link";
-import { SampleDataPill } from "./sample-data-pill";
+import { MONTH_LINK_BOX, MonthLink } from "./month-link";
+import { SampleDataPill, SampleDataPillPlaceholder } from "./sample-data-pill";
 
 /**
  * Top-bar actions on laptop and up: the bell, this month, Sample data
@@ -18,7 +18,12 @@ export function Toolbar({ className }: { className?: string }) {
         <BellMenu variant="toolbar" />
       </BrowserOnly>
       <BrowserOnly
-        fallback={<span aria-hidden className="h-[38px] w-[152px]" />}
+        fallback={
+          <>
+            <span aria-hidden className={MONTH_LINK_BOX} />
+            <SampleDataPillPlaceholder />
+          </>
+        }
       >
         <MonthLink />
         <SampleDataPill />

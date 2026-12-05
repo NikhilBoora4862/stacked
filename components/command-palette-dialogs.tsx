@@ -56,7 +56,7 @@ export default function PaletteDialogs({
           <Dialog.Backdrop className={BACKDROP} />
           <Dialog.Popup
             // The palette opens from 96% (palette-popup), other dialogs from 95%.
-            className={cn(POPUP, "palette-popup top-[12vh] max-w-lg overflow-hidden")}
+            className={cn(POPUP, "palette-popup top-[calc(12vh+env(safe-area-inset-top))] max-w-lg overflow-hidden")}
           >
             <Dialog.Title className="sr-only">Command palette</Dialog.Title>
             <PaletteBody onRun={run} />

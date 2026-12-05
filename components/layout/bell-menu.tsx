@@ -20,7 +20,7 @@ export const SHAPE = {
   phone:
     "size-12 flex-none rounded-full border border-line bg-surface text-ink hover:bg-surface-2",
   toolbar:
-    "size-[38px] rounded-lg border border-line-2 bg-surface text-ink hover:bg-surface-2",
+    "size-[38px] pointer-coarse:size-11 rounded-lg border border-line-2 bg-surface text-ink hover:bg-surface-2",
 };
 
 export const DOT = {

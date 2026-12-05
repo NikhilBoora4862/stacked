@@ -341,6 +341,67 @@ html.theme-fade *::after {
   }
   body {
     @apply bg-page text-ink;
+    /* Body text: 1.5. Phones in landscape keep content out of the notch
+       (the viewport is viewport-fit=cover, so env() insets are real). */
+    line-height: 1.5;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  /* Headings: 1.2, balanced across lines, a touch tighter (-0.01em; the big
+     figures and headlines set -0.02em themselves). */
+  :where(h1, h2, h3, h4) {
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  /* Running text: no lone last word, and a readable measure. */
+  :where(p, li, dd, figcaption, blockquote) {
+    text-wrap: pretty;
+  }
+  :where(p) {
+    max-inline-size: 65ch;
+  }
+  /* Small labels (13px and under) open up slightly. A tracking utility
+     still wins. */
+  :where(.text-xs, .text-\[11px\], .text-\[12px\], .text-\[13px\]) {
+    letter-spacing: 0.01em;
+  }
+  /* Icons in buttons and links: never squeezed, and set as blocks so the
+     line box can't push them off centre. Arrow-like glyphs carry their
+     weight on one side; .icon-optical nudges them back (see DESIGN.md). */
+  :where(button, a, [role="button"]) > svg {
+    flex-shrink: 0;
+    display: block;
+  }
+  .icon-optical-right {
+    translate: 0.06em 0;
+  }
+  .icon-optical-left {
+    translate: -0.06em 0;
+  }
+  .icon-optical-down {
+    translate: 0 0.06em;
+  }
+  /* Touch screens of any width (an iPad in landscape gets the desktop
+     layout): every control is at least 44px each way. min-size, so the
+     38px desktop heights stay where a mouse is the pointer. */
+  @media (pointer: coarse) {
+    :where(
+        a[href],
+        button,
+        summary,
+        select,
+        [role="button"],
+        [role="tab"],
+        [role="radio"],
+        [role="option"],
+        [role="menuitem"]
+      ):not([role="switch"]) {
+      min-block-size: 44px;
+      min-inline-size: 44px;
+    }
+    :where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"]), textarea) {
+      min-block-size: 44px;
+    }
   }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
@@ -856,6 +917,12 @@ html[data-page-transition]::view-transition-new(page-footer) {
 /* The quieter, warm panel (surface-warm, #f8f6ee in light mode): empty
    states and the landing page's preview frame. No shadow: it doesn't hold
    anything to press. */
+/* The top bar's stand-in for the sample-data pill (sample-data-pill.tsx):
+   shown before first paint when the head script marks sample data on. */
+html[data-sample] .sample-pill-placeholder {
+  display: flex;
+}
+
 @utility surface-quiet {
   @apply rounded-xl border border-line bg-surface-warm text-ink;
 }

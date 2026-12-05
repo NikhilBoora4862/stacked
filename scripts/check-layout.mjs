@@ -10,8 +10,10 @@
  * It also fails on a :hover style outside @media (hover: hover): on a phone
  * a tap would leave it stuck on.
  *
- * --audit also runs 1440px, light and dark, and reports tap targets under
- * 44px on phones and text under 11px (it reports; overflow and hover fail).
+ * --audit also runs 1440px and a touch tablet (1180px with a coarse pointer,
+ * like an iPad in landscape), light and dark, and reports tap targets under
+ * 44px on touch screens and text under 11px (it reports; overflow and hover
+ * fail).
  *
  * No dependencies: it drives the installed Chrome over the DevTools protocol
  * with Node's built-in WebSocket. Set CHROME_PATH to use another browser.
@@ -58,6 +60,8 @@ const VIEWS = AUDIT
       { width: 390, height: 844, scheme: "dark" },
       { width: 1440, height: 900, scheme: "light" },
       { width: 1440, height: 900, scheme: "dark" },
+      { width: 1180, height: 820, scheme: "light", touch: true },
+      { width: 1180, height: 820, scheme: "dark", touch: true },
     ]
   : [{ width: 390, height: 844, scheme: "light" }];
 
@@ -155,8 +159,9 @@ async function openPage(cdp) {
   await send("Runtime.enable");
 
   return {
-    async view({ width, height, scheme }) {
-      const mobile = width < 768;
+    async view({ width, height, scheme, touch }) {
+      // Phones, and the touch tablet: a coarse pointer and no hover.
+      const mobile = touch || width < 768;
       await send("Emulation.setDeviceMetricsOverride", {
         width,
         height,
@@ -358,7 +363,7 @@ async function main() {
         if (state === "sample data") await loadSampleData(page);
         for (const path of pages) {
           await page.goto(path);
-          const label = `${view.width}px ${view.scheme}, ${state}, ${path}`;
+          const label = `${view.width}px${view.touch ? " touch" : ""} ${view.scheme}, ${state}, ${path}`;
           const o = await page.eval(measureOverflow);
           // The stylesheets are the same on every page: check them once.
           if (!hoverChecked) {
@@ -373,7 +378,7 @@ async function main() {
             failures.push(`${label}: scrollWidth ${o.scrollWidth} > ${o.viewport}\n    ${o.offenders.join("\n    ")}`);
           }
           if (AUDIT) {
-            const a = await page.eval(audit, view.width < 768);
+            const a = await page.eval(audit, view.touch || view.width < 768);
             if (a.small.length) reports.push(`${label}: tap targets under 44px: ${a.small.join("; ")}`);
             if (a.tiny.length) reports.push(`${label}: text under 11px: ${a.tiny.join("; ")}`);
           }

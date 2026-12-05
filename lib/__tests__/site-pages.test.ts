@@ -79,3 +79,12 @@ describe("public pages", () => {
     expect(jsonLdScript({ a: "</script>" })).not.toContain("<");
   });
 });
+
+describe("icons at their conventional paths", () => {
+  it("serves /apple-touch-icon.png from the same image as the generated apple-icon", () => {
+    const route = readFileSync(join("app", "apple-touch-icon.png", "route.ts"), "utf8");
+    expect(route).toContain('import AppleIcon from "../apple-icon"');
+    expect(route).toMatch(/export function GET\(\)\s*\{\s*return AppleIcon\(\);/);
+    expect(statSync(join("app", "favicon.ico")).isFile()).toBe(true);
+  });
+});

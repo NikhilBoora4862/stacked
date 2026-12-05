@@ -34,7 +34,7 @@ the mockup, now use the scale too.
 | Bell (top left) | 48px circle |
 | Settings gear (top right) | 48px circle, like the bell |
 | Search field (top row) | 48px tall, 12px corners, like every field |
-| Floating bottom nav | 72px tall, 24px corners; current tab 18px (24 minus the 6px padding) |
+| Floating bottom nav | 72px tall, 24px corners, the surface at 95% with a backdrop blur; current tab 18px (24 minus the 6px padding) |
 | Add a plan button | 60px circle |
 | Store avatars and the Before payday icon chip in the phone dashboard | circles |
 | Avatars inside progress rings, the late dot | circles (desktop too: a ring is round) |
@@ -137,8 +137,14 @@ warm greys. Amber is the only accent in both.
 
 **Shadows and scrims** are tokens too, so nothing writes a colour by hand.
 Light-mode shadows are warm, like the page (`rgba(40,32,20,…)`); dark mode
-drops card shadows and uses plain black for things that float. Scrims are
-flat: never blurred.
+drops card shadows and uses plain black for things that float.
+
+**Blur, in two places only.** The phone's floating bottom nav is the surface
+at 95% with a backdrop blur (`bg-surface/95 backdrop-blur`), so what scrolls
+under it stays out of the way. The scrims behind the confirm dialogs and the
+command palette add a light blur (`backdrop-blur-xs`, where the browser has
+`backdrop-filter`). Nothing else is blurred: not cards, popovers, toasts,
+text, or the bottom sheet's scrim.
 
 | Token | Use |
 |---|---|
@@ -147,7 +153,7 @@ flat: never blurred.
 | `pop-shadow` (`shadow-pop`) | Popovers and the command palette |
 | `sheet-shadow` (`shadow-sheet`) | The bottom sheet |
 | `float-shadow` (`shadow-float`) | Toasts, the phone nav, the + button (neutral, never amber) |
-| `scrim` (`bg-scrim`) | Behind dialogs and sheets: ink at 32% light, black at 60% dark, no blur |
+| `scrim` (`bg-scrim`) | Behind dialogs and sheets: ink at 32% light, black at 60% dark; blurred behind dialogs and the palette, not the bottom sheet |
 
 **Checked by a test.** `lib/__tests__/colors.test.ts` reads these values
 from `globals.css` and checks WCAG AA in both themes: ink, muted, nav, amber
@@ -376,8 +382,8 @@ when the split changes.)
     rewritten to our curve, tokens, radius scale and reduced-motion
     handling, with no gradient, glow, auto-play or Framer Motion:
     - `TextMorph` (`Money morph`, `MorphingText`): when a value changes,
-      the old text blurs out (4px) and fades as the new one comes into
-      focus in the same place (`--motion-base`). No timer: the original
+      the old text fades and lifts slightly as the new one fades up into
+      the same place (`--motion-base`), with no blur. No timer: the original
       cycled words on its own. Used on the headline totals (Total owed on
       the tile and the phone card, Left from Friday's check, the phone's
       "$811.52 left", the subscriptions monthly total) and on short values

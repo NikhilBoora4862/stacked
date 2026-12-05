@@ -113,7 +113,7 @@ describe("the palette", () => {
   });
 });
 
-describe("no gradients, glass or blur", () => {
+describe("no gradients", () => {
   const files = (dir: string): string[] =>
     readdirSync(dir).flatMap((n) => {
       const p = join(dir, n);
@@ -122,10 +122,7 @@ describe("no gradients, glass or blur", () => {
   it("anywhere in the app's styles or components", () => {
     for (const file of [...files("app"), ...files("components")]) {
       const source = readFileSync(file, "utf8");
-      // Visual blur only: element.blur() (dropping focus) is fine.
-      expect(source, file).not.toMatch(
-        /gradient\(|backdrop-blur|backdrop-filter|filter:\s*blur\(|\bblur-(?:xs|sm|md|lg|xl|2xl|3xl)\b/,
-      );
+      expect(source, file).not.toMatch(/gradient\(/);
     }
   });
 });

@@ -19,7 +19,7 @@ import { exitSampleData, useSampleData } from "./use-sample-data";
 import { setThemePreference } from "./use-theme";
 
 const BACKDROP =
-  "dialog-backdrop fixed inset-0 z-50 bg-scrim";
+  "dialog-backdrop fixed inset-0 z-50 bg-scrim supports-backdrop-filter:backdrop-blur-xs";
 const POPUP =
   "fixed left-1/2 z-50 w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-line bg-popover text-popover-foreground shadow-pop outline-none dialog-popup";
 

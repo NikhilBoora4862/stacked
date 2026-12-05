@@ -126,7 +126,7 @@ function Row({
       <Collapse open={!leaving} speed="medium">
         <Link
           href={href}
-          className="lift-row -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-text"
+          className="lift-row -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-amber-text"
         >
           <SubscriptionAvatar name={name} />
           <span className="min-w-0 flex-1">

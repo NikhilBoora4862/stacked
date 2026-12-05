@@ -164,17 +164,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               . Published{" "}
               <time dateTime={PUBLISHED}>{formatDateWithYear(PUBLISHED)}</time>.
             </p>
-            <p
-              className={cn(
-                PAGE_CONTAINER,
-                "pt-1 pb-6 text-xs leading-relaxed text-muted",
-              )}
-            >
-              Not financial advice. Stacked is not affiliated with any Buy Now,
-              Pay Later provider. Your data is stored only in this browser.
-              Anonymous page-view counts via Vercel Analytics; no plan data is
-              ever sent.
-            </p>
+            {/* The container sets the width; the paragraph keeps its 65ch measure. */}
+            <div className={cn(PAGE_CONTAINER, "pt-1 pb-6")}>
+              <p className="max-w-[65ch] text-xs leading-relaxed text-muted">
+                Not financial advice. Stacked is not affiliated with any Buy
+                Now, Pay Later provider. Your data is stored only in this
+                browser. Anonymous page-view counts via Vercel Analytics; no
+                plan data is ever sent.
+              </p>
+            </div>
           </footer>
         </div>
 

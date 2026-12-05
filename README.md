@@ -58,7 +58,7 @@ All screenshots use the built-in sample data.
 
 ## How it's tested
 
-The test suite has **1,619 tests across 47 files**, run with Vitest.
+The test suite has **1,621 tests across 48 files**, run with Vitest.
 
 - All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
 - The UI never does its own date or money math.

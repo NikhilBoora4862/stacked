@@ -155,7 +155,7 @@ export function OrbitCardStack<T>({
             data-hover="js"
             aria-label={itemLabel(item)}
             aria-current={open && index === active ? "true" : undefined}
-            className="absolute top-0 left-1/2 origin-bottom cursor-pointer rounded-xl outline-none transition-transform duration-(--motion-medium) ease-motion focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-text"
+            className="absolute top-0 left-1/2 origin-bottom cursor-pointer rounded-xl outline-none transition-transform duration-(--motion-medium) ease-motion focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-amber-text"
             style={style}
             onPointerEnter={(e) => hovers(e) && activate(index)}
             // Keyboard focus opens it; a click's focus leaves it to onClick.

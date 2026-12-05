@@ -314,7 +314,10 @@ Paycheck page's bars used to slide in on every open; they now move only
 when the split changes.)
 
 - **One curve:** `cubic-bezier(.2,.8,.2,1)` (`--motion-ease`, Tailwind
-  `ease-motion`, `easeMotion` in `lib/motion.ts` for JavaScript).
+  `ease-motion`, `easeMotion` in `lib/motion.ts` for JavaScript). Tailwind's
+  own default (`--default-transition-timing-function`) is set to the same
+  curve, so a `transition-*` class without `ease-motion` can't fall back to
+  another one; the stylesheet holds no other `cubic-bezier`.
 - **Durations:** `--motion-fast` 200ms (hovers, presses), `--motion-base`
   320ms (indicators, sheets, text morph, the plan card wipe),
   `--motion-slow` 600ms (count-up, bars), `--motion-slower` 700ms (rings, a
@@ -499,6 +502,14 @@ when the split changes.)
   base-layer fallback). Fields darken their edge to `muted` under a
   pointer; a field's pressed state is its focus. The flow chart and the
   subscription stack react to hover in script (`data-hover="js"`).
+- **Focus rings:** 2px `amber-text`, on every Tab stop. Fields grow a 3px
+  ring; flow chart ribbons and nodes take an amber stroke; a card with a
+  stretched link rings the card. Tailwind v4's `outline-none` sets the
+  outline style to none for every later outline class, so an element with
+  `outline-none` and `focus-visible:outline-2` also needs
+  `focus-visible:outline-solid` (`lib/__tests__/focus-ring.test.ts`). The
+  date field's calendar button is its own Tab stop; the browser draws that
+  ring, recoloured amber.
 
 ## Trend charts
 
@@ -761,7 +772,8 @@ first render and the highlight never slides into place on load.
 ## Footer and credits
 
 "Built by Nikhil Boora" (the name links to the GitHub profile), then
-"Published Dec 4, 2026" in a `<time dateTime>`, then the disclaimer. The
+"Published Dec 4, 2026" in a `<time dateTime>`, then the disclaimer (held
+to 65ch inside the full-width footer, like every paragraph). The
 About page says the same in plain text under the link to the paper. The
 date is `PUBLISHED` in `lib/site.ts`, formatted with `formatDateWithYear`
 (always with the year); the sitemap's lastModified uses it. Nothing updates

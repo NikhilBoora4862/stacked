@@ -142,7 +142,7 @@ function Item({
       <Link
         href={href}
         onClick={onNavigate}
-        className="lift-row flex min-h-11 items-start gap-2.5 rounded-[calc(var(--radius-xl)-7px)] px-2.5 py-2 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-text"
+        className="lift-row flex min-h-11 items-start gap-2.5 rounded-[calc(var(--radius-xl)-7px)] px-2.5 py-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-amber-text"
       >
         <span
           aria-hidden

@@ -11,6 +11,9 @@
    the --motion-* variables below. */
 @theme {
   --ease-motion: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* A transition-* utility with no ease-* class falls back to this, so it
+     is the same curve: Tailwind's own default never ships. */
+  --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Radius: one scale, five steps (DESIGN.md, Shape). Emitted as variables
      (not inline) so a nested corner can be its parent's radius minus the
@@ -333,6 +336,12 @@ html.theme-fade *::after {
 @layer base {
   * {
     @apply border-line outline-ring;
+  }
+  /* The date field's calendar button (a separate Tab stop inside the
+     field): the browser draws its ring when it's focused; this makes it the
+     house colour rather than blue. (A :focus rule doesn't reach it.) */
+  input::-webkit-calendar-picker-indicator {
+    outline-color: var(--amber-text);
   }
   html {
     @apply font-sans;

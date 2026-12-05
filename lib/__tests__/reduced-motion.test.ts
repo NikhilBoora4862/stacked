@@ -175,6 +175,13 @@ describe("interruptible motion", () => {
     expect(shake).toContain("onInput: () => setShaking(false)");
   });
 
+  it("has one curve: Tailwind's default transition easing is the house curve", () => {
+    expect(css).toContain("--default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);");
+    const beziers = [...css.matchAll(/cubic-bezier\(([^)]*)\)/g)].map((m) => m[1].replace(/\s/g, ""));
+    expect(new Set(beziers)).toEqual(new Set(["0.2,0.8,0.2,1"]));
+    expect(css).not.toMatch(/\bease-in-out\b|\bease-in\b(?!-)|linear\(/);
+  });
+
   it("staggers list rows 35ms apart", () => {
     expect(css).toMatch(/--motion-stagger-tight: 35ms;/);
   });

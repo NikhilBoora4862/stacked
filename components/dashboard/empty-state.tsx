@@ -9,7 +9,7 @@ export function EmptyState({ reveal = false }: { reveal?: boolean }) {
     <div
       className={cn(
         "surface-quiet flex flex-col items-center px-6 py-12 text-center",
-        reveal && "animate-[fade-up_var(--motion-base)_var(--motion-ease)_both]",
+        reveal && "enter-up",
       )}
     >
       <h2 className="text-[17px] font-bold">

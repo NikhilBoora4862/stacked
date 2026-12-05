@@ -62,8 +62,8 @@ export function SegmentedControl<T extends string>({
               on
                 ? "font-bold"
                 : tone === "hero"
-                  ? "font-medium text-hero-muted"
-                  : "font-medium text-muted",
+                  ? "font-medium text-hero-muted hover:text-hero-ink"
+                  : "font-medium text-muted hover:text-ink",
             )}
           >
             {o.label}

@@ -200,6 +200,8 @@ function FlowChart({
               <path
                 key={link.id}
                 data-flow-item
+                // Hover picks it and dims the rest (onPointerEnter), in script.
+                data-hover="js"
                 d={link.d}
                 tabIndex={0}
                 role="img"
@@ -228,7 +230,7 @@ function FlowChart({
           {active && (
             <span
               aria-hidden
-              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 animate-[pop-in_var(--motion-fast)_var(--motion-ease)_both] rounded-md bg-hero px-2 py-1 text-xs font-bold whitespace-nowrap text-hero-ink shadow-sm"
+              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 enter-pop [--enter-duration:var(--motion-fast)] rounded-md bg-hero px-2 py-1 text-xs font-bold whitespace-nowrap text-hero-ink shadow-sm"
               style={{ left: active.midX, top: active.midY }}
             >
               {formatCents(active.cents)}
@@ -311,6 +313,7 @@ function FlowNodeMark({
   return (
     <g
       data-flow-item
+      data-hover="js"
       tabIndex={0}
       role="img"
       aria-label={flowNodeLabel(node)}

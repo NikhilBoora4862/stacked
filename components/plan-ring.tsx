@@ -96,7 +96,7 @@ export function PlanRing({
             "absolute grid place-items-center rounded-full bg-paid text-on-paid",
             v.inset,
             justPaidOff &&
-              "animate-[pop-in_var(--motion-base)_var(--motion-ease)_both] [animation-delay:var(--motion-base)]",
+              "enter-pop [--enter-delay:var(--motion-base)]",
           )}
         >
           <CheckIcon className="size-5" strokeWidth={2.6} />

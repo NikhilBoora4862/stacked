@@ -78,7 +78,7 @@ export default function AboutPage() {
             href={FED_REPORT_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-amber-text underline underline-offset-4"
+            className="text-amber-text underline decoration-amber-text/40 underline-offset-4 hover:decoration-current"
           >
             {FED_REPORT_TITLE}
           </a>
@@ -118,7 +118,7 @@ export default function AboutPage() {
         </h2>
         <a
           href="/bnpl-paper.pdf"
-          className="inline-flex min-h-11 items-center font-semibold text-amber-text underline underline-offset-4"
+          className="inline-flex min-h-11 items-center font-semibold text-amber-text underline decoration-amber-text/40 underline-offset-4 hover:decoration-current"
         >
           {PAPER_TITLE} (PDF)
         </a>

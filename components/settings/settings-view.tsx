@@ -59,7 +59,7 @@ export function SettingsView() {
     <div
       className={cn(
         "mx-auto grid max-w-5xl gap-4 md:grid-cols-2",
-        arrived && "animate-[fade-up_var(--motion-base)_var(--motion-ease)_both]",
+        arrived && "enter-up",
       )}
     >
       <Section id="appearance" title="Appearance">

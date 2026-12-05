@@ -254,3 +254,38 @@ export function validatePlanForm(
   if (notes) plan.notes = notes;
   return { ok: true, plan };
 }
+
+/*
+ * "More details" in the plan form: the plan type, the first-payment switch
+ * and notes. The provider's preset fills the first two, so they start
+ * hidden, unless the plan already differs from its preset or has a note.
+ */
+
+/** Whether the form's secondary fields hold anything beyond the provider's preset. */
+export function hasMoreDetails(values: PlanFormValues): boolean {
+  const preset = PROVIDER_PRESETS[values.provider];
+  return (
+    values.notes.trim() !== "" ||
+    values.planType !== preset.planType ||
+    (values.planType === "pay_in_4" &&
+      values.firstPaymentAtPurchase !== preset.firstPaymentAtPurchase)
+  );
+}
+
+/** What's behind "More details", in a line: "Pay in 4, first payment at checkout". */
+export function moreDetailsSummary(values: PlanFormValues): string {
+  const parts: string[] = [
+    values.planType === "pay_in_4"
+      ? "Pay in 4"
+      : values.planType === "pay_in_30"
+        ? "Pay in 30 days"
+        : "Monthly",
+  ];
+  if (values.planType === "pay_in_4") {
+    parts.push(
+      values.firstPaymentAtPurchase ? "first payment at checkout" : "first payment in 2 weeks",
+    );
+  }
+  if (values.notes.trim()) parts.push("a note");
+  return parts.join(", ");
+}

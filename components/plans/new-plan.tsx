@@ -6,7 +6,7 @@ import { useState } from "react";
 import { todayISO } from "@/lib/format";
 import { persistIfFirstPlan } from "@/lib/persist";
 import { defaultFormValues } from "@/lib/plan-form";
-import { addPlan } from "@/lib/repo";
+import { addPlanOptimistic } from "@/components/plan-actions";
 import type { Plan } from "@/lib/types";
 import { BackLink } from "./back-link";
 import { PlanForm } from "./plan-form";
@@ -41,7 +41,7 @@ export function NewPlanForm({ onSaved }: { onSaved: (plan: Plan) => void }) {
       meta={meta}
       submitLabel="Save plan"
       onSubmit={async (plan, { saved }) => {
-        await addPlan(plan);
+        await addPlanOptimistic(plan);
         // First real plan: ask the browser to keep the data (silent, once).
         void persistIfFirstPlan();
         await saved();

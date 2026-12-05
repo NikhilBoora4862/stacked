@@ -28,7 +28,7 @@ export function CountBadge({
       aria-hidden
       className={cn(
         "grid h-5 min-w-5 place-items-center rounded-md px-[5px] text-xs font-bold tabular-nums transition-colors duration-(--motion-base) ease-motion",
-        seen.changes > 0 && "animate-[bump_var(--motion-base)_var(--motion-ease)]",
+        seen.changes > 0 && "settle-bump",
         tone === "alert"
           ? count > 0
             ? "bg-badge text-white"

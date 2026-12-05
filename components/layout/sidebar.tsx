@@ -32,7 +32,7 @@ export function Sidebar() {
       <div className="flex items-center justify-between px-2">
         <Link
           href="/"
-          className="flex items-center gap-[9px] rounded-md text-[17px] font-bold"
+          className="flex items-center gap-[9px] rounded-md text-[17px] font-bold hover:opacity-80 active:opacity-60"
         >
           <LogoMark />
           Stacked

@@ -58,8 +58,8 @@ export function RollingChars({
           className={cn(
             "flex flex-col",
             c.direction === "up"
-              ? "animate-[roll-up_var(--motion-slow)_var(--motion-ease)_both]"
-              : "animate-[roll-down_var(--motion-slow)_var(--motion-ease)_both]",
+              ? "roll-up"
+              : "roll-down",
           )}
         >
           <span className="h-[1lh]">{c.direction === "up" ? c.from : c.char}</span>

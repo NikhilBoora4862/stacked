@@ -320,8 +320,9 @@ when the split changes.)
   `--motion-slow` 600ms (count-up, bars), `--motion-slower` 700ms (rings, a
   signature letter), `--motion-medium` 450ms (the extra payment summary
   easing as you type, the renewals stack). No new tokens. `--motion-stagger` 90ms
-  between staggered items; `--motion-stagger-tight` 50ms between list rows
-  (the plans list on a filter change, at most 8 steps).
+  between staggered items; `--motion-stagger-tight` 35ms between list rows
+  (the plans list on a filter change, at most 8 steps: `staggerStep`).
+  Staggers only ever answer a user action, never a page load.
 - **Heights** open by grid rows (`0fr` to `1fr`), never a measured height:
   the extra payment preview, Show schedule on plan cards, Payment details.
 - **Hover needs a hover:** every hover effect sits inside
@@ -338,8 +339,12 @@ when the split changes.)
     resting underline on links in running text; `link-draw-host` on a
     taller (44px) link draws the line under its text.
   - `Tip` (`components/tip.tsx`) in a `tip-host`: an icon button's name
-    fades in and rises 4px after `--motion-fast` on hover or focus. It's
-    aria-hidden; the button's own label is what's announced. `turn` in a
+    fades in after `--motion-fast` on hover or focus, growing from 96% out
+    of its trigger: its `transform-origin` is the edge and point nearest
+    the button (from `data-side` and `data-align`), and it slides 4px away
+    from it. Popovers and the store suggestions do the same from Base UI's
+    `--transform-origin`. It's aria-hidden; the button's own label is what's
+    announced. `turn` in a
     `turn-host`: the plus turns 90° on hover.
   - `lift`: plan cards, stat tiles and plan rings rise 3px with a stronger
     edge and shadow (`--lift-shadow`) on hover or keyboard focus, and
@@ -472,6 +477,45 @@ when the split changes.)
   changes (morph, count-up), never on load.
 - **Undo:** every status change and every destructive action shows a toast
   with Undo for 5 seconds (Ctrl/Cmd+Z works while it's up).
+- **Interruptible:** everything that moves is a CSS transition, never a
+  keyframe sequence that has to finish. Entrances and exits start from
+  `@starting-style` (`enter-up`, `enter-pop`, `enter-fade`, `enter-rise`,
+  `leave-fade`, `leave-rise`, `roll-up`, `roll-down`, `settle-bump`,
+  `ring-out`, `pop-in`, `swap-in`, `nav-pop`, the signature strokes and
+  Text Morph), so a change that lands mid-way carries on from where things
+  are. Two exceptions: the shake on a bad value (a wiggle can't be one
+  transition) stops the moment you type, and route changes are View
+  Transitions, which the browser runs and a new navigation skips.
+  `lib/__tests__/reduced-motion.test.ts` fails on any other `@keyframes`.
+- **Optimistic:** marking a payment paid, missed or not paid, adding a
+  plan, deleting one, and each Undo show on screen first; the write follows
+  (`lib/optimistic.ts`, `lib/optimistic-store.ts`, laid over every read by
+  `usePlans` and `usePlan`). A failed write rolls the screen back and says
+  so ("Couldn't save"), with no Undo toast. A plan page being deleted keeps
+  showing the plan while it navigates away, never "plan not found".
+- **Affordance:** everything you can press has a visible hover (devices
+  with hover only), a focus ring and a pressed state. Pressed is `press`
+  (97%), `lift` (98%) or, for anything else, a dim to 70% while held (a
+  base-layer fallback). Fields darken their edge to `muted` under a
+  pointer; a field's pressed state is its focus. The flow chart and the
+  subscription stack react to hover in script (`data-hover="js"`).
+
+## Plan form
+
+- **Store** is a combobox that takes any text (`components/plans/store-field.tsx`,
+  Base UI Autocomplete). As you type it suggests your own stores first,
+  newest first, then common ones (`lib/stores.ts`): names that start with
+  what you typed, or have a word that does, before names that only contain
+  it; at most 6; never the exact text already typed. Down and Up move,
+  Enter takes one, Escape closes the list and keeps your text, Tab moves
+  on. The list only opens when there's something to suggest. Provider stays
+  a native select: seven fixed choices, and the phone's own picker.
+- **More details** (a `Disclosure`) holds the plan type, the first-payment
+  switch and notes, which the provider's preset fills. Closed, it sums them
+  up in a line ("Pay in 4, first payment at checkout"). It starts open when
+  the plan differs from its preset or has a note (`hasMoreDetails`), and
+  opens itself when one of its fields has an error. Months and APR stay in
+  view for a monthly plan.
 
 ## Search, sharing and loading
 

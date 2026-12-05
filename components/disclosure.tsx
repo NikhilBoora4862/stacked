@@ -15,13 +15,24 @@ export function Disclosure({
   children,
   className,
   buttonClassName,
+  open: controlled,
+  onOpenChange,
 }: {
   label: (open: boolean) => ReactNode;
   children: ReactNode;
   className?: string;
   buttonClassName?: string;
+  /** Controlled open state (with onOpenChange); closed by default otherwise. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = controlled ?? own;
+  const setOpen = (next: (o: boolean) => boolean) => {
+    const value = next(open);
+    setOwn(value);
+    onOpenChange?.(value);
+  };
   const id = useId();
   return (
     <div className={className}>
@@ -31,7 +42,9 @@ export function Disclosure({
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "flex min-h-11 w-full items-center justify-between gap-2 rounded-lg text-left text-sm font-semibold",
+          // The row lights up under a pointer: 8px of bleed each side keeps
+          // the text where it was.
+          "-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-2 rounded-lg px-2 text-left text-sm font-semibold hover:bg-surface-2",
           buttonClassName,
         )}
       >

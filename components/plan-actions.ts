@@ -2,6 +2,7 @@
 
 import {
   addExtraPayment,
+  addPlan,
   deleteExtraPayment,
   deletePlan,
   getPaymentStatus,
@@ -13,6 +14,9 @@ import {
   updatePlan,
 } from "@/lib/repo";
 import type { BackupData } from "@/lib/backup";
+import { todayISO } from "@/lib/format";
+import { overrideFor } from "@/lib/optimistic";
+import { withPending } from "@/lib/optimistic-store";
 import { paymentsForPlan, payoff, payoffTimeliness } from "@/lib/plan-payments";
 import { allocateExtra, extraToastTitle, remainingCents } from "@/lib/extra-payment";
 import type { ISODate, Payment, PaymentStatus, Plan } from "@/lib/types";
@@ -22,6 +26,10 @@ import { showUndoToast } from "./toast";
  * Every status change and destructive action, each paired with its Undo.
  * Each reads what it's about to change, makes the change, then shows a toast
  * whose Undo puts it back exactly. A failed write throws before any toast.
+ *
+ * Optimistic: marking a payment, adding or deleting a plan, and each Undo
+ * show on screen before the write lands (lib/optimistic-store.ts). A failed
+ * write rolls the screen back and still throws, so the caller says so.
  */
 
 const STATUS_TOAST: Record<PaymentStatus, string> = {
@@ -35,10 +43,16 @@ export async function changePaymentStatus(
   index: number,
   status: PaymentStatus,
 ) {
-  const previous = await getPaymentStatus(planId, index);
-  await setPaymentStatus(planId, index, status);
+  const change = { kind: "status", planId, index, override: overrideFor(planId, index, status, todayISO()) } as const;
+  const previous = await withPending(change, async () => {
+    const before = await getPaymentStatus(planId, index);
+    await setPaymentStatus(planId, index, status);
+    return before;
+  });
   showUndoToast(await statusToastTitle(planId, status), () =>
-    restorePaymentStatus(planId, index, previous),
+    withPending({ kind: "status", planId, index, override: previous ?? null }, () =>
+      restorePaymentStatus(planId, index, previous),
+    ),
   );
 }
 
@@ -54,13 +68,21 @@ async function statusToastTitle(planId: string, status: PaymentStatus) {
 }
 
 export async function deletePlanWithUndo(id: string) {
-  const snapshot = await snapshotPlan(id);
-  await deletePlan(id);
+  const snapshot = await withPending({ kind: "remove-plan", planId: id }, async () => {
+    const before = await snapshotPlan(id);
+    await deletePlan(id);
+    return before;
+  });
   if (snapshot) {
     showUndoToast(`${snapshot.plan.merchant} deleted`, () =>
-      restorePlan(snapshot),
+      withPending({ kind: "put-plan", ...snapshot }, () => restorePlan(snapshot)),
     );
   }
+}
+
+/** A new plan: in every list at once, then saved. */
+export async function addPlanOptimistic(plan: Plan) {
+  await withPending({ kind: "put-plan", plan, overrides: [], extras: [] }, () => addPlan(plan));
 }
 
 /** An edit that clears stored statuses (the installment count changed). */

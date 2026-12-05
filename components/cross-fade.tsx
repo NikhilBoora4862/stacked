@@ -22,12 +22,12 @@ export function CrossFade({
 }) {
   const out =
     variant === "slide"
-      ? "animate-[slide-out-up_var(--motion-base)_var(--motion-ease)_both]"
-      : "animate-[fade-out_var(--motion-base)_var(--motion-ease)_both]";
+      ? "leave-rise"
+      : "leave-fade";
   const into =
     variant === "slide"
-      ? "animate-[slide-in-up_var(--motion-base)_var(--motion-ease)_both]"
-      : "animate-[fade-in_var(--motion-base)_var(--motion-ease)_both]";
+      ? "enter-rise"
+      : "enter-fade";
   const [state, setState] = useState<{
     value: string;
     current: ReactNode;
@@ -47,8 +47,10 @@ export function CrossFade({
           key={`out-${state.n}`}
           aria-hidden
           className={cn("[grid-area:1/1]", out)}
-          // Gone once faded out.
-          onAnimationEnd={() => setState((s) => ({ ...s, previous: null }))}
+          // Gone once faded out (its own transition, not a child's).
+          onTransitionEnd={(e) => {
+            if (e.target === e.currentTarget) setState((s) => ({ ...s, previous: null }));
+          }}
         >
           {state.previous}
         </span>

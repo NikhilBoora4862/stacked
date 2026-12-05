@@ -24,8 +24,7 @@ import { PlanCard } from "./plan-card";
 import { PlanTabs } from "./plan-tabs";
 
 /** Fades an empty state up 8px into place (only when `on`). */
-export const REVEAL_CLASS =
-  "animate-[fade-up_var(--motion-base)_var(--motion-ease)_both]";
+export const REVEAL_CLASS = "enter-up";
 
 export function PlanList() {
   const plans = usePlans();
@@ -157,13 +156,12 @@ function LoadedPlanList({ plans }: { plans: PlanWithPayments[] }) {
                   key={item.plan.id}
                   className={cn(
                     "min-w-0",
-                    filterChanged &&
-                      "animate-[fade-up_var(--motion-base)_var(--motion-ease)_both]",
+                    filterChanged && "enter-up",
                   )}
                   style={
                     filterChanged
                       ? {
-                          animationDelay: `calc(var(--motion-stagger-tight) * ${staggerStep(i)})`,
+                          ["--enter-delay" as string]: `calc(var(--motion-stagger-tight) * ${staggerStep(i)})`,
                         }
                       : undefined
                   }

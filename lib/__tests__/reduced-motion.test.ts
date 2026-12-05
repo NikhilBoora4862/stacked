@@ -96,7 +96,8 @@ describe("reduced motion", () => {
     expect(reducedRule(".tip")).toMatch(/translate:\s*none !important/);
     expect(reducedRule(".row-reveal")).toMatch(/translate:\s*none !important/);
     expect(reducedRule(".turn")).toMatch(/rotate:\s*none !important/);
-    expect(reducedRule(".nav-pop")).toMatch(/animation:\s*none !important/);
+    // The nav pop is a transition now: it ends at once with all the others.
+    expect(css).toMatch(/\.nav-pop \{\s*transition: scale var\(--motion-base\) var\(--motion-ease\);/);
   });
 });
 
@@ -109,8 +110,8 @@ describe("reduced motion: the Componentry ports and data-change motion", () => {
         new RegExp(`@utility ${name} \\{[^@]*opacity var\\(--motion-base\\) var\\(--motion-ease\\)`),
       );
     }
-    expect(css).toMatch(/\.signature-stroke\s*\{[^}]*animation: draw var\(--motion-slower\) var\(--motion-ease\)/);
-    expect(css).toMatch(/\.signature-stroke\s*\{[^}]*animation-delay: calc\(var\(--i\) \* var\(--motion-stagger\)\)/);
+    expect(css).toMatch(/\.signature-stroke\s*\{[^}]*transition: stroke-dashoffset var\(--motion-slower\) var\(--motion-ease\)/);
+    expect(css).toMatch(/\.signature-stroke\s*\{[^}]*transition-delay: calc\(var\(--i\) \* var\(--motion-stagger\)\)/);
     expect(css).toMatch(/\.hover-wipe\s*\{\s*transition: clip-path var\(--motion-base\) var\(--motion-ease\)/);
     expect(css).toMatch(/\.bar-segment\s*\{\s*transition: width var\(--motion-slow\) var\(--motion-ease\)/);
     expect(read("components/ui/orbit-card-stack.tsx")).toContain(
@@ -138,5 +139,43 @@ describe("reduced motion: the Componentry ports and data-change motion", () => {
     const pkg = JSON.parse(read("package.json"));
     expect(pkg.dependencies["framer-motion"]).toBeUndefined();
     expect(pkg.dependencies["opentype.js"]).toBeUndefined();
+  });
+});
+
+describe("interruptible motion", () => {
+  it("moves things with transitions; the only keyframes are the shake and the browser's page transition", () => {
+    const names = [...css.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]).sort();
+    expect(names).toEqual(["page-in", "page-out", "shake"]);
+  });
+
+  it("starts every entrance and exit from @starting-style, on the shared tokens and curve", () => {
+    for (const name of [
+      "enter-up",
+      "enter-pop",
+      "enter-fade",
+      "enter-rise",
+      "leave-fade",
+      "leave-rise",
+      "roll-up",
+      "roll-down",
+      "settle-bump",
+      "ring-out",
+    ]) {
+      const start = css.indexOf(`@utility ${name} {`);
+      expect(start, name).toBeGreaterThan(-1);
+      const body = css.slice(start, css.indexOf("\n}", start));
+      expect(body, name).toContain("@starting-style");
+      expect(body, name).toMatch(/var\(--motion-(base|slow|fast)\)|var\(--enter-duration, var\(--motion-base\)\)/);
+      expect(body, name).toContain("var(--motion-ease)");
+    }
+  });
+
+  it("lets typing stop a shake mid-way", () => {
+    const shake = readFileSync(join(process.cwd(), "components/use-shake.ts"), "utf8");
+    expect(shake).toContain("onInput: () => setShaking(false)");
+  });
+
+  it("staggers list rows 35ms apart", () => {
+    expect(css).toMatch(/--motion-stagger-tight: 35ms;/);
   });
 });

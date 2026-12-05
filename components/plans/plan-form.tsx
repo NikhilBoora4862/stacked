@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Disclosure } from "@/components/disclosure";
 import { describedBy, Field } from "@/components/form-field";
 import {
   SaveLabel,
@@ -17,8 +18,10 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   applyPlanType,
   applyProviderPreset,
+  hasMoreDetails,
   MONTHLY_MAX_INSTALLMENTS,
   MONTHLY_MIN_INSTALLMENTS,
+  moreDetailsSummary,
   PLAN_TYPE_DEFAULTS,
   PLAN_TYPES,
   PROVIDERS,
@@ -32,6 +35,7 @@ import { todayISO } from "@/lib/format";
 import type { Plan, PlanType, Provider } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SchedulePreview } from "./schedule-preview";
+import { StoreField } from "./store-field";
 
 const installmentHint = `${MONTHLY_MIN_INSTALLMENTS}–${MONTHLY_MAX_INSTALLMENTS} months`;
 
@@ -53,6 +57,7 @@ export function PlanForm({
   onSubmit: (plan: Plan, done: { saved: () => Promise<void> }) => Promise<void>;
 }) {
   const [values, setValues] = useState(initialValues);
+  const [moreOpen, setMoreOpen] = useState(() => hasMoreDetails(initialValues));
   const [today] = useState(() => todayISO());
   const [showErrors, setShowErrors] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -74,6 +79,8 @@ export function PlanForm({
     if (!result.ok) {
       // A bad amount: the field shakes once, beside its error text.
       if (result.errors.amount) shake();
+      // An error behind "More details" opens it, so it's seen.
+      if (result.errors.notes) setMoreOpen(true);
       return;
     }
     setSaving(true);
@@ -121,15 +128,12 @@ export function PlanForm({
         </Field>
 
         <Field id="merchant" label="Store" error={errors.merchant}>
-          <Input
+          <StoreField
             id="merchant"
-            className="h-11 text-base"
-            placeholder="e.g. Nike"
-            autoComplete="off"
             value={values.merchant}
-            aria-invalid={!!errors.merchant}
-                aria-describedby={describedBy("merchant", { error: errors.merchant })}
-            onChange={(e) => set("merchant", e.target.value)}
+            invalid={!!errors.merchant}
+            describedBy={describedBy("merchant", { error: errors.merchant })}
+            onChange={(merchant) => set("merchant", merchant)}
           />
         </Field>
 
@@ -166,22 +170,6 @@ export function PlanForm({
             />
           </Field>
         </div>
-
-        <Field id="planType" label="Plan type">
-          <NativeSelect
-            id="planType"
-            value={values.planType}
-            onChange={(e) =>
-              setValues((v) => applyPlanType(v, e.target.value as PlanType))
-            }
-          >
-            {PLAN_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
 
         {values.planType === "monthly" && (
           <div className="grid grid-cols-2 gap-3">
@@ -221,33 +209,68 @@ export function PlanForm({
           </div>
         )}
 
-        {values.planType === "pay_in_4" && (
-          <div className="flex min-h-11 items-center justify-between gap-4">
-            <Label htmlFor="firstPaymentAtPurchase" className="text-[15px] font-medium">
-              First payment at checkout
-            </Label>
-            <Switch
-              id="firstPaymentAtPurchase"
-              // A 46px-tall hit area on phones (the switch is 18px).
-              className="after:-inset-y-3.5"
-              checked={values.firstPaymentAtPurchase}
-              onCheckedChange={(checked) => set("firstPaymentAtPurchase", checked)}
-            />
+        {/* Secondary fields: the provider's preset fills the plan type and
+            the first-payment switch, so they wait behind "More details"
+            unless this plan differs from its preset, has a note, or has an
+            error in here. */}
+        <Disclosure
+          open={moreOpen}
+          onOpenChange={setMoreOpen}
+          buttonClassName="-my-2"
+          label={(open) => (
+            <span className="min-w-0">
+              {open ? "Fewer details" : "More details"}
+              {!open && (
+                <span className="block truncate text-[13px] font-medium text-muted">
+                  {moreDetailsSummary(values)}
+                </span>
+              )}
+            </span>
+          )}
+        >
+          <div className="space-y-5 pt-4">
+            <Field id="planType" label="Plan type">
+              <NativeSelect
+                id="planType"
+                value={values.planType}
+                onChange={(e) =>
+                  setValues((v) => applyPlanType(v, e.target.value as PlanType))
+                }
+              >
+                {PLAN_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+            {values.planType === "pay_in_4" && (
+              <div className="flex min-h-11 items-center justify-between gap-4">
+                <Label htmlFor="firstPaymentAtPurchase" className="text-[15px] font-medium">
+                  First payment at checkout
+                </Label>
+                <Switch
+                  id="firstPaymentAtPurchase"
+                  // A 46px-tall hit area on phones (the switch is 18px).
+                  className="after:-inset-y-3.5"
+                  checked={values.firstPaymentAtPurchase}
+                  onCheckedChange={(checked) => set("firstPaymentAtPurchase", checked)}
+                />
+              </div>
+            )}
+            <Field id="notes" label="Notes (optional)" error={errors.notes}>
+              <Textarea
+                id="notes"
+                className="text-base"
+                rows={2}
+                value={values.notes}
+                aria-invalid={!!errors.notes}
+                aria-describedby={describedBy("notes", { error: errors.notes })}
+                onChange={(e) => set("notes", e.target.value)}
+              />
+            </Field>
           </div>
-        )}
-
-        <Field id="notes" label="Notes (optional)" error={errors.notes}>
-          <Textarea
-            id="notes"
-            className="text-base"
-            rows={2}
-            value={values.notes}
-            aria-invalid={!!errors.notes}
-            aria-describedby={describedBy("notes", { error: errors.notes })}
-            onChange={(e) => set("notes", e.target.value)}
-          />
-        </Field>
-
+        </Disclosure>
       </div>
 
       <div

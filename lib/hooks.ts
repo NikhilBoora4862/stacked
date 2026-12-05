@@ -1,7 +1,10 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { getDb, PAY_SCHEDULE_ID } from "./db";
+import { applyPending, type RawPlanData } from "./optimistic";
+import { pendingChanges, prunePending, subscribePending } from "./optimistic-store";
 import { paymentsForPlan } from "./plan-payments";
 import type {
   ExtraPayment,
@@ -24,45 +27,60 @@ export interface PlanWithPayments {
   extras: ExtraPayment[];
 }
 
+/** Every plan with its payments, newest first, as `raw` and the pending changes show them. */
+function withPayments(raw: RawPlanData): PlanWithPayments[] {
+  return raw.plans.map((plan) => {
+    const overrides = raw.overrides.filter((o) => o.planId === plan.id);
+    const extras = raw.extras.filter((e) => e.planId === plan.id);
+    return { plan, overrides, extras, payments: paymentsForPlan(plan, overrides, extras) };
+  });
+}
+
+/**
+ * The pending changes (lib/optimistic.ts) laid over a fresh read, so a
+ * change shows before its write lands. Each read also lets go of the
+ * written changes it already shows.
+ */
+function useOptimistic(raw: RawPlanData | undefined, scope: string | null) {
+  const pending = useSyncExternalStore(subscribePending, pendingChanges, pendingChanges);
+  useEffect(() => {
+    if (raw) prunePending(raw, scope);
+  }, [raw, scope]);
+  return useMemo(() => (raw ? applyPending(raw, pending) : undefined), [raw, pending]);
+}
+
 export function usePlans(): PlanWithPayments[] | undefined {
-  return useLiveQuery(async () => {
+  const raw = useLiveQuery(async (): Promise<RawPlanData> => {
     const db = getDb();
-    const [plans, overrides, allExtras] = await Promise.all([
+    const [plans, overrides, extras] = await Promise.all([
       db.plans.orderBy("createdAt").reverse().toArray(),
       db.paymentStatuses.toArray(),
       db.extraPayments.toArray(),
     ]);
-    return plans.map((plan) => {
-      const own = overrides.filter((o) => o.planId === plan.id);
-      const extras = allExtras.filter((e) => e.planId === plan.id);
-      return {
-        plan,
-        overrides: own,
-        extras,
-        payments: paymentsForPlan(plan, own, extras),
-      };
-    });
+    return { plans, overrides, extras };
   });
+  const shown = useOptimistic(raw, null);
+  return useMemo(() => (shown ? withPayments(shown) : undefined), [shown]);
 }
 
 /** `null` = no plan with that id; `undefined` = loading. */
 export function usePlan(id: string | null): PlanWithPayments | null | undefined {
-  return useLiveQuery(async () => {
-    if (!id) return null;
+  const raw = useLiveQuery(async (): Promise<RawPlanData> => {
+    if (!id) return { plans: [], overrides: [], extras: [] };
     const db = getDb();
-    const plan = await db.plans.get(id);
-    if (!plan) return null;
-    const [overrides, extras] = await Promise.all([
+    const [plan, overrides, extras] = await Promise.all([
+      db.plans.get(id),
       db.paymentStatuses.where("planId").equals(id).toArray(),
       db.extraPayments.where("planId").equals(id).toArray(),
     ]);
-    return {
-      plan,
-      overrides,
-      extras,
-      payments: paymentsForPlan(plan, overrides, extras),
-    };
+    return plan ? { plans: [plan], overrides, extras } : { plans: [], overrides: [], extras: [] };
   }, [id]);
+  const shown = useOptimistic(raw, id);
+  return useMemo(() => {
+    if (!shown) return undefined;
+    const plan = shown.plans.find((p) => p.id === id);
+    return plan ? withPayments({ ...shown, plans: [plan] })[0] : null;
+  }, [shown, id]);
 }
 
 /** `null` = no pay schedule saved yet; `undefined` = loading. */

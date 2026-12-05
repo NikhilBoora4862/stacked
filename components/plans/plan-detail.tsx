@@ -9,6 +9,7 @@ import { HoldToDelete } from "@/components/hold-to-delete";
 import { Money } from "@/components/money";
 import { changePaymentStatus, deletePlanWithUndo } from "@/components/plan-actions";
 import { PlanRing } from "@/components/plan-ring";
+import { showToast } from "@/components/toast";
 import { useJustBecame } from "@/components/use-just-became";
 import { PageBody, PageHeader, PageSkeleton } from "@/components/layout/page-header";
 import { buttonVariants } from "@/components/ui/button";
@@ -34,7 +35,11 @@ import { PaymentRow } from "./payment-row";
 
 export function PlanDetail() {
   const id = useSearchParams().get("id");
-  const data = usePlan(id);
+  const live = usePlan(id);
+  // Deleting leaves at once (the delete is optimistic): keep showing the
+  // plan as it was while the page goes, instead of "plan not found".
+  const [leaving, setLeaving] = useState<PlanWithPayments | null>(null);
+  const data = live === null && leaving ? leaving : live;
   const router = useRouter();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,11 +72,14 @@ export function PlanDetail() {
   }
 
   async function handleDelete() {
+    // The plan leaves the lists now; the write follows. If it fails, the
+    // plan comes back and a toast says so (this page is gone by then).
+    setLeaving(data ?? null);
+    router.replace("/plans");
     try {
       await deletePlanWithUndo(plan.id);
-      router.replace("/plans");
     } catch {
-      setError(DELETE_FAILED);
+      showToast(DELETE_FAILED);
     }
   }
 
@@ -231,7 +239,7 @@ function PlanTotal({
           className={cn(
             "mt-5 flex items-center gap-1.5 text-sm font-semibold text-paid",
             justPaidOff &&
-              "animate-[pop-in_var(--motion-base)_var(--motion-ease)_both]",
+              "enter-pop",
           )}
         >
           <CheckIcon aria-hidden className="size-4" strokeWidth={2.4} />

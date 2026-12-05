@@ -151,6 +151,8 @@ export function OrbitCardStack<T>({
             key={itemKey(item)}
             role="listitem"
             tabIndex={0}
+            // Hover fans the stack out (onPointerEnter), in script.
+            data-hover="js"
             aria-label={itemLabel(item)}
             aria-current={open && index === active ? "true" : undefined}
             className="absolute top-0 left-1/2 origin-bottom cursor-pointer rounded-xl outline-none transition-transform duration-(--motion-medium) ease-motion focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-text"

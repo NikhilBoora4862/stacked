@@ -61,7 +61,7 @@ export function DayCell({
       {justSelected && (
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 animate-[ring-out_var(--motion-slow)_var(--motion-ease)_both] rounded-lg ring-2 ring-ring"
+          className="pointer-events-none absolute inset-0 ring-out rounded-lg ring-2 ring-ring"
         />
       )}
       <span

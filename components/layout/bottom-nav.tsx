@@ -95,7 +95,10 @@ function NavItem({
         active && "text-amber-text-strong",
       )}
     >
-      <span className={cn("grid", chosen && "nav-pop")}>{icon(active)}</span>
+      {/* Re-keyed when chosen, so the pop starts from 80% (@starting-style). */}
+      <span key={chosen ? "chosen" : "rest"} className={cn("grid", chosen && "nav-pop")}>
+        {icon(active)}
+      </span>
       {label}
     </Link>
   );

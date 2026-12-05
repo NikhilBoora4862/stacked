@@ -134,8 +134,9 @@
   --motion-medium: 450ms;
   /* The gap between staggered items (paycheck bar segments). */
   --motion-stagger: 90ms;
-  /* The gap between staggered list rows (the plan list, on a filter). */
-  --motion-stagger-tight: 50ms;
+  /* The gap between staggered list rows (the plan list, on a filter):
+     35ms, and never more than 8 steps (lib/plan-payments.ts staggerStep). */
+  --motion-stagger-tight: 35ms;
 
   /* Light mode: Apple's neutrals. A cool off-white page (#f5f5f7), white
      cards, ink #1d1d1f, and one warm off-white (#f8f6ee) for quiet panels.
@@ -381,6 +382,23 @@ html.theme-fade *::after {
   .icon-optical-down {
     translate: 0 0.06em;
   }
+  /* Pressed: anything you can press dims while it's held, unless it has
+     a pressed look of its own (.press, .lift and .lift-row shrink; an
+     active: class sets its own). Text fields and selects show focus
+     instead. */
+  :where(
+      a[href],
+      button,
+      summary,
+      [role="button"],
+      [role="tab"],
+      [role="option"],
+      [role="radio"],
+      [role="listitem"][tabindex],
+      [role="img"][tabindex]
+    ):not(:disabled, .press, .lift, .lift-row, [class*="active:"]):active {
+    opacity: 0.7;
+  }
   /* Touch screens of any width (an iPad in landscape gets the desktop
      layout): every control is at least 44px each way. min-size, so the
      38px desktop heights stay where a mouse is the pointer. */
@@ -451,44 +469,14 @@ html.theme-fade *::after {
   .row-reveal {
     translate: none !important;
   }
+  .tip {
+    scale: none !important;
+  }
   .turn {
     rotate: none !important;
   }
-  .nav-pop,
-  .pop-in,
-  .swap-in {
-    animation: none !important;
-  }
 }
 
-/* Keyframes for the motion above. Each runs once, on an action or a data
-   change. */
-@keyframes roll-up {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-50%);
-  }
-}
-@keyframes roll-down {
-  from {
-    transform: translateY(-50%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-@keyframes pop-in {
-  from {
-    transform: scale(0.6);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
 /* A bad value: the field shakes once, side to side, and settles. */
 @keyframes shake {
   0%,
@@ -506,93 +494,6 @@ html.theme-fade *::after {
   }
   80% {
     transform: translateX(2px);
-  }
-}
-
-/* A stroke drawing on: SVG paths with pathLength="1" and
-   stroke-dasharray: 1 (the draw-on check and the paid-off ring). */
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* Content arriving: fades up 8px into place (empty states, list rows). */
-@keyframes fade-up {
-  from {
-    transform: translateY(8px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-/* A cross-fade: the new value fades in where the old one fades out. */
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes fade-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-/* A ring spreading out once from a selected day's center, then gone. */
-@keyframes ring-out {
-  from {
-    transform: scale(0.85);
-    opacity: 0.7;
-  }
-  to {
-    transform: scale(1.35);
-    opacity: 0;
-  }
-}
-
-/* A count badge's number changing: a brief scale up and back. */
-@keyframes bump {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  40% {
-    transform: scale(1.2);
-  }
-}
-
-/* The Total owed card's number swapping: out the top, the new one in from
-   below. */
-@keyframes slide-out-up {
-  from {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  to {
-    transform: translateY(-60%);
-    opacity: 0;
-  }
-}
-@keyframes slide-in-up {
-  from {
-    transform: translateY(60%);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
   }
 }
 
@@ -689,21 +590,34 @@ html.theme-fade *::after {
     white-space: nowrap;
     pointer-events: none;
     opacity: 0;
-    translate: 0 4px;
+    /* Origin-aware: it grows out of its trigger, from the edge and point
+       nearest it (the side and alignment set both), and slides 4px away
+       from it as it comes in. */
+    --tip-ox: center;
+    --tip-oy: top;
+    transform-origin: var(--tip-ox) var(--tip-oy);
+    translate: 0 -4px;
+    scale: 0.96;
     transition:
       opacity var(--motion-fast) var(--motion-ease),
-      translate var(--motion-fast) var(--motion-ease);
+      translate var(--motion-fast) var(--motion-ease),
+      scale var(--motion-fast) var(--motion-ease);
   }
   .tip[data-side="bottom"] {
     top: calc(100% + 6px);
   }
   .tip[data-side="top"] {
     bottom: calc(100% + 6px);
+    --tip-oy: bottom;
+    translate: 0 4px;
   }
   .tip[data-side="left"] {
     top: 50%;
     right: calc(100% + 8px);
     transform: translateY(-50%);
+    --tip-ox: right;
+    --tip-oy: center;
+    translate: 4px 0;
   }
   .tip[data-align="center"] {
     left: 50%;
@@ -711,9 +625,11 @@ html.theme-fade *::after {
   }
   .tip[data-align="end"] {
     right: 0;
+    --tip-ox: right;
   }
   .tip[data-align="start"] {
     left: 0;
+    --tip-ox: left;
   }
   .turn {
     transition: rotate var(--motion-base) var(--motion-ease);
@@ -729,9 +645,13 @@ html.theme-fade *::after {
     transition-duration: var(--motion-base);
     transition-timing-function: var(--motion-ease);
   }
-  /* The phone nav's icon, once, when its tab becomes current. */
+  /* The phone nav's icon, once, when its tab becomes current (the icon
+     is re-keyed, so it starts at 80%). */
   .nav-pop {
-    animation: nav-pop var(--motion-base) var(--motion-ease);
+    transition: scale var(--motion-base) var(--motion-ease);
+    @starting-style {
+      scale: 0.8;
+    }
   }
 
   /* Field focus: the 3px focus ring (ring-3, a box-shadow) grows out from
@@ -743,11 +663,20 @@ html.theme-fade *::after {
   }
   /* Something appearing at a tap (a search field's clear button). */
   .pop-in {
-    animation: pop-in var(--motion-fast) var(--motion-ease) both;
+    transition:
+      opacity var(--motion-fast) var(--motion-ease),
+      scale var(--motion-fast) var(--motion-ease);
+    @starting-style {
+      opacity: 0;
+      scale: 0.6;
+    }
   }
   /* New content replacing old in place (the palette's results). */
   .swap-in {
-    animation: fade-in var(--motion-fast) var(--motion-ease) both;
+    transition: opacity var(--motion-fast) var(--motion-ease);
+    @starting-style {
+      opacity: 0;
+    }
   }
 
   /* Dialogs: the page dims and the dialog scales up from 95% (the command
@@ -785,6 +714,11 @@ html.theme-fade *::after {
   }
 }
 @media (hover: hover) {
+  /* A field under the pointer: its edge darkens to muted (not while it has
+     focus or an error, which have their own edge). */
+  .field:hover:not(:focus-visible, :disabled, [aria-invalid="true"]) {
+    border-color: var(--muted);
+  }
   .lift:hover {
     translate: 0 -3px;
     border-color: var(--line-2);
@@ -803,6 +737,7 @@ html.theme-fade *::after {
   .tip-host:hover > .tip {
     opacity: 1;
     translate: 0 0;
+    scale: 1;
     transition-delay: var(--motion-fast);
   }
   .turn-host:hover .turn {
@@ -845,6 +780,7 @@ html.theme-fade *::after {
 .tip-host:focus-visible > .tip {
   opacity: 1;
   translate: 0 0;
+  scale: 1;
   transition-delay: var(--motion-fast);
 }
 .dialog-backdrop:is([data-starting-style], [data-ending-style]) {
@@ -856,15 +792,6 @@ html.theme-fade *::after {
 }
 .dialog-popup.palette-popup:is([data-starting-style], [data-ending-style]) {
   scale: 0.96;
-}
-
-@keyframes nav-pop {
-  from {
-    scale: 0.8;
-  }
-  to {
-    scale: 1;
-  }
 }
 
 /* Route changes (components/page-transitions.tsx): only <main> and the
@@ -1005,13 +932,109 @@ html[data-sample] .sample-pill-placeholder {
   }
 }
 
+/* Entrances and exits. Each is a transition from @starting-style (the
+   first style an element gets when it mounts), not a keyframe sequence, so
+   it can be interrupted: unmount it, or change it again, and it carries on
+   from where it is. --enter-delay and --enter-duration tune one use. Under
+   reduced motion they end at once, like every transition. */
+@utility enter-up {
+  transition:
+    opacity var(--enter-duration, var(--motion-base)) var(--motion-ease) var(--enter-delay, 0s),
+    translate var(--enter-duration, var(--motion-base)) var(--motion-ease) var(--enter-delay, 0s);
+  @starting-style {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@utility enter-pop {
+  transition:
+    opacity var(--enter-duration, var(--motion-base)) var(--motion-ease) var(--enter-delay, 0s),
+    scale var(--enter-duration, var(--motion-base)) var(--motion-ease) var(--enter-delay, 0s);
+  @starting-style {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@utility enter-fade {
+  transition: opacity var(--enter-duration, var(--motion-base)) var(--motion-ease) var(--enter-delay, 0s);
+  @starting-style {
+    opacity: 0;
+  }
+}
+/* The new value rising into place (the Total owed card's number). */
+@utility enter-rise {
+  transition:
+    opacity var(--motion-base) var(--motion-ease),
+    translate var(--motion-base) var(--motion-ease);
+  @starting-style {
+    opacity: 0;
+    translate: 0 60%;
+  }
+}
+@utility leave-fade {
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--motion-ease);
+  @starting-style {
+    opacity: 1;
+  }
+}
+@utility leave-rise {
+  opacity: 0;
+  translate: 0 -60%;
+  transition:
+    opacity var(--motion-base) var(--motion-ease),
+    translate var(--motion-base) var(--motion-ease);
+  @starting-style {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+/* A changed digit (components/rolling.tsx): a two-line column slides by
+   half its height, old digit out, new digit in. */
+@utility roll-up {
+  translate: 0 -50%;
+  transition: translate var(--motion-slow) var(--motion-ease);
+  @starting-style {
+    translate: 0 0;
+  }
+}
+@utility roll-down {
+  translate: 0 0;
+  transition: translate var(--motion-slow) var(--motion-ease);
+  @starting-style {
+    translate: 0 -50%;
+  }
+}
+/* A count badge's number changing: it lands a little large and settles. */
+@utility settle-bump {
+  transition: scale var(--motion-base) var(--motion-ease);
+  @starting-style {
+    scale: 1.2;
+  }
+}
+/* A ring spreading out once from a selected day, then gone. */
+@utility ring-out {
+  opacity: 0;
+  scale: 1.35;
+  transition:
+    opacity var(--motion-slow) var(--motion-ease),
+    scale var(--motion-slow) var(--motion-ease);
+  @starting-style {
+    opacity: 0.7;
+    scale: 0.85;
+  }
+}
+
 /* Signature (components/ui/signature.tsx): each letter's mask stroke draws
    on in turn, uncovering the ink. Once, on opening About from another page. */
 .signature-stroke {
   stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: draw var(--motion-slower) var(--motion-ease) both;
-  animation-delay: calc(var(--i) * var(--motion-stagger));
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--motion-slower) var(--motion-ease);
+  transition-delay: calc(var(--i) * var(--motion-stagger));
+  @starting-style {
+    stroke-dashoffset: 1;
+  }
 }
 
 /* Paycheck commitment bars: a segment eases to its new width when the split

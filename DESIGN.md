@@ -210,6 +210,13 @@ were not in the mockups; they follow the same pattern.
 | `flow-bnpl` (Buy Now, Pay Later) | #E08A00 | #F5A524 |
 | `flow-mix` (ribbon strength) | 26% | 32% |
 
+Ribbons and nodes are parts of a figure, not controls: each is focusable
+so a keyboard reads its name and amount, and a tap or hover highlights it.
+The same figures are written in the labels beside the chart, so the touch
+audit (`check:layout --audit`) doesn't hold them to 44px. The labels are
+plain text (`pointer-events: none`): a tap on one does nothing, and the
+audit fails if a chart label ever takes a tap again.
+
 Commitment bars on the Paycheck page are split by provider, in provider
 colours, each segment a share of take-home pay (an over-committed check
 fills the bar). From 50% the percentage turns amber (`amber-text`) with a

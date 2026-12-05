@@ -310,9 +310,28 @@ function audit(phone) {
       ) continue;
       // Visually hidden until focused (the skip link): not a tap target.
       if (el.matches(".sr-only:not(:focus)")) continue;
+      // The paycheck flow chart's ribbons and nodes (data-flow-item in
+      // paycheck-flow-card.tsx) are parts of a figure, not controls. They
+      // are focusable so a keyboard can read each one, and a tap only
+      // highlights it: the same figures are in the text labels beside
+      // the chart (and the screen-reader table), so nothing needs the tap.
+      // Their labels must stay plain text; see below.
+      if (el.closest("[data-flow-item]")) continue;
       const r = hitBox(el);
       if (r.height < 44 || r.width < 44) {
         small.push(`${name(el)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+      }
+    }
+  }
+
+  // The chart's text labels: interactive ones would have to be 44px
+  // targets, so each must ignore the pointer.
+  if (phone) {
+    for (const t of document.querySelectorAll("[data-flow-item] text")) {
+      if (!visible(t) || getComputedStyle(t).pointerEvents === "none") continue;
+      const r = t.getBoundingClientRect();
+      if (r.height < 44 || r.width < 44) {
+        small.push(`chart label "${t.textContent.trim().slice(0, 24)}" ${Math.round(r.width)}x${Math.round(r.height)}`);
       }
     }
   }

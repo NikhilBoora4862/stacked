@@ -343,8 +343,11 @@ function FlowNodeMark({
         style={{ fill: colorVar(node.color) }}
       />
       {node.leader && (
-        <path d={node.leader} className="fill-none stroke-muted" strokeWidth={1} />
+        <path d={node.leader} className="pointer-events-none fill-none stroke-muted" strokeWidth={1} />
       )}
+      {/* The label is plain text, not a tap target: a tap on it does
+          nothing. Labels sit about 21px apart, too close for 44px targets,
+          and they already say what a tap on the bar would show. */}
       {node.lines === 1 ? (
         <text
           x={node.labelX}
@@ -352,7 +355,7 @@ function FlowNodeMark({
           textAnchor={node.anchor}
           fontSize={13}
           fontWeight={700}
-          className="fill-ink"
+          className="pointer-events-none fill-ink"
         >
           {node.label}
           <tspan dx={8} fontWeight={500} className="fill-muted">
@@ -367,7 +370,7 @@ function FlowNodeMark({
             textAnchor={node.anchor}
             fontSize={13}
             fontWeight={700}
-            className="fill-ink"
+            className="pointer-events-none fill-ink"
           >
             {node.label}
           </text>
@@ -377,7 +380,7 @@ function FlowNodeMark({
             textAnchor={node.anchor}
             fontSize={12.5}
             fontWeight={500}
-            className="fill-muted"
+            className="pointer-events-none fill-muted"
           >
             {node.sublabel}
           </text>

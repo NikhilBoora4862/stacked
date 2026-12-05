@@ -106,7 +106,7 @@ describe("reduced motion: the Componentry ports and data-change motion", () => {
   it("times every new piece with the shared tokens and curve, so they stop too", () => {
     for (const name of ["morph-out", "morph-in"]) {
       expect(css).toMatch(
-        new RegExp(`@utility ${name}\\s*\\{\\s*animation: ${name} var\\(--motion-base\\) var\\(--motion-ease\\)`),
+        new RegExp(`@utility ${name} \\{[^@]*opacity var\\(--motion-base\\) var\\(--motion-ease\\)`),
       );
     }
     expect(css).toMatch(/\.signature-stroke\s*\{[^}]*animation: draw var\(--motion-slower\) var\(--motion-ease\)/);

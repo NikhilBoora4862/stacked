@@ -8,7 +8,7 @@ export function EmptyState({ reveal = false }: { reveal?: boolean }) {
   return (
     <div
       className={cn(
-        "surface flex flex-col items-center px-6 py-12 text-center",
+        "surface-quiet flex flex-col items-center px-6 py-12 text-center",
         reveal && "animate-[fade-up_var(--motion-base)_var(--motion-ease)_both]",
       )}
     >

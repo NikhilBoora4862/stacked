@@ -14,7 +14,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-amber text-on-amber hover:bg-[color-mix(in_srgb,var(--amber),black_7%)]",
+          "bg-amber text-on-amber hover:bg-amber-hover",
         outline:
           "border-line-2 bg-surface font-medium text-ink hover:bg-surface-2 aria-expanded:bg-surface-2",
         secondary:

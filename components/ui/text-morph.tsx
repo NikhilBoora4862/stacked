@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
  *
  * The original cycles a list of words on a timer, blurring through an SVG
  * alpha-threshold filter. Here it only moves when the value it shows
- * changes: the old text blurs out (4px) and fades as the new one comes into
- * focus in the same place, over --motion-base on the shared curve. No
- * timer, no loop, no threshold filter (it roughened small text). Both
+ * changes: the old text fades and lifts slightly as the new one fades up
+ * into the same place, over --motion-base on the shared curve. CSS
+ * transitions, so it's interruptible. No timer, no loop, no blur. Both
  * layers share one grid cell, so the box is the wider of the two while it
  * runs and the layout never jumps. Under reduced motion the old layer isn't
  * drawn at all and the new one is simply there.
@@ -41,7 +41,7 @@ export function TextMorph({
         <span
           key={`out-${version}`}
           className="morph-out [grid-area:1/1] motion-reduce:hidden"
-          onAnimationEnd={() => setSettled(version)}
+          onTransitionEnd={() => setSettled(version)}
         >
           {previous}
         </span>

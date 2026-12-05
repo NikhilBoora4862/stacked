@@ -46,8 +46,10 @@
   --color-amber-bg: var(--amber-bg);
   --color-red: var(--red);
   --color-red-bg: var(--red-bg);
-  --color-green: var(--green);
-  --color-green-bg: var(--green-bg);
+  --color-sage: var(--sage);
+  --color-sage-bg: var(--sage-bg);
+  --color-surface-warm: var(--surface-warm);
+  --color-amber-hover: var(--amber-hover);
   --color-paid: var(--paid);
   --color-on-paid: var(--on-paid);
   --color-badge: var(--badge);
@@ -135,166 +137,177 @@
   /* The gap between staggered list rows (the plan list, on a filter). */
   --motion-stagger-tight: 50ms;
 
-  /* Light mode: soft off-white. A warm-neutral page, white-ish cards, warm
-     greys. Tokens and contrast: see DESIGN.md. */
-  --page: #f6f5f2;
-  --sidebar: #fbfaf8;
-  --surface: #fefefc;
-  --surface-2: #efede8;
-  --active: #e8e6e0;
-  --line: #e6e3dc;
-  --line-2: #d4d0c7;
+  /* Light mode: Apple's neutrals. A cool off-white page (#f5f5f7), white
+     cards, ink #1d1d1f, and one warm off-white (#f8f6ee) for quiet panels.
+     Every colour is OKLCH; the hex after each is its sRGB fallback, kept
+     equal by lib/__tests__/colors.test.ts, which also checks WCAG AA. */
+  --page: oklch(0.9707 0.0027 286.35); /* #f5f5f7 */
+  --sidebar: oklch(0.9854 0.0013 286.38); /* #fafafb */
+  --surface: oklch(1 0 0); /* #ffffff */
+  /* The secondary surface: empty states, notes, the landing preview. */
+  --surface-warm: oklch(0.9725 0.0108 95.16); /* #f8f6ee */
+  --surface-2: oklch(0.953 0.004 286.32); /* #efeff2 */
+  --active: oklch(0.9264 0.0067 286.27); /* #e6e6eb */
+  --line: oklch(0.9173 0.0067 286.27); /* #e3e3e8 */
+  --line-2: oklch(0.8652 0.0068 286.26); /* #d2d2d7 */
   /* Form-field edges: 3.6:1 on a card, so fields read as fields. */
-  --input-line: #8a857b;
-  --ink: #1b1a17;
-  --muted: #5f5b53;
-  --nav: #3e3b35;
-  /* Brand amber: the primary button and the logo's top bar. */
-  --amber: #f59e0b;
-  --on-amber: #1a1206;
+  --input-line: oklch(0.6217 0.0074 286.18); /* #86868b */
+  --ink: oklch(0.2316 0.0038 286.1); /* #1d1d1f */
+  /* 4.8:1 even on the pressed and current-item fill (active). */
+  --muted: oklch(0.5007 0.0047 286.23); /* #636366 */
+  --nav: oklch(0.3492 0.0034 286.22); /* #3a3a3c */
+  /* Brand amber, the only accent: the primary button and the logo. */
+  --amber: oklch(0.7686 0.1647 70.08); /* #f59e0b */
+  --on-amber: oklch(0.1889 0.026 77.5); /* #1a1206 */
+  /* The primary button while hovered or pressed: on-amber is 7.5:1. */
+  --amber-hover: oklch(0.7285 0.1558 70.22); /* #e4930a */
   /* Amber text on a card or the page (5.0:1 / 4.6:1). */
-  --amber-text: #b45309;
+  --amber-text: oklch(0.5553 0.1455 49); /* #b45309 */
   /* Amber text on a tinted fill (amber-bg, surface-2): 5.1:1 or more. */
-  --amber-text-strong: #a14a08;
-  --amber-bg: #fdefd2;
-  --red: #c62d2d;
-  --red-bg: #fce7e5;
-  /* 4.3:1 on a card: icons and graphics only, never text. */
-  --green: #0e8a5f;
-  --green-bg: #ddf3e8;
-  /* A payment just marked paid, and a paid-off plan: a filled green with
-     text on it (5.3:1). --green is for graphics only. */
-  --paid: #0b7a55;
-  --on-paid: #ffffff;
+  --amber-text-strong: oklch(0.5122 0.1334 49.17); /* #a14a08 */
+  --amber-bg: oklch(0.9557 0.0409 85.29); /* #fdefd2 */
+  --red: oklch(0.543 0.1896 26.26); /* #c62d2d */
+  --red-bg: oklch(0.9443 0.0232 24.13); /* #fce7e5 */
+  /* Sage: paid and positive. The swatch (#6b7f5b) is for rings, checks and
+     bars (4.4:1 on a card); paid is the same sage, darker, for text and
+     filled chips (6.0:1, and on-paid on it 6.0:1). */
+  --sage: oklch(0.5704 0.0583 131.67); /* #6b7f5b */
+  --sage-bg: oklch(0.9426 0.0143 128.63); /* #e9eee4 */
+  --paid: oklch(0.4937 0.0511 133.2); /* #56684a */
+  --on-paid: oklch(1 0 0); /* #ffffff */
   /* The overdue count badge and the red dots, in both themes. White text on
-     it is 4.74:1; as a dot it is 3.6:1 or more on every background. (The
-     mockup's #E5484D gives white text only 3.9:1.) */
-  --badge: #d93036;
-  /* Two small layered shadows, warm like the page: a tight contact edge and
-     a soft spread. */
+     it is 4.74:1; as a dot it is 3.6:1 or more on every background. */
+  --badge: oklch(0.5802 0.2043 24.84); /* #d93036 */
+  /* Two small layered shadows, neutral like the page: a tight contact edge
+     and a soft spread. */
   --card-shadow:
-    0 1px 2px rgba(40, 32, 20, 0.04),
-    0 1px 3px rgba(40, 32, 20, 0.06);
+    0 1px 2px oklch(0 0 0 / 0.04),
+    0 1px 3px oklch(0 0 0 / 0.06);
   /* A lifted card (hover, focus): the same contact edge, a deeper spread. */
   --lift-shadow:
-    0 1px 2px rgba(40, 32, 20, 0.06),
-    0 8px 20px -8px rgba(40, 32, 20, 0.18);
+    0 1px 2px oklch(0 0 0 / 0.06),
+    0 8px 20px -8px oklch(0 0 0 / 0.16);
   /* Raised layers: popovers and the command palette; the bottom sheet;
      things that float over the page (toasts, the phone nav, the + button). */
   --pop-shadow:
-    0 1px 2px rgba(40, 32, 20, 0.06),
-    0 16px 40px -12px rgba(40, 32, 20, 0.26);
-  --sheet-shadow: 0 -12px 40px -12px rgba(40, 32, 20, 0.3);
-  --float-shadow: 0 10px 30px -12px rgba(40, 32, 20, 0.32);
-  /* Behind a dialog or a sheet. */
-  --scrim: rgba(27, 26, 23, 0.32);
+    0 1px 2px oklch(0 0 0 / 0.06),
+    0 16px 40px -12px oklch(0 0 0 / 0.24);
+  --sheet-shadow: 0 -12px 40px -12px oklch(0 0 0 / 0.28);
+  --float-shadow: 0 10px 30px -12px oklch(0 0 0 / 0.3);
+  /* Behind a dialog or a sheet: ink at 32%. Never blurred. */
+  --scrim: oklch(0.2178 0.0026 286.08 / 0.32);
 
-  /* The phone's total card: warm charcoal in light mode. */
-  --hero: #1c1b19;
+  /* The phone's total card: Apple's near-black in light mode. */
+  --hero: oklch(0.2316 0.0038 286.1); /* #1d1d1f */
   --hero-border: transparent;
-  --hero-ink: #ffffff;
-  --hero-muted: #aeaaa2;
-  --hero-soft: #cfcbc3;
-  --hero-chip: #2f2d2a;
-  --hero-amber: #ffc65c;
+  --hero-ink: oklch(1 0 0); /* #ffffff */
+  --hero-muted: oklch(0.752 0.0057 286.26); /* #aeaeb2 */
+  --hero-soft: oklch(0.8622 0.0068 286.26); /* #d1d1d6 */
+  --hero-chip: oklch(0.2939 0.0036 286.18); /* #2c2c2e */
+  --hero-amber: oklch(0.8582 0.138 80.55); /* #ffc65c */
 
-  --flow-income: #12a372;
-  --flow-bnpl: #e08a00;
+  /* The flow chart: what's left is sage, Buy Now, Pay Later is amber. */
+  --flow-income: var(--sage);
+  --flow-bnpl: oklch(0.7074 0.1564 66.97); /* #e08a00 */
   /* How much of a node's colour goes into its ribbon (the rest is the card). */
   --flow-mix: 26%;
 
-  --provider-affirm: #2563eb;
-  --provider-zip: #64748b;
-  --provider-afterpay: #12a87a;
-  --provider-klarna: #e8609a;
-  --provider-paypal: #1e3a8a;
-  --provider-sezzle: #0e7490;
-  --provider-other: #8b6f55;
+  /* Providers: earthy hues and neutrals, never blue, purple or mint. Each is
+     3:1 or more on a card; the name is always written beside it. */
+  --provider-affirm: oklch(0.6 0.13 52); /* #bb672c */
+  --provider-zip: oklch(0.56 0.018 70); /* #7c7369 */
+  --provider-afterpay: oklch(0.58 0.11 122); /* #6f8433 */
+  --provider-klarna: oklch(0.6 0.15 3); /* #c65377 */
+  --provider-paypal: oklch(0.4 0.012 70); /* #4c4741 */
+  --provider-sezzle: oklch(0.62 0.115 92); /* #9f8322 */
+  --provider-other: oklch(0.5 0.055 55); /* #7c5b45 */
 
-  --avatar-afterpay-bg: #d8f7ec;
-  --avatar-afterpay-fg: #0c6b4d;
-  --avatar-klarna-bg: #ffe3ec;
-  --avatar-klarna-fg: #a8255a;
-  --avatar-affirm-bg: #e3ecfd;
-  --avatar-affirm-fg: #1d4ed8;
-  --avatar-paypal-bg: #e3e9f7;
-  --avatar-paypal-fg: #1e3a8a;
-  --avatar-sezzle-bg: #dbf2f7;
-  --avatar-sezzle-fg: #0b5f75;
-  --avatar-zip-bg: #eef1f5;
-  --avatar-zip-fg: #475569;
-  --avatar-other-bg: #f1ece7;
-  --avatar-other-fg: #6b5340;
+  --avatar-affirm-bg: oklch(0.945 0.035 52); /* #ffe7d8 */
+  --avatar-affirm-fg: oklch(0.44 0.11 52); /* #803d05 */
+  --avatar-zip-bg: oklch(0.945 0.007 70); /* #f0ece8 */
+  --avatar-zip-fg: oklch(0.44 0.022 70); /* #5b5146 */
+  --avatar-afterpay-bg: oklch(0.945 0.035 122); /* #e9f1d7 */
+  --avatar-afterpay-fg: oklch(0.44 0.11 122); /* #495b00 */
+  --avatar-klarna-bg: oklch(0.945 0.035 3); /* #ffe4ea */
+  --avatar-klarna-fg: oklch(0.44 0.11 3); /* #82344d */
+  --avatar-paypal-bg: oklch(0.945 0.0042 70); /* #efecea */
+  --avatar-paypal-fg: oklch(0.44 0.0132 70); /* #57514b */
+  --avatar-sezzle-bg: oklch(0.945 0.035 92); /* #f5edd3 */
+  --avatar-sezzle-fg: oklch(0.44 0.11 92); /* #684f00 */
+  --avatar-other-bg: oklch(0.945 0.0175 55); /* #f7eae2 */
+  --avatar-other-fg: oklch(0.44 0.055 55); /* #6a4a35 */
 }
 
 /* Dark mode, set by data-theme (see the top of this file). */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  /* Matte black: a near-black page, and each raised layer (sidebar, cards,
-     fills, the current item) a small step lighter, neutral, never blue. */
-  --page: #0a0a0b;
-  --sidebar: #0e0e10;
-  --surface: #131315;
-  --surface-2: #1b1b1e;
-  --active: #232327;
-  --line: #242427;
-  --line-2: #323237;
-  /* 3.7:1 on a card. */
-  --input-line: #6e6e76;
-  --ink: #ededee;
-  --muted: #9d9da5;
-  --nav: #c4c4ca;
-  /* Brand amber, a little softer and darker on a dark page (75% saturation,
-     48% lightness, against 92% / 50% in light mode). on-amber text on it
-     is 7.1:1, 6.2:1 on hover. */
-  --amber: #d6931f;
-  --amber-text: #f5a524;
-  --amber-text-strong: #f5a524;
-  --amber-bg: #2e2209;
-  --red: #ff6b6b;
-  --red-bg: #2e1718;
-  --green: #34c38f;
-  --green-bg: #10291f;
-  /* 8.3:1. */
-  --paid: #34c38f;
-  --on-paid: #0b1f17;
+  /* Matte black: a near-black page, each raised layer (sidebar, cards,
+     fills, the current item) one small neutral step lighter, and edges in
+     white at low opacity. */
+  --page: oklch(0.1452 0.0021 286.13); /* #0a0a0b */
+  --sidebar: oklch(0.1647 0.0042 285.94); /* #0e0e10 */
+  --surface: oklch(0.1921 0.004 286.02); /* #141416 */
+  --surface-warm: oklch(0.1947 0.0117 99.53); /* #16150f */
+  --surface-2: oklch(0.2277 0.0057 285.93); /* #1c1c1f */
+  --active: oklch(0.2661 0.0074 285.89); /* #252529 */
+  /* Edges: white at 8% and 14%, so they sit on any layer. */
+  --line: oklch(1 0 0 / 0.08);
+  --line-2: oklch(1 0 0 / 0.14);
+  /* White at 38%: 3.6:1 on a card. */
+  --input-line: oklch(1 0 0 / 0.38);
+  --ink: oklch(0.9707 0.0027 286.35); /* #f5f5f7 */
+  --muted: oklch(0.6819 0.0102 286.13); /* #98989f */
+  --nav: oklch(0.8312 0.0069 286.25); /* #c7c7cc */
+  /* Brand amber, a little softer and darker on a dark page. on-amber text
+     on it is 7.1:1, 6.2:1 on hover. */
+  --amber: oklch(0.7125 0.1427 74.45); /* #d6931f */
+  --amber-hover: oklch(0.6759 0.1348 74.76); /* #c7891d */
+  --amber-text: oklch(0.7819 0.1585 72.33); /* #f5a524 */
+  --amber-text-strong: oklch(0.7819 0.1585 72.33); /* #f5a524 */
+  --amber-bg: oklch(0.2602 0.0426 83.11); /* #2e2209 */
+  --red: oklch(0.7116 0.1812 22.84); /* #ff6b6b */
+  --red-bg: oklch(0.2372 0.0373 17.48); /* #2e1718 */
+  /* Sage, lighter for a dark page: 6.7:1 as a graphic, paid text 9.0:1. */
+  --sage: oklch(0.6871 0.058 129.45); /* #8fa27c */
+  --sage-bg: oklch(0.2483 0.0249 135.37); /* #1c2418 */
+  --paid: oklch(0.7683 0.0549 128.78); /* #a9bb96 */
+  --on-paid: oklch(0.208 0.0212 133.19); /* #141a10 */
   --card-shadow: none;
   --lift-shadow: none;
-  --pop-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.7);
-  --sheet-shadow: 0 -12px 40px -12px rgba(0, 0, 0, 0.7);
-  --float-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.8);
-  --scrim: rgba(0, 0, 0, 0.6);
+  --pop-shadow: 0 16px 40px -12px oklch(0 0 0 / 0.7);
+  --sheet-shadow: 0 -12px 40px -12px oklch(0 0 0 / 0.7);
+  --float-shadow: 0 10px 30px -12px oklch(0 0 0 / 0.8);
+  --scrim: oklch(0 0 0 / 0.6);
 
-  --hero: #131315;
-  --hero-border: #242427;
-  --hero-chip: #232327;
+  --hero: oklch(0.1921 0.004 286.02); /* #141416 */
+  --hero-border: var(--line);
+  --hero-chip: oklch(0.2661 0.0074 285.89); /* #252529 */
 
-  --flow-income: #34c38f;
-  --flow-bnpl: #f5a524;
+  --flow-bnpl: oklch(0.7819 0.1585 72.33); /* #f5a524 */
   --flow-mix: 32%;
 
-  --provider-affirm: #5b8def;
-  --provider-zip: #94a3b8;
-  --provider-afterpay: #5ee0b5;
-  --provider-klarna: #ff9bbf;
-  --provider-paypal: #a9c6f7;
-  --provider-sezzle: #5fc4d8;
-  --provider-other: #c2aa92;
+  --provider-affirm: oklch(0.76 0.11 52); /* #e99d6e */
+  --provider-zip: oklch(0.7 0.016 70); /* #a59d94 */
+  --provider-afterpay: oklch(0.78 0.1 122); /* #acc279 */
+  --provider-klarna: oklch(0.78 0.11 3); /* #f299b0 */
+  --provider-paypal: oklch(0.9 0.008 70); /* #e1ddd8 */
+  --provider-sezzle: oklch(0.82 0.1 92); /* #dbc276 */
+  --provider-other: oklch(0.72 0.05 55); /* #be9d87 */
 
-  --avatar-afterpay-bg: #173f35;
-  --avatar-afterpay-fg: #8ff0cf;
-  --avatar-klarna-bg: #4a2434;
-  --avatar-klarna-fg: #ffc2d6;
-  --avatar-affirm-bg: #1b2b4d;
-  --avatar-affirm-fg: #a9c3fa;
-  --avatar-paypal-bg: #1b2440;
-  --avatar-paypal-fg: #bfd2f7;
-  --avatar-sezzle-bg: #133a44;
-  --avatar-sezzle-fg: #9be3f2;
-  --avatar-zip-bg: #2a2f37;
-  --avatar-zip-fg: #cbd5e1;
-  --avatar-other-bg: #3a3029;
-  --avatar-other-fg: #e3d2c1;
+  --avatar-affirm-bg: oklch(0.3 0.045 52); /* #402718 */
+  --avatar-affirm-fg: oklch(0.88 0.07 52); /* #fecbae */
+  --avatar-zip-bg: oklch(0.3 0.009 70); /* #312d29 */
+  --avatar-zip-fg: oklch(0.88 0.014 70); /* #ded6ce */
+  --avatar-afterpay-bg: oklch(0.3 0.045 122); /* #2a3117 */
+  --avatar-afterpay-fg: oklch(0.88 0.07 122); /* #cfdfac */
+  --avatar-klarna-bg: oklch(0.3 0.045 3); /* #41242c */
+  --avatar-klarna-fg: oklch(0.88 0.07 3); /* #ffc5d3 */
+  --avatar-paypal-bg: oklch(0.3 0.0054 70); /* #302d2b */
+  --avatar-paypal-fg: oklch(0.88 0.0084 70); /* #dbd7d2 */
+  --avatar-sezzle-bg: oklch(0.3 0.045 92); /* #362d11 */
+  --avatar-sezzle-fg: oklch(0.88 0.07 92); /* #e8d7a3 */
+  --avatar-other-bg: oklch(0.3 0.0225 55); /* #372b23 */
+  --avatar-other-fg: oklch(0.88 0.035 55); /* #ebd2c2 */
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -840,6 +853,12 @@ html[data-page-transition]::view-transition-new(page-footer) {
 @utility surface {
   @apply rounded-xl border border-line bg-surface text-ink shadow-card;
 }
+/* The quieter, warm panel (surface-warm, #f8f6ee in light mode): empty
+   states and the landing page's preview frame. No shadow: it doesn't hold
+   anything to press. */
+@utility surface-quiet {
+  @apply rounded-xl border border-line bg-surface-warm text-ink;
+}
 
 /* Squircle corners, where the browser has them (Chrome 139 and later; not
    Safari or Firefox yet). Plain border-radius above is the baseline. A
@@ -895,33 +914,28 @@ html[data-page-transition]::view-transition-new(page-footer) {
 }
 
 /* Text Morph (components/ui/text-morph.tsx): a changed value. The old text
-   blurs out and fades as the new one comes into focus in the same place.
-   The blur stays small (4px) so it reads as a change of focus, not a glow. */
-@keyframes morph-out {
-  from {
-    opacity: 1;
-    filter: blur(0);
-  }
-  to {
-    opacity: 0;
-    filter: blur(4px);
-  }
-}
-@keyframes morph-in {
-  from {
-    opacity: 0;
-    filter: blur(4px);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-  }
-}
+   fades and lifts 0.15em as the new one fades up into the same place, on
+   --motion-base. Transitions from @starting-style, not keyframes, so a
+   change that lands mid-way simply carries on from where it is. No blur. */
 @utility morph-out {
-  animation: morph-out var(--motion-base) var(--motion-ease) both;
+  opacity: 0;
+  translate: 0 -0.15em;
+  transition:
+    opacity var(--motion-base) var(--motion-ease),
+    translate var(--motion-base) var(--motion-ease);
+  @starting-style {
+    opacity: 1;
+    translate: 0 0;
+  }
 }
 @utility morph-in {
-  animation: morph-in var(--motion-base) var(--motion-ease) both;
+  transition:
+    opacity var(--motion-base) var(--motion-ease),
+    translate var(--motion-base) var(--motion-ease);
+  @starting-style {
+    opacity: 0;
+    translate: 0 0.15em;
+  }
 }
 
 /* Signature (components/ui/signature.tsx): each letter's mask stroke draws

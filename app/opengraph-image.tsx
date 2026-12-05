@@ -13,18 +13,20 @@ export const alt =
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// Dark-mode tokens (app/globals.css).
+// Dark-mode tokens (app/globals.css), as the hex fallbacks written beside
+// them: the image renderer doesn't read OKLCH. LINE is the white-at-8% edge
+// as it looks on a card.
 const PAGE = "#0A0A0B";
-const SURFACE = "#131315";
-const SURFACE_2 = "#1B1B1E";
-const LINE = "#242427";
-const INK = "#EDEDEE";
-const MUTED = "#9D9DA5";
+const SURFACE = "#141416";
+const SURFACE_2 = "#1C1C1F";
+const LINE = "#272729";
+const INK = "#F5F5F7";
+const MUTED = "#98989F";
 const AMBER = "#F59E0B";
 const RED = "#FF6B6B";
 const RED_BG = "#2E1718";
-const GREEN = "#34C38F";
-const GREEN_BG = "#10291F";
+const SAGE = "#8FA27C";
+const SAGE_BG = "#1C2418";
 
 /** The logo (components/logo-mark.tsx): 36×32 units, 3-unit corners. */
 function Logo({ scale }: { scale: number }) {
@@ -110,9 +112,9 @@ const TILES = [
     amount: "$811.52",
     amountColor: INK,
     context: "of $1,150.00 after BNPL",
-    chipBg: GREEN_BG,
+    chipBg: SAGE_BG,
     icon: (
-      <Icon color={GREEN}>
+      <Icon color={SAGE}>
         <path d="M4 7.5V6a2 2 0 0 1 2-2h11" />
         <rect x="3" y="7" width="18" height="13" rx="3" />
         <path d="M16.5 13.5h1.5" />

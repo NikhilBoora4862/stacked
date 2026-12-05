@@ -54,7 +54,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-3.5 bottom-[max(24px,env(safe-area-inset-bottom))] z-30 mx-auto grid h-[72px] max-w-[420px] grid-cols-5 rounded-2xl border border-line bg-surface/95 p-1.5 text-xs font-semibold shadow-float backdrop-blur lg:hidden"
+      className="fixed inset-x-3.5 bottom-[max(24px,env(safe-area-inset-bottom))] z-30 mx-auto grid h-[72px] max-w-[420px] grid-cols-5 rounded-2xl border border-line bg-surface p-1.5 text-xs font-semibold shadow-float lg:hidden"
     >
       {/* The current item's highlight slides between items: a fifth of the
           nav's inner width each. */}

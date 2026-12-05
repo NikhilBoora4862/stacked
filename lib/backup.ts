@@ -1,4 +1,5 @@
 import { isDateInRange, isISODate } from "./dates";
+import { formatDueDate } from "./format";
 import { PAY_FREQUENCIES } from "./pay-schedule-form";
 import { PLAN_TYPES, PROVIDERS } from "./plan-form";
 import { generatePayments } from "./schedule";
@@ -94,6 +95,61 @@ export function summarize(data: BackupData): string {
   return parts.length === 1
     ? parts[0]
     : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+}
+
+/**
+ * A backup made before subscriptions existed has no subscriptions section.
+ * Importing it replaces everything else and leaves the user's own
+ * subscriptions as they are. A section that's there, even an empty one,
+ * replaces them like the rest.
+ */
+export function keepsSubscriptions(data: BackupData): boolean {
+  return data.subscriptions === undefined;
+}
+
+export const KEEPS_SUBSCRIPTIONS_NOTE =
+  "This backup doesn't include subscriptions. Yours will stay as they are.";
+
+/** The part of `current` an import of `incoming` replaces. */
+export function replacedByImport(
+  current: BackupData,
+  incoming: BackupData,
+): BackupData {
+  return keepsSubscriptions(incoming)
+    ? { ...current, subscriptions: undefined }
+    : current;
+}
+
+function hasAnything(data: BackupData): boolean {
+  return (
+    data.plans.length > 0 ||
+    (data.subscriptions?.length ?? 0) > 0 ||
+    data.paySchedule !== null
+  );
+}
+
+/**
+ * The import confirmation: what gets replaced with what, and, only for a
+ * backup with no subscriptions section, the note that they stay.
+ */
+export function importConfirmation(
+  current: BackupData,
+  incoming: BackupData,
+  exportedOn: string | null,
+  today: string,
+): { text: string; note: string | null } {
+  const replaced = replacedByImport(current, incoming);
+  const from = exportedOn
+    ? `a backup made ${formatDueDate(exportedOn, today)}`
+    : "this backup";
+  return {
+    text: `${
+      hasAnything(replaced)
+        ? `Your ${summarize(replaced)} will be replaced with`
+        : "This will load"
+    } ${summarize(incoming)} from ${from}. You can undo it for a few seconds afterwards; export first if you want to keep a copy.`,
+    note: keepsSubscriptions(incoming) ? KEEPS_SUBSCRIPTIONS_NOTE : null,
+  };
 }
 
 class BackupError extends Error {}
@@ -404,10 +460,13 @@ export function parseBackup(raw: string): ParseBackupResult {
     if ((json.subscriptions?.length ?? 0) > MAX_SUBSCRIPTIONS) {
       fail("That backup has too many subscriptions.");
     }
-    const subscriptions = (json.subscriptions ?? []).map(
+    // No section at all (a file from before subscriptions) stays absent, so
+    // the import leaves the user's subscriptions alone. See keepsSubscriptions.
+    const subscriptions: Subscription[] | undefined = json.subscriptions?.map(
       (v: unknown, i: number) => parseSubscription(v, i),
     );
-    if (new Set(subscriptions.map((x) => x.id)).size !== subscriptions.length) {
+    const subIds = new Set(subscriptions?.map((x) => x.id));
+    if (subscriptions && subIds.size !== subscriptions.length) {
       fail("That backup has two subscriptions with the same id.");
     }
 
@@ -420,10 +479,16 @@ export function parseBackup(raw: string): ParseBackupResult {
 
     return {
       ok: true,
-      data: { plans, paymentStatuses, extraPayments, paySchedule, subscriptions },
+      data: {
+        plans,
+        paymentStatuses,
+        extraPayments,
+        paySchedule,
+        ...(subscriptions && { subscriptions }),
+      },
       summary: {
         planCount: plans.length,
-        subscriptionCount: subscriptions.length,
+        subscriptionCount: subscriptions?.length ?? 0,
         hasPaySchedule: paySchedule !== null,
         exportedOn,
       },

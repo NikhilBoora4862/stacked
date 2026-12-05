@@ -543,13 +543,15 @@ describe("backups across the upgrade", () => {
     db.close();
   });
 
-  it("restores an old backup over subscriptions by clearing them (it replaces everything)", async () => {
+  it("restores an old backup over subscriptions without touching them", async () => {
     const db = new StackedDB(fresh("old-over-new"));
     await replaceAllData({ ...userData, subscriptions }, db);
     const parsed = parseBackup(oldBackupFile);
     if (!parsed.ok) throw new Error(parsed.error);
     await replaceAllData(parsed.data, db);
-    expect((await readAllData(db)).subscriptions).toEqual([]);
+    expect(byKey((await readAllData(db)).subscriptions!, (s) => s.id)).toEqual(
+      byKey(subscriptions, (s) => s.id),
+    );
     db.close();
   });
 
@@ -665,5 +667,97 @@ describe("sample mode across the upgrade", () => {
     const back = await readAllData(new StackedDB(real));
     expect(back.plans.some((p) => p.id.startsWith("demo-"))).toBe(false);
     expect(back.subscriptions).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Import: subscriptions are kept or replaced by whether the file has them
+// ---------------------------------------------------------------------------
+
+describe("importing keeps or replaces subscriptions", () => {
+  /** A smaller, different set of data, as in a backup from another day. */
+  const nike = planById("plan-nike");
+  const backupData: BackupData = {
+    plans: [nike],
+    paymentStatuses: ownStatuses(nike.id),
+    extraPayments: [],
+    paySchedule: { frequency: "weekly", nextPayDate: "2026-12-05", netPayCents: 61000 },
+  };
+
+  async function storeWithEverything(label: string) {
+    const name = fresh(label);
+    const db = new StackedDB(name);
+    await replaceAllData({ ...userData, subscriptions }, db);
+    return { name, db, current: await readAllData(db) };
+  }
+
+  it("a backup with no subscriptions section replaces everything else and keeps subscriptions exactly", async () => {
+    const { name, db, current } = await storeWithEverything("keep");
+    const subsBefore = (await rawDump(name)).subscriptions;
+
+    const file = JSON.stringify({
+      app: "stacked",
+      version: 1,
+      exportedAt: "2026-10-01T09:00:00.000Z",
+      ...backupData,
+    });
+    const parsed = parseBackup(file);
+    if (!parsed.ok) throw new Error(parsed.error);
+    await replaceAllData(parsed.data, db);
+
+    const after = await readAllData(db);
+    expect(after.plans).toEqual([nike]);
+    expect(after.paymentStatuses).toEqual(ownStatuses(nike.id));
+    expect(after.extraPayments).toEqual([]);
+    expect(after.paySchedule).toEqual(backupData.paySchedule);
+    expect((await rawDump(name)).subscriptions).toEqual(subsBefore);
+
+    // Undo (what the toast runs) puts back exactly what was there.
+    await replaceAllData(current, db);
+    expect(await readAllData(db)).toEqual(current);
+    db.close();
+  });
+
+  it("a backup with a subscriptions section replaces them along with the rest", async () => {
+    const { db, current } = await storeWithEverything("replace");
+    const theirs: Subscription[] = [
+      {
+        id: "sub-gym",
+        name: "PureGym",
+        priceCents: 2499,
+        cycle: "monthly",
+        nextRenewal: "2026-12-10",
+        status: "active",
+        category: "fitness",
+        priceHistory: [{ date: "2026-06-10", priceCents: 2499 }],
+        createdAt: "2026-06-10T12:00:00.000Z",
+      },
+    ];
+    const parsed = parseBackup(
+      serializeBackup(
+        buildBackupFile({ ...backupData, subscriptions: theirs }, "2026-10-01T09:00:00.000Z"),
+      ),
+    );
+    if (!parsed.ok) throw new Error(parsed.error);
+    await replaceAllData(parsed.data, db);
+
+    const after = await readAllData(db);
+    expect(after.plans).toEqual([nike]);
+    expect(after.paySchedule).toEqual(backupData.paySchedule);
+    expect(after.subscriptions).toEqual(theirs);
+
+    // An empty section is still a section: it clears them.
+    const empty = parseBackup(
+      serializeBackup(
+        buildBackupFile({ ...backupData, subscriptions: [] }, "2026-10-01T09:00:00.000Z"),
+      ),
+    );
+    if (!empty.ok) throw new Error(empty.error);
+    await replaceAllData(empty.data, db);
+    expect((await readAllData(db)).subscriptions).toEqual([]);
+
+    await replaceAllData(current, db);
+    expect(await readAllData(db)).toEqual(current);
+    db.close();
   });
 });

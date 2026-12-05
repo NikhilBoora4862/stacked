@@ -10,6 +10,7 @@ import { MorphingText } from "@/components/ui/text-morph";
 import {
   backupFileName,
   buildBackupFile,
+  importConfirmation,
   MAX_BACKUP_BYTES,
   parseBackup,
   serializeBackup,
@@ -18,7 +19,7 @@ import {
 } from "@/lib/backup";
 import { lastBackupText, readLastBackup, saveLastBackup } from "@/lib/last-backup";
 import { isDemoMode } from "@/lib/db";
-import { formatDueDate, todayISO } from "@/lib/format";
+import { todayISO } from "@/lib/format";
 import {
   EXPORT_FAILED,
   FILE_READ_FAILED,
@@ -118,11 +119,9 @@ export function DataView() {
     }
   }
 
-  const hasCurrent =
-    pending &&
-    (pending.current.plans.length > 0 ||
-      (pending.current.subscriptions?.length ?? 0) > 0 ||
-      pending.current.paySchedule);
+  const confirmation = pending
+    ? importConfirmation(pending.current, pending.data, pending.exportedOn, today)
+    : null;
 
   // Tablet and up: export and import side by side, buttons lined up.
   return (
@@ -216,19 +215,8 @@ export function DataView() {
         open={pending !== null}
         onOpenChange={(open) => !open && setPending(null)}
         title="Replace your data?"
-        description={
-          pending
-            ? `${
-                hasCurrent
-                  ? `Your ${summarize(pending.current)} will be replaced with`
-                  : "This will load"
-              } ${summarize(pending.data)} from ${
-                pending.exportedOn
-                  ? `a backup made ${formatDueDate(pending.exportedOn, today)}`
-                  : "this backup"
-              }. You can undo it for a few seconds afterwards; export first if you want to keep a copy.`
-            : ""
-        }
+        description={confirmation?.text ?? ""}
+        note={confirmation?.note}
         confirmLabel="Replace my data"
         onConfirm={confirmImport}
       />

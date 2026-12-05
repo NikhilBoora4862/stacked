@@ -17,6 +17,7 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
+  note,
   confirmLabel,
   onConfirm,
 }: {
@@ -24,6 +25,8 @@ export function ConfirmDialog({
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
+  /** An extra line under the description, part of what's announced. */
+  note?: string | null;
   confirmLabel: string;
   onConfirm: () => void;
 }) {
@@ -32,7 +35,10 @@ export function ConfirmDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          <AlertDialogDescription>
+            {description}
+            {note && <span className="mt-2 block">{note}</span>}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel className="h-11 text-base">Cancel</AlertDialogCancel>

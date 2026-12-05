@@ -122,16 +122,23 @@ describe("subscriptions in the store", () => {
     db.close();
   });
 
-  it("exports them oldest first, and a restore replaces them", async () => {
+  it("exports them oldest first; a restore replaces them only if it has them", async () => {
     const db = new StackedDB(fresh());
     const older = { ...netflix, id: "s0", name: "iCloud+", createdAt: "2025-01-01T00:00:00.000Z" };
     await putSubscription(netflix, db);
     await putSubscription(older, db);
     expect((await readAllData(db)).subscriptions?.map((s) => s.id)).toEqual(["s0", "s1"]);
 
-    // A backup from before subscriptions existed clears them: it's a restore.
+    // A backup from before subscriptions existed leaves them as they are.
     await replaceAllData(
       { plans: [plan], paymentStatuses: [], paySchedule: null },
+      db,
+    );
+    expect((await readAllData(db)).subscriptions?.map((s) => s.id)).toEqual(["s0", "s1"]);
+
+    // One with a section, even an empty one, replaces them.
+    await replaceAllData(
+      { plans: [plan], paymentStatuses: [], paySchedule: null, subscriptions: [] },
       db,
     );
     expect((await readAllData(db)).subscriptions).toEqual([]);

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   backupFileName,
   buildBackupFile,
+  importConfirmation,
+  keepsSubscriptions,
+  KEEPS_SUBSCRIPTIONS_NOTE,
   MAX_BACKUP_BYTES,
   parseBackup,
   serializeBackup,
@@ -166,11 +169,23 @@ describe("parseBackup", () => {
   it("imports files made before subscriptions existed", () => {
     const f = file();
     delete f.subscriptions;
-    expect(parse(f)).toMatchObject({
+    const r = parse(f);
+    expect(r).toMatchObject({
       ok: true,
-      data: { subscriptions: [], plans: data.plans },
+      data: { plans: data.plans },
       summary: { subscriptionCount: 0 },
     });
+    // No section stays no section, so the import keeps the user's own.
+    if (!r.ok) throw new Error(r.error);
+    expect("subscriptions" in r.data).toBe(false);
+    expect(keepsSubscriptions(r.data)).toBe(true);
+  });
+
+  it("keeps an empty subscriptions section, which replaces them", () => {
+    const r = parse({ ...file(), subscriptions: [] });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.data.subscriptions).toEqual([]);
+    expect(keepsSubscriptions(r.data)).toBe(false);
   });
 
   it("rejects a subscription with a bad cycle, status, price or date", () => {
@@ -314,5 +329,45 @@ describe("parseBackup", () => {
     const f = file();
     Object.assign(f.paySchedule, patch);
     expectError(f, message);
+  });
+});
+
+describe("import confirmation", () => {
+  const TODAY = "2026-12-03";
+  const old: BackupData = { plans: [plan()], paymentStatuses: [], paySchedule: null };
+
+  it("says subscriptions stay, and leaves them out of what's replaced, for a backup without them", () => {
+    expect(importConfirmation(data, old, "2026-11-30", TODAY)).toEqual({
+      text:
+        "Your 2 plans and a pay schedule will be replaced with 1 plan from a backup made Nov 30. " +
+        "You can undo it for a few seconds afterwards; export first if you want to keep a copy.",
+      note: "This backup doesn't include subscriptions. Yours will stay as they are.",
+    });
+    expect(KEEPS_SUBSCRIPTIONS_NOTE).toBe(
+      "This backup doesn't include subscriptions. Yours will stay as they are.",
+    );
+  });
+
+  it("has no note when the backup has a subscriptions section, even an empty one", () => {
+    const withSubs = importConfirmation(data, data, null, TODAY);
+    expect(withSubs.note).toBeNull();
+    expect(withSubs.text).toMatch(
+      /^Your 2 plans, 1 subscription and a pay schedule will be replaced with 2 plans, 1 subscription and a pay schedule from this backup\./,
+    );
+    const empty = importConfirmation(data, { ...old, subscriptions: [] }, null, TODAY);
+    expect(empty.note).toBeNull();
+    expect(empty.text).toMatch(/^Your 2 plans, 1 subscription and a pay schedule will be replaced/);
+  });
+
+  it("says it will load, when only subscriptions are stored and they're kept", () => {
+    const onlySubs: BackupData = {
+      plans: [],
+      paymentStatuses: [],
+      paySchedule: null,
+      subscriptions: [subscription()],
+    };
+    const c = importConfirmation(onlySubs, old, null, TODAY);
+    expect(c.text).toMatch(/^This will load 1 plan from this backup\./);
+    expect(c.note).toBe(KEEPS_SUBSCRIPTIONS_NOTE);
   });
 });

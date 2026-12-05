@@ -1,4 +1,4 @@
-import type { BackupData } from "./backup";
+import { keepsSubscriptions, type BackupData } from "./backup";
 import { getDb, PAY_SCHEDULE_ID, type StackedDB } from "./db";
 import { todayISO } from "./format";
 import type {
@@ -213,7 +213,8 @@ export async function readAllData(
 /**
  * Replaces all plans, statuses, extra payments, the pay schedule and
  * subscriptions in one transaction: on any failure nothing changes. A
- * backup made before subscriptions existed clears them (it's a restore).
+ * backup made before subscriptions existed (no `subscriptions` at all)
+ * leaves the stored subscriptions as they are; an empty list clears them.
  */
 export async function replaceAllData(
   data: BackupData,
@@ -234,13 +235,13 @@ export async function replaceAllData(
         db.paymentStatuses.clear(),
         db.extraPayments.clear(),
         db.paySchedule.clear(),
-        db.subscriptions.clear(),
+        keepsSubscriptions(data) ? undefined : db.subscriptions.clear(),
       ]);
       await db.plans.bulkAdd(data.plans);
       await db.paymentStatuses.bulkAdd(data.paymentStatuses);
       await db.extraPayments.bulkAdd(data.extraPayments ?? []);
       if (data.paySchedule) await savePaySchedule(data.paySchedule, db);
-      await db.subscriptions.bulkAdd(data.subscriptions ?? []);
+      if (data.subscriptions) await db.subscriptions.bulkAdd(data.subscriptions);
     },
   );
 }

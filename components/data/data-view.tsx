@@ -6,6 +6,7 @@ import { FeedbackLink } from "@/components/feedback-link";
 import { importWithUndo } from "@/components/plan-actions";
 import { ConfirmDialog } from "@/components/plans/confirm-dialog";
 import { Button } from "@/components/ui/button";
+import { MorphingText } from "@/components/ui/text-morph";
 import {
   backupFileName,
   buildBackupFile,
@@ -15,6 +16,7 @@ import {
   summarize,
   type BackupData,
 } from "@/lib/backup";
+import { lastBackupText, readLastBackup, saveLastBackup } from "@/lib/last-backup";
 import { isDemoMode } from "@/lib/db";
 import { formatDueDate, todayISO } from "@/lib/format";
 import {
@@ -40,6 +42,7 @@ export function DataView() {
     text: string;
   } | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [lastBackup, setLastBackup] = useState(() => readLastBackup());
   const fileInput = useRef<HTMLInputElement>(null);
 
   async function handleExport() {
@@ -57,6 +60,8 @@ export function DataView() {
       a.download = backupFileName(today);
       a.click();
       URL.revokeObjectURL(url);
+      saveLastBackup(today);
+      setLastBackup(today);
       setMessage({ tone: "ok", text: `Exported ${summarize(data)}.` });
     } catch {
       setMessage({ tone: "error", text: EXPORT_FAILED });
@@ -153,6 +158,11 @@ export function DataView() {
             >
               <DownloadIcon strokeWidth={1.8} /> Export my data
             </Button>
+            {/* Morphs to "today" when an export is made. */}
+            <MorphingText
+              text={lastBackupText(lastBackup, today)}
+              className="mt-2 block text-center text-[13px] text-muted"
+            />
           </div>
         </section>
 

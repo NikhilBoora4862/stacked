@@ -3,7 +3,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * "Send feedback": the GitHub issues page, in a new tab. A plain text link
- * (no icon), 44px tall to tap; on About and Your data.
+ * (no icon), 44px tall to tap; on About and Your data. A faint resting
+ * underline, and the full one draws left to right on hover or keyboard
+ * focus (.link-draw).
  */
 export function FeedbackLink({ className }: { className?: string }) {
   return (
@@ -12,11 +14,12 @@ export function FeedbackLink({ className }: { className?: string }) {
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "inline-flex min-h-11 items-center justify-self-start text-sm font-semibold text-amber-text underline underline-offset-4",
+        "link-draw-host inline-flex min-h-11 items-center justify-self-start text-sm font-semibold text-amber-text",
         className,
       )}
     >
-      Send feedback<span className="sr-only"> (opens in a new tab)</span>
+      <span className="link-draw link-draw-rest">Send feedback</span>
+      <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
 }

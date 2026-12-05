@@ -324,7 +324,7 @@ when the split changes.)
       the tile and the phone card, Left from Friday's check, the phone's
       "$811.52 left", the subscriptions monthly total) and on short values
       that change in place (a plan card's amount left, a subscription's
-      price, renewal line and price change).
+      price, renewal line and price change, "Last backup").
     - `OrbitCardStack`: the next five renewals on Subscriptions as a small
       stack that fans along an arc. With a mouse it opens on hover; by
       keyboard on focus (arrows move, Esc closes); on a phone on a tap,
@@ -584,6 +584,13 @@ About page says the same in plain text under the link to the paper. The
 date is `PUBLISHED` in `lib/site.ts`, formatted with `formatDateWithYear`
 (always with the year); the sitemap's lastModified uses it. Nothing updates
 it automatically. `<meta name="author">` comes from the metadata export.
+
+"Send feedback" (About and Your data) is a 44px-tall text link with a faint
+resting underline; the full underline draws left to right on hover or
+keyboard focus (`link-draw`). On Your data, under Export my data: "Last
+backup: never", "Last backup: today" or "Last backup: Nov 20", the day this
+browser last exported (`lib/last-backup.ts`, kept in localStorage beside
+the theme; importing or sample data don't change it).
 
 ## Store avatars
 

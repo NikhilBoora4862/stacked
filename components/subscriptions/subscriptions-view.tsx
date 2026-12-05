@@ -1,5 +1,6 @@
 "use client";
 
+import { ChargesTrendCard } from "./charges-trend-card";
 import { TrendingUpIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -194,6 +195,8 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
           </Tile>
         ))}
       </TileGrid>
+
+      <ChargesTrendCard subs={subs} today={today} />
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(430px,100%),1fr))] items-start gap-4">
         <section

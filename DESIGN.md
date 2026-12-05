@@ -500,6 +500,36 @@ when the split changes.)
   pointer; a field's pressed state is its focus. The flow chart and the
   subscription stack react to hover in script (`data-hover="js"`).
 
+## Trend charts
+
+`TrendCard` (`components/ui/trend-chart.tsx`; series, geometry, peak and
+words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
+
+- **Parts:** the title and, on the right, the headline total of the whole
+  line (17px bold, tabular); one line of caption; the line, 56px tall and
+  as wide as the card; the first and last labels under it ("This week" …
+  "Week of Jan 17, 2027", "This month" … "Nov 2027"); then the peak in
+  words ("Highest: $280.99, week of Dec 6").
+- **The line:** 2px, `amber-text` (the graphic amber, 3:1 or more on the
+  card in both themes), round caps and joins, over a 1px `line-2` baseline
+  for zero. Zero sits on the baseline and the highest point 6px below the
+  top. The box stretches to the card (`preserveAspectRatio="none"`) with a
+  non-scaling stroke, so the line stays 2px at any width.
+- **The peak:** a 10px `amber-text` dot ringed in the card colour, on the
+  first highest point; none when everything is zero.
+- **Motion:** when the page was opened by a user action (a navigation in
+  this tab) the line draws in left to right (`trend-draw`: a clip from
+  `@starting-style`, over `--motion-slow`), the dot fades in as it lands,
+  and the headline counts up from zero once (`useCountUpOnce`). When the
+  data changes (a payment marked paid, a subscription cancelled) the line
+  draws again; the headline simply shows the new total. A page load shows
+  everything finished. Reduced motion: always finished.
+- **Never:** a glow, a gradient fill under the line, a dark or navy card,
+  gridlines, or a tooltip you need to read the numbers.
+- **Screen readers:** the chart is one image whose label reads the span,
+  each week or month with money in it, and the peak; the labels under it
+  are hidden from them, since the label already says it.
+
 ## Plan form
 
 - **Store** is a combobox that takes any text (`components/plans/store-field.tsx`,
@@ -619,6 +649,11 @@ width it gets (a container query): 4 across from 880px, 2 from 400px,
 otherwise 1, never 3 and an orphan; 14px gap. Each tile:
 label, a tinted 34px icon chip, the 27px amount, one line of context.
 
+**Due by week** (`DueTrendCard`, a trend chart, below): what's due each
+Sunday-start week for the next 8 weeks, paid payments left out, missed ones
+kept. At the top of the right-hand column on a wide screen; on a phone,
+after Before payday.
+
 **Paycheck flow chart** (`lib/paycheck-flow.ts`, `PaycheckFlowCard`): the
 next two paychecks, split into Buy Now, Pay Later and what's left, and BNPL
 split by provider. Plain SVG, no chart library.
@@ -679,6 +714,10 @@ words come from `lib/subscriptions.ts`; the page only lays them out.
   from `buildSubscriptionTiles`): Monthly total, Next renewal, Trials ending
   (what they'll add a month), Price rises (what the last 30 days' rises add
   a year). `compact`: two across even on a phone, four from 880px.
+- **Charges by month** (`ChargesTrendCard`, a trend chart, below): what
+  subscriptions will charge each calendar month for the next 12, this
+  month from today on. A yearly renewal stands out as the peak; a trial
+  counts from the day it ends; paused and cancelled ones count nothing.
 - **Renewing soon** (the next 30 days, with their total) beside **Free
   trials** and **Price changes**, 430px each or more, else stacked.
 - **All subscriptions**: a card each, sorted (active ones and trials by

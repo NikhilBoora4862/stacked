@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countUpStart, interpolateCents } from "@/lib/count-up";
+import { countFromZero, countUpStart, interpolateCents } from "@/lib/count-up";
 import { easeMotion } from "@/lib/motion";
 
 describe("interpolateCents", () => {
@@ -46,5 +46,24 @@ describe("countUpStart", () => {
   });
   it("starts from the amount shown last time", () => {
     expect(countUpStart(500, 300)).toBe(500);
+  });
+});
+
+describe("countFromZero", () => {
+  const linear = (t: number) => t;
+  it("starts at zero and ends exactly on the value", () => {
+    expect(countFromZero(53271, 0, linear)).toBe(0);
+    expect(countFromZero(53271, 0.5, linear)).toBe(26636);
+    expect(countFromZero(53271, 1, linear)).toBe(53271);
+    expect(countFromZero(53271, 1.4, linear)).toBe(53271);
+  });
+
+  it("eases, and lands on a value that changed mid-count", () => {
+    expect(countFromZero(1000, 0.5, (t) => t * t)).toBe(250);
+    expect(countFromZero(120, 1, linear)).toBe(120);
+  });
+
+  it("never goes below zero for a negative progress", () => {
+    expect(countFromZero(1000, -0.2, linear)).toBe(0);
   });
 });

@@ -20,6 +20,7 @@ import { usePaySchedule, usePlans, useSubscriptions } from "@/lib/hooks";
 import { upcomingPayDates } from "@/lib/schedule";
 import { COMING_UP_ID, ComingUpCard } from "./coming-up-card";
 import { EmptyState } from "./empty-state";
+import { DueTrendCard } from "./due-trend-card";
 import { PaycheckFlowCard } from "./paycheck-flow-card";
 import { PhoneDashboard } from "./phone-dashboard";
 import { PlansRingsCard } from "./plans-rings-card";
@@ -94,6 +95,7 @@ export function Dashboard() {
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(430px,100%),1fr))] items-start gap-4">
               <ComingUpCard groups={comingUp(plans, today)} today={today} />
               <div className="flex flex-col gap-4">
+                <DueTrendCard items={plans} today={today} />
                 <PlansRingsCard plans={progress} />
                 <SubscriptionsCard subs={subs} today={today} />
               </div>
@@ -112,6 +114,7 @@ export function Dashboard() {
               from: schedule ? upcomingPayDates(schedule, today, 1)[0] : today,
             })}
             schedule={schedule}
+            trend={<DueTrendCard items={plans} today={today} className="mt-[18px]" />}
             subscriptions={
               <SubscriptionsCard subs={subs} today={today} className="mt-[18px]" />
             }

@@ -1037,6 +1037,18 @@ html[data-sample] .sample-pill-placeholder {
   }
 }
 
+/* Trend charts (components/ui/trend-chart.tsx): the amber line draws in
+   left to right over --motion-slow, revealed by a clip from @starting-style,
+   when the chart opens by a user action or its data changes; the peak dot
+   fades in as the line reaches the end. Never on a page load. */
+.trend-draw {
+  clip-path: inset(-4px -4px -4px -4px);
+  transition: clip-path var(--motion-slow) var(--motion-ease);
+  @starting-style {
+    clip-path: inset(-4px 100% -4px -4px);
+  }
+}
+
 /* Paycheck commitment bars: a segment eases to its new width when the split
    changes. Only once the bar is ready (a frame after it first paints) does a
    newly added provider grow in from nothing, so nothing moves on load. */

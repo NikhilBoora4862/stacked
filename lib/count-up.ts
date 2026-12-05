@@ -29,3 +29,16 @@ export function countUpStart(
     ? undefined
     : remembered;
 }
+
+/**
+ * A count up from zero, part-way through: `progress` is linear time (0..1),
+ * eased with `ease`. Exactly `value` once progress reaches 1, so a value
+ * that changes mid-count lands on the new one.
+ */
+export function countFromZero(
+  value: number,
+  progress: number,
+  ease: (t: number) => number,
+): number {
+  return progress >= 1 ? value : interpolateCents(0, value, ease(Math.max(0, progress)));
+}

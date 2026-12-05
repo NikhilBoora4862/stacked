@@ -179,3 +179,28 @@ describe("interruptible motion", () => {
     expect(css).toMatch(/--motion-stagger-tight: 35ms;/);
   });
 });
+
+describe("trend charts", () => {
+  const chart = readFileSync(join(process.cwd(), "components/ui/trend-chart.tsx"), "utf8");
+
+  it("draws the line with a clip transition from @starting-style, on --motion-slow", () => {
+    const start = css.indexOf(".trend-draw {");
+    expect(start).toBeGreaterThan(-1);
+    const body = css.slice(start, css.indexOf("\n}", start));
+    expect(body).toContain("@starting-style");
+    expect(body).toContain("transition: clip-path var(--motion-slow) var(--motion-ease)");
+  });
+
+  it("draws only after a navigation or a data change, never on a page load", () => {
+    expect(chart).toContain("arrivedByNavigation(pathname)");
+    expect(chart).toContain("const draw = opened || changed;");
+    expect(chart).toContain('draw && "trend-draw"');
+    // The headline counts up once, and only when the page was opened by a user action.
+    expect(chart).toContain("useCountUpOnce(total, opened)");
+  });
+
+  it("has no glow, gradient or filter, and draws in amber", () => {
+    expect(chart).not.toMatch(/gradient|filter|drop-shadow|blur|glow/i);
+    expect(chart).toContain("stroke-amber-text");
+  });
+});

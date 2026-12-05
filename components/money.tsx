@@ -2,6 +2,7 @@
 
 import { moneyParts, type MoneyParts } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { TextMorph } from "./ui/text-morph";
 import { RollingChars, useRollFrom } from "./rolling";
 import { useCountUp } from "./use-count-up";
 
@@ -13,14 +14,17 @@ import { useCountUp } from "./use-count-up";
  *
  * `countUp`: when the amount changes, count from the old value to the new
  * one (see useCountUp). `roll`: only the digits that changed roll, odometer
- * style, and screen readers hear the final value (polite live region). Pass
- * a key to either to remember the last value across pages.
+ * style, and screen readers hear the final value (polite live region).
+ * `morph`: the old amount blurs out as the new one comes into focus (Text
+ * Morph), for the headline totals. Pass a key to any of them to remember the
+ * last value across pages.
  */
 export function Money({
   cents,
   signed = false,
   countUp,
   roll,
+  morph,
   className,
 }: {
   cents: number;
@@ -28,8 +32,19 @@ export function Money({
   signed?: boolean;
   countUp?: string | true;
   roll?: string | true;
+  morph?: string | true;
   className?: string;
 }) {
+  if (morph) {
+    return (
+      <MorphingMoney
+        cents={cents}
+        signed={signed}
+        memoryKey={morph === true ? undefined : morph}
+        className={className}
+      />
+    );
+  }
   if (roll) {
     return (
       <RollingMoney
@@ -114,6 +129,45 @@ function RollingMoney({
         </MoneyCents>
       </span>
     </span>
+  );
+}
+
+function MorphingMoney({
+  cents,
+  signed,
+  memoryKey,
+  className,
+}: {
+  cents: number;
+  signed: boolean;
+  memoryKey?: string;
+  className?: string;
+}) {
+  const { from, version } = useRollFrom(cents, memoryKey);
+  const now = moneyParts(cents, { signed });
+  return (
+    <span className={cn("whitespace-nowrap", className)}>
+      <span className="sr-only" aria-live="polite">
+        {now.text}
+      </span>
+      <TextMorph
+        aria-hidden
+        version={version}
+        previous={from === undefined ? undefined : <Amount parts={moneyParts(from, { signed })} />}
+      >
+        <Amount parts={now} />
+      </TextMorph>
+    </span>
+  );
+}
+
+function Amount({ parts }: { parts: MoneyParts }) {
+  return (
+    <>
+      {parts.sign}
+      {parts.whole}
+      <MoneyCents>{parts.cents}</MoneyCents>
+    </>
   );
 }
 

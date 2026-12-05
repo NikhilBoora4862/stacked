@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { FeedbackLink } from "@/components/feedback-link";
 import { PageBody, PageHeader } from "@/components/layout/page-header";
+import { Signature } from "@/components/ui/signature";
 import { formatDateWithYear } from "@/lib/format";
 import { AUTHOR_NAME, PUBLISHED } from "@/lib/site";
 
@@ -119,6 +120,7 @@ export default function AboutPage() {
         >
           {PAPER_TITLE} (PDF)
         </a>
+        <Signature className="mt-2 w-48 text-ink" />
         <p className="text-sm text-muted">
           Built by {AUTHOR_NAME}. Published{" "}
           <time dateTime={PUBLISHED}>{formatDateWithYear(PUBLISHED)}</time>.

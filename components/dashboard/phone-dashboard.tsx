@@ -8,6 +8,7 @@ import { Collapse } from "@/components/collapse";
 import { CrossFade } from "@/components/cross-fade";
 import { ClockIcon } from "@/components/icons";
 import { Money } from "@/components/money";
+import { MorphingText } from "@/components/ui/text-morph";
 import { PlanLink } from "@/components/plan-link";
 import { PlanRing } from "@/components/plan-ring";
 import { PresenceList } from "@/components/presence-list";
@@ -122,7 +123,7 @@ function TotalOwedCard({
               {showPaycheck ? (
                 <Money cents={perPaycheck} />
               ) : (
-                <Money cents={totalOwedCents} countUp="total-owed" />
+                <Money cents={totalOwedCents} morph="total-owed" />
               )}
             </CrossFade>
           </p>
@@ -158,7 +159,7 @@ function TotalOwedCard({
         {after ? (
           <>
             <span className="text-hero-soft">{after.label}</span>
-            <span className="font-bold text-hero-amber">{after.amount}</span>
+            <MorphingText text={after.amount} className="font-bold text-hero-amber" />
           </>
         ) : (
           <>

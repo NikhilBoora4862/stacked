@@ -10,6 +10,7 @@ import { Tip } from "@/components/tip";
 import { Money } from "@/components/money";
 import { Tile, TileGrid } from "@/components/dashboard/stat-tiles";
 import { Button } from "@/components/ui/button";
+import { OrbitCardStack } from "@/components/ui/orbit-card-stack";
 import { useJustBecame } from "@/components/use-just-became";
 import { formatCents, formatDueDate, todayISO } from "@/lib/format";
 import { useSubscriptions } from "@/lib/hooks";
@@ -24,6 +25,7 @@ import {
   TRIAL_ALERT_DAYS,
   trialsEndingSoon,
   upcomingRenewals,
+  type Renewal,
   type SubscriptionTileKey,
 } from "@/lib/subscriptions";
 import type { ISODate, Subscription } from "@/lib/types";
@@ -33,6 +35,8 @@ import { PriceChangeSheet, SubscriptionSheet } from "./subscription-sheets";
 
 /** How far ahead "Renewing soon" looks. */
 const RENEWAL_DAYS = 30;
+/** How many renewals go in the fanning stack; the rest are listed. */
+const STACK_SIZE = 5;
 
 const CHIP: Record<SubscriptionTileKey, { className: string; icon: ReactNode }> = {
   monthly: {
@@ -72,6 +76,8 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
   const [editing, setEditing] = useState<Subscription | "new" | null>(null);
   const [pricing, setPricing] = useState<Subscription | null>(null);
   const justEmptied = useJustBecame(subs.length === 0);
+  const renewals = upcomingRenewals(subs, today, RENEWAL_DAYS);
+  const trials = trialsEndingSoon(subs, today, RENEWAL_DAYS);
   useOpenFromUrl(() => setEditing("new"));
   useScrollToHash(subs.length > 0);
 
@@ -131,8 +137,6 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
   }
 
   const tiles = buildSubscriptionTiles(subs, today);
-  const renewals = upcomingRenewals(subs, today, RENEWAL_DAYS);
-  const trials = trialsEndingSoon(subs, today, RENEWAL_DAYS);
   const changes = subs
     .map((s) => ({ sub: s, change: latestPriceChange(s) }))
     .filter((x) => x.change !== null)
@@ -161,7 +165,11 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
             chip={CHIP[t.key]}
             context={t.context}
           >
-            <Money cents={t.cents} countUp={t.key === "monthly" ? "subscriptions-monthly" : undefined} />
+            <Money
+              cents={t.cents}
+              morph={t.key === "monthly" ? "subscriptions-monthly" : undefined}
+              countUp={t.key === "monthly" ? undefined : `subscriptions-${t.key}`}
+            />
           </Tile>
         ))}
       </TileGrid>
@@ -182,26 +190,35 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
           {renewals.length === 0 ? (
             <p className="mt-3.5 text-sm text-muted">Nothing renews in the next {RENEWAL_DAYS} days.</p>
           ) : (
-            <ul className="mt-3 flex flex-col">
-              {renewals.map((r) => (
-                <li
-                  key={`${r.subscription.id}-${r.date}`}
-                  className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0"
-                >
-                  <SubscriptionAvatar name={r.subscription.name} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold">{r.subscription.name}</p>
-                    <p className="text-[13px] text-muted">
-                      {capitalize(renewalWhen(r.date, today))}
-                      {r.afterTrial && ", first charge after the trial"}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-[15px] font-semibold">
-                    {formatCents(r.amountCents)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <>
+              {/* The next few as a stack that fans out on hover or tap. */}
+              <OrbitCardStack
+                label="Next renewals"
+                className="mt-5 h-[150px]"
+                items={renewals.slice(0, STACK_SIZE)}
+                itemKey={(r) => `${r.subscription.id}-${r.date}`}
+                itemLabel={(r) =>
+                  `${r.subscription.name}, ${renewalWhen(r.date, today)}, ${formatCents(r.amountCents)}`
+                }
+                renderCard={(r) => <RenewalCard renewal={r} today={today} />}
+              />
+              {renewals.length > STACK_SIZE && (
+                <ul className="mt-3 flex flex-col">
+                  {renewals.slice(STACK_SIZE).map((r) => (
+                    <li
+                      key={`${r.subscription.id}-${r.date}`}
+                      className="flex items-center justify-between gap-3 border-t border-line py-2 text-sm first:border-t-0"
+                    >
+                      <span className="min-w-0 truncate">
+                        <span className="font-semibold">{r.subscription.name}</span>
+                        <span className="text-muted">, {renewalWhen(r.date, today)}</span>
+                      </span>
+                      <span className="shrink-0 font-semibold">{formatCents(r.amountCents)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
           )}
         </section>
 
@@ -285,6 +302,25 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
         </ul>
       </section>
       {sheets}
+    </div>
+  );
+}
+
+/** One card in the renewals stack. */
+function RenewalCard({ renewal: r, today }: { renewal: Renewal; today: ISODate }) {
+  return (
+    <div className="rounded-xl border border-line bg-surface p-4 shadow-card">
+      <div className="flex items-center gap-3">
+        <SubscriptionAvatar name={r.subscription.name} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-semibold">{r.subscription.name}</p>
+          <p className="text-[13px] text-muted">{capitalize(renewalWhen(r.date, today))}</p>
+        </div>
+      </div>
+      <p className="mt-3 flex items-baseline justify-between gap-2 border-t border-line pt-2.5">
+        <span className="text-[13px] text-muted">{r.afterTrial ? "After the trial" : "Renews"}</span>
+        <span className="text-[15px] font-bold">{formatCents(r.amountCents)}</span>
+      </p>
     </div>
   );
 }

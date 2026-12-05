@@ -1,8 +1,10 @@
+import { formatDueDate } from "./format";
 import { providerLabel } from "./plan-form";
 import { generatePayments } from "./schedule";
 import { applyExtras } from "./extra-payment";
 import type {
   ExtraPayment,
+  ISODate,
   Payment,
   PaymentStatusOverride,
   Plan,
@@ -101,6 +103,15 @@ export function summarizePlan(payments: Payment[]): PlanSummary {
     // Generated payments are already in date order.
     nextPayment: unpaid[0],
   };
+}
+
+/**
+ * "Last payment Dec 19": when the plan's final payment is due, for the plan
+ * card's hover line. Undefined for a plan with no payments.
+ */
+export function lastPaymentLine(payments: Payment[], today: ISODate): string | undefined {
+  const last = payments.at(-1);
+  return last && `Last payment ${formatDueDate(last.dueDate, today)}`;
 }
 
 /** A plan with every payment paid: what it cost, and how many were late. */

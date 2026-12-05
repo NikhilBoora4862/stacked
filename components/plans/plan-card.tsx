@@ -2,11 +2,13 @@ import { Disclosure } from "@/components/disclosure";
 import { PlanLink } from "@/components/plan-link";
 import { StoreAvatar } from "@/components/store-avatar";
 import { Badge } from "@/components/ui/badge";
+import { HoverTransition } from "@/components/ui/hover-transition";
 import { formatCents, formatDueDate } from "@/lib/format";
 import type { PlanWithPayments } from "@/lib/hooks";
 import { providerLabel } from "@/lib/plan-form";
 import {
   isOverdue,
+  lastPaymentLine,
   needsAttention,
   payoff,
   payoffTimeliness,
@@ -19,7 +21,8 @@ import { cn } from "@/lib/utils";
  * One plan in the list. The whole card opens the plan (a stretched link on
  * the store name); Show schedule expands the payments in place. On desktop
  * the card lifts (the shared .lift: 3px and a stronger edge on hover or
- * keyboard focus, 98% while pressed).
+ * keyboard focus, 98% while pressed), and "2 of 4 paid" wipes over to
+ * "Last payment Dec 19" (Hover Transition).
  */
 export function PlanCard({
   item,
@@ -39,7 +42,7 @@ export function PlanCard({
     (isOverdue(s.nextPayment, today) || s.nextPayment.status === "missed");
 
   return (
-    <div data-morph-scope className="surface lift relative flex flex-col p-[18px]">
+    <div data-morph-scope className="surface lift hover-wipe-host relative flex flex-col p-[18px]">
       <div className="mb-4 flex items-center gap-3">
         <StoreAvatar
           merchant={plan.merchant}
@@ -73,11 +76,20 @@ export function PlanCard({
 
       {/* Wraps when narrow. */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line pt-3 text-[13px]">
-        <span className="text-muted">
-          {paidOff
-            ? `${formatCents(paidOff.totalCents)}, ${payoffTimeliness(paidOff).toLowerCase()}`
-            : `${s.paidCount} of ${s.totalCount} paid`}
-        </span>
+        {paidOff ? (
+          <span className="text-muted">
+            {`${formatCents(paidOff.totalCents)}, ${payoffTimeliness(paidOff).toLowerCase()}`}
+          </span>
+        ) : (
+          // On a desktop hover, the count wipes over to when it ends.
+          <HoverTransition
+            className="text-muted"
+            hover={lastPaymentLine(payments, today)}
+          >
+            {s.paidCount} of {s.totalCount} paid
+            <span className="sr-only">, {lastPaymentLine(payments, today)}</span>
+          </HoverTransition>
+        )}
         {done ? (
           <Badge variant="secondary">Paid off</Badge>
         ) : (

@@ -38,6 +38,9 @@ const TILE_MEMORY: Record<StatTileKey, string> = {
   left: "left-from-check",
 };
 
+/** The tiles whose amount morphs (Text Morph) rather than counting. */
+const MORPHS = new Set<StatTileKey>(["total", "left"]);
+
 /** Where each tile opens: the page with the detail behind its number. */
 const TILE_HREF: Record<StatTileKey, string> = {
   total: "/plans",
@@ -80,10 +83,10 @@ export function StatTiles({
             <Money
               cents={tile.cents}
               signed
-              // What's left of the check rolls its changed digits; the
-              // totals count up.
-              roll={animate && tile.key === "left" ? TILE_MEMORY.left : undefined}
-              countUp={animate ? TILE_MEMORY[tile.key] : undefined}
+              // The headline totals (owed, and what's left of the check)
+              // morph to their new value; the others count.
+              morph={animate && MORPHS.has(tile.key) ? TILE_MEMORY[tile.key] : undefined}
+              countUp={animate && !MORPHS.has(tile.key) ? TILE_MEMORY[tile.key] : undefined}
             />
           )}
         </Tile>

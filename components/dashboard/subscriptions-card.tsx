@@ -67,7 +67,7 @@ export function SubscriptionsCard({
       ) : (
         <>
           <p className="mt-3 text-[27px] leading-tight font-extrabold tracking-[-0.02em]">
-            <Money cents={totals.monthlyCents} countUp="subscriptions-monthly-card" />
+            <Money cents={totals.monthlyCents} morph="subscriptions-monthly" />
           </p>
           <p className="text-[13px] text-muted">
             A month, {totals.billingCount} charging now

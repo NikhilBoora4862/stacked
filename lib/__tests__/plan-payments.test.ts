@@ -6,6 +6,7 @@ import {
   editImpact,
   filterPlans,
   isOverdue,
+  lastPaymentLine,
   paymentsForPlan,
   summarizePlan,
 } from "@/lib/plan-payments";
@@ -223,5 +224,16 @@ describe("payoff", () => {
     [{ totalCents: 1, count: 4, lateCount: 2 }, "2 of 4 payments late"],
   ])("%o → %s", (p, text) => {
     expect(payoffTimeliness(p)).toBe(text);
+  });
+});
+
+describe("lastPaymentLine", () => {
+  it("names the day the final payment is due", () => {
+    // Pay in 4 from Mar 6: Mar 6, Mar 20, Apr 3, Apr 17.
+    expect(lastPaymentLine(generatePayments(plan()), "2026-03-10")).toBe("Last payment Apr 17");
+    expect(lastPaymentLine(generatePayments(plan()), "2025-12-01")).toBe(
+      "Last payment Apr 17, 2026",
+    );
+    expect(lastPaymentLine([], "2026-03-10")).toBeUndefined();
   });
 });

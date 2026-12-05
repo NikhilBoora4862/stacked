@@ -99,3 +99,44 @@ describe("reduced motion", () => {
     expect(reducedRule(".nav-pop")).toMatch(/animation:\s*none !important/);
   });
 });
+
+describe("reduced motion: the Componentry ports and data-change motion", () => {
+  const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+
+  it("times every new piece with the shared tokens and curve, so they stop too", () => {
+    for (const name of ["morph-out", "morph-in"]) {
+      expect(css).toMatch(
+        new RegExp(`@utility ${name}\\s*\\{\\s*animation: ${name} var\\(--motion-base\\) var\\(--motion-ease\\)`),
+      );
+    }
+    expect(css).toMatch(/\.signature-stroke\s*\{[^}]*animation: draw var\(--motion-slower\) var\(--motion-ease\)/);
+    expect(css).toMatch(/\.signature-stroke\s*\{[^}]*animation-delay: calc\(var\(--i\) \* var\(--motion-stagger\)\)/);
+    expect(css).toMatch(/\.hover-wipe\s*\{\s*transition: clip-path var\(--motion-base\) var\(--motion-ease\)/);
+    expect(css).toMatch(/\.bar-segment\s*\{\s*transition: width var\(--motion-slow\) var\(--motion-ease\)/);
+    expect(read("components/ui/orbit-card-stack.tsx")).toContain(
+      "transition-transform duration-(--motion-medium) ease-motion",
+    );
+  });
+
+  it("drops Text Morph's old layer entirely", () => {
+    expect(read("components/ui/text-morph.tsx")).toContain("morph-out [grid-area:1/1] motion-reduce:hidden");
+  });
+
+  it("keeps the hover wipe inside a hover media query, desktop pointers only", () => {
+    const at = css.indexOf("@media (hover: hover) and (pointer: fine)");
+    expect(at).toBeGreaterThan(-1);
+    expect(css.slice(at, at + 400)).toContain(".hover-wipe-host:hover .hover-wipe");
+    // Outside it, the second line stays clipped away.
+    expect(css).toMatch(/\.hover-wipe\s*\{\s*clip-path: inset\(0 100% 0 0\);\s*\}/);
+  });
+
+  it("uses no Framer Motion, opentype.js or runtime font", () => {
+    for (const file of ["text-morph", "orbit-card-stack", "hover-transition", "signature"]) {
+      const source = read(`components/ui/${file}.tsx`);
+      expect(source).not.toMatch(/from "framer-motion"|from "opentype\.js"|https?:\/\//);
+    }
+    const pkg = JSON.parse(read("package.json"));
+    expect(pkg.dependencies["framer-motion"]).toBeUndefined();
+    expect(pkg.dependencies["opentype.js"]).toBeUndefined();
+  });
+});

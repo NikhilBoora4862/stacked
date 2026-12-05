@@ -8,6 +8,7 @@ import { LoadingSkeleton } from "@/components/browser-only";
 import { PLUS } from "@/components/layout/add-plan-button";
 import { Tip } from "@/components/tip";
 import { Money } from "@/components/money";
+import { PresenceList } from "@/components/presence-list";
 import { Tile, TileGrid } from "@/components/dashboard/stat-tiles";
 import { Button } from "@/components/ui/button";
 import { OrbitCardStack } from "@/components/ui/orbit-card-stack";
@@ -78,6 +79,9 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
   const justEmptied = useJustBecame(subs.length === 0);
   const renewals = upcomingRenewals(subs, today, RENEWAL_DAYS);
   const trials = trialsEndingSoon(subs, today, RENEWAL_DAYS);
+  // An empty line fades in once, when its list empties while showing.
+  const noRenewals = useJustBecame(renewals.length === 0);
+  const noTrials = useJustBecame(trials.length === 0);
   useOpenFromUrl(() => setEditing("new"));
   useScrollToHash(subs.length > 0);
 
@@ -188,7 +192,9 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
             {formatCents(renewals.reduce((sum, r) => sum + r.amountCents, 0))} in all
           </p>
           {renewals.length === 0 ? (
-            <p className="mt-3.5 text-sm text-muted">Nothing renews in the next {RENEWAL_DAYS} days.</p>
+            <p className={cn("mt-3.5 text-sm text-muted", noRenewals && REVEAL_CLASS)}>
+              Nothing renews in the next {RENEWAL_DAYS} days.
+            </p>
           ) : (
             <>
               {/* The next few as a stack that fans out on hover or tap. */}
@@ -231,7 +237,9 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
             Free trials
           </h2>
           {trials.length === 0 ? (
-            <p className="mt-1.5 text-sm text-muted">No free trials end in the next {RENEWAL_DAYS} days.</p>
+            <p className={cn("mt-1.5 text-sm text-muted", noTrials && REVEAL_CLASS)}>
+              No free trials end in the next {RENEWAL_DAYS} days.
+            </p>
           ) : (
             <ul className="mt-2 flex flex-col">
               {trials.map((t) => (
@@ -289,16 +297,24 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
           All subscriptions
         </h2>
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3 md:gap-3.5">
-          {sortSubscriptions(subs, today).map((s) => (
-            <li key={s.id} className="min-w-0">
-              <SubscriptionCard
-                sub={s}
-                today={today}
-                onEdit={() => setEditing(s)}
-                onPriceChange={() => setPricing(s)}
-              />
-            </li>
-          ))}
+          {/* A deleted card fades out before the grid closes up. */}
+          <PresenceList items={sortSubscriptions(subs, today)} keyOf={(s) => s.id}>
+            {(s, leaving) => (
+              <li
+                className={cn(
+                  "min-w-0 transition-opacity duration-(--motion-base) ease-motion",
+                  leaving && "opacity-0",
+                )}
+              >
+                <SubscriptionCard
+                  sub={s}
+                  today={today}
+                  onEdit={() => setEditing(s)}
+                  onPriceChange={() => setPricing(s)}
+                />
+              </li>
+            )}
+          </PresenceList>
         </ul>
       </section>
       {sheets}

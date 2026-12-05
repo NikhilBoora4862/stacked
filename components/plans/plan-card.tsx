@@ -3,6 +3,7 @@ import { PlanLink } from "@/components/plan-link";
 import { StoreAvatar } from "@/components/store-avatar";
 import { Badge } from "@/components/ui/badge";
 import { HoverTransition } from "@/components/ui/hover-transition";
+import { MorphingText } from "@/components/ui/text-morph";
 import { formatCents, formatDueDate } from "@/lib/format";
 import type { PlanWithPayments } from "@/lib/hooks";
 import { providerLabel } from "@/lib/plan-form";
@@ -67,7 +68,7 @@ export function PlanCard({
         <div className="shrink-0 self-start text-right">
           <p className="text-[15px] font-bold">
             <span data-morph="amount" className="inline-block">
-              {formatCents(s.remainingCents)}
+              <MorphingText text={formatCents(s.remainingCents)} />
             </span>
           </p>
           <p className="text-xs text-muted">of {formatCents(s.totalCents)}</p>

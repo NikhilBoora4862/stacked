@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Collapse } from "@/components/collapse";
 import { Money } from "@/components/money";
+import { PresenceList } from "@/components/presence-list";
 import { SubscriptionAvatar } from "@/components/subscriptions/subscription-card";
 import { subscriptionHref } from "@/components/layout/bell-menu";
 import { formatCents } from "@/lib/format";
@@ -82,18 +84,21 @@ export function SubscriptionsCard({
                 amount={formatCents(next.amountCents)}
               />
             )}
-            {trials.map((t) => (
-              <Row
-                key={t.subscription.id}
-                href={subscriptionHref(t.subscription.id)}
-                name={t.subscription.name}
-                detail={`Trial ends ${inDays(t.daysLeft)}, then ${formatPrice(
-                  t.subscription.priceCents,
-                  t.subscription.cycle,
-                )}`}
-                tag="Trial"
-              />
-            ))}
+            {/* A trial that's cancelled or changed collapses out. */}
+            <PresenceList items={trials} keyOf={(t) => t.subscription.id}>
+              {(t, leaving) => (
+                <Row
+                  leaving={leaving}
+                  href={subscriptionHref(t.subscription.id)}
+                  name={t.subscription.name}
+                  detail={`Trial ends ${inDays(t.daysLeft)}, then ${formatPrice(
+                    t.subscription.priceCents,
+                    t.subscription.cycle,
+                  )}`}
+                  tag="Trial"
+                />
+              )}
+            </PresenceList>
           </ul>
         </>
       )}
@@ -102,12 +107,14 @@ export function SubscriptionsCard({
 }
 
 function Row({
+  leaving = false,
   href,
   name,
   detail,
   amount,
   tag,
 }: {
+  leaving?: boolean;
   href: string;
   name: string;
   detail: string;
@@ -116,22 +123,24 @@ function Row({
 }) {
   return (
     <li className="border-t border-line first:border-t-0">
-      <Link
-        href={href}
-        className="lift-row -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-text"
-      >
-        <SubscriptionAvatar name={name} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold">{name}</span>
-          <span className="block text-[13px] text-muted">{detail}</span>
-        </span>
-        {amount && <span className="shrink-0 text-[15px] font-semibold">{amount}</span>}
-        {tag && (
-          <span className="shrink-0 rounded-md bg-amber-bg px-[7px] py-0.5 text-xs font-semibold text-amber-text-strong">
-            {tag}
+      <Collapse open={!leaving} speed="medium">
+        <Link
+          href={href}
+          className="lift-row -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-text"
+        >
+          <SubscriptionAvatar name={name} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-semibold">{name}</span>
+            <span className="block text-[13px] text-muted">{detail}</span>
           </span>
-        )}
-      </Link>
+          {amount && <span className="shrink-0 text-[15px] font-semibold">{amount}</span>}
+          {tag && (
+            <span className="shrink-0 rounded-md bg-amber-bg px-[7px] py-0.5 text-xs font-semibold text-amber-text-strong">
+              {tag}
+            </span>
+          )}
+        </Link>
+      </Collapse>
     </li>
   );
 }

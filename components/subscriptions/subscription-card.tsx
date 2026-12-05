@@ -2,7 +2,9 @@
 
 import { TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 import { useState } from "react";
+import { Collapse } from "@/components/collapse";
 import { Button } from "@/components/ui/button";
+import { MorphingText } from "@/components/ui/text-morph";
 import { formatCents, formatDueDate } from "@/lib/format";
 import { SAVE_FAILED } from "@/lib/messages";
 import {
@@ -74,7 +76,7 @@ export function SubscriptionCard({
     <article
       id={`sub-${sub.id}`}
       aria-labelledby={`sub-${sub.id}-name`}
-      className="surface flex h-full scroll-mt-24 flex-col p-5"
+      className="surface lift flex h-full scroll-mt-24 flex-col p-5"
     >
       <div className="flex items-start gap-3">
         <SubscriptionAvatar name={sub.name} className={cn(stopped && "opacity-60")} />
@@ -86,7 +88,7 @@ export function SubscriptionCard({
         </div>
         <div className="shrink-0 text-right">
           <p className={cn("text-[15px] font-bold", stopped && "text-muted")}>
-            {formatCents(sub.priceCents)}
+            <MorphingText text={formatCents(sub.priceCents)} />
           </p>
           <p className="text-[13px] text-muted">{cyclePhrase(sub.cycle)}</p>
         </div>
@@ -106,30 +108,34 @@ export function SubscriptionCard({
               {state.tag}
             </span>
           )}
-          <span className={state.tag === "Trial" ? "font-semibold" : "text-muted"}>
-            {state.text}
-          </span>
+          <MorphingText
+            text={state.text}
+            className={state.tag === "Trial" ? "font-semibold" : "text-muted"}
+          />
         </span>
-        {state.aside && <span className="text-muted">{state.aside}</span>}
+        {state.aside && <MorphingText text={state.aside} className="text-muted" />}
       </div>
 
-      {change && (
-        <p
-          className={cn(
-            "mt-2 flex items-center gap-1.5 text-[13px]",
-            change.perYearCents > 0 ? "text-amber-text" : "text-muted",
-          )}
-        >
-          {change.perYearCents > 0 ? (
-            <TrendingUpIcon aria-hidden className="size-4 shrink-0" strokeWidth={1.8} />
-          ) : (
-            <TrendingDownIcon aria-hidden className="size-4 shrink-0" strokeWidth={1.8} />
-          )}
-          <span>
-            {describePriceChange(change)}, since {formatDueDate(change.date, today)}
-          </span>
-        </p>
-      )}
+      {/* A logged price change opens its line (and Undo closes it). */}
+      <Collapse open={change !== null}>
+        {change && (
+          <p
+            className={cn(
+              "flex items-center gap-1.5 pt-2 text-[13px]",
+              change.perYearCents > 0 ? "text-amber-text" : "text-muted",
+            )}
+          >
+            {change.perYearCents > 0 ? (
+              <TrendingUpIcon aria-hidden className="size-4 shrink-0" strokeWidth={1.8} />
+            ) : (
+              <TrendingDownIcon aria-hidden className="size-4 shrink-0" strokeWidth={1.8} />
+            )}
+            <MorphingText
+              text={`${describePriceChange(change)}, since ${formatDueDate(change.date, today)}`}
+            />
+          </p>
+        )}
+      </Collapse>
 
       {sub.notes && (
         <p className="mt-2 line-clamp-2 text-[13px] text-muted wrap-anywhere">{sub.notes}</p>

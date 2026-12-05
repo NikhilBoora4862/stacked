@@ -242,16 +242,17 @@ mockups) and lucide with `strokeWidth={1.8}`. Icons in the 34px chips are
 ## Motion
 
 Motion only answers something the user did or a change in their data:
-never on page load, never on scroll. No glows, pulses or sparkles. The one
-exception is asked for by design: the Paycheck page's bars slide in, segment
-by segment, when you open the page (and again when the data changes).
+never on page load, never on scroll. No glows, pulses or sparkles. (The
+Paycheck page's bars used to slide in on every open; they now move only
+when the split changes.)
 
 - **One curve:** `cubic-bezier(.2,.8,.2,1)` (`--motion-ease`, Tailwind
   `ease-motion`, `easeMotion` in `lib/motion.ts` for JavaScript).
 - **Durations:** `--motion-fast` 200ms (hovers, presses), `--motion-base`
-  320ms (indicators, sheets), `--motion-slow` 600ms (count-up, rolling
-  digits, bars), `--motion-slower` 700ms (rings), `--motion-medium` 450ms
-  (the extra payment summary easing as you type). `--motion-stagger` 90ms
+  320ms (indicators, sheets, text morph, the plan card wipe),
+  `--motion-slow` 600ms (count-up, bars), `--motion-slower` 700ms (rings, a
+  signature letter), `--motion-medium` 450ms (the extra payment summary
+  easing as you type, the renewals stack). No new tokens. `--motion-stagger` 90ms
   between staggered items; `--motion-stagger-tight` 50ms between list rows
   (the plans list on a filter change, at most 8 steps).
 - **Heights** open by grid rows (`0fr` to `1fr`), never a measured height:
@@ -312,6 +313,45 @@ by segment, when you open the page (and again when the data changes).
     ordinary navigation. Links are caught in one place;
     `navigateWithTransition` does the same for the command palette and
     saved forms.
+  - **Componentry ports** (`components/ui/`, MIT, componentry.dev). Each
+    was installed with `npx shadcn@latest add @componentry/<name>`, then
+    rewritten to our curve, tokens, radius scale and reduced-motion
+    handling, with no gradient, glow, auto-play or Framer Motion:
+    - `TextMorph` (`Money morph`, `MorphingText`): when a value changes,
+      the old text blurs out (4px) and fades as the new one comes into
+      focus in the same place (`--motion-base`). No timer: the original
+      cycled words on its own. Used on the headline totals (Total owed on
+      the tile and the phone card, Left from Friday's check, the phone's
+      "$811.52 left", the subscriptions monthly total) and on short values
+      that change in place (a plan card's amount left, a subscription's
+      price, renewal line and price change).
+    - `OrbitCardStack`: the next five renewals on Subscriptions as a small
+      stack that fans along an arc. With a mouse it opens on hover; by
+      keyboard on focus (arrows move, Esc closes); on a phone on a tap,
+      and a tap outside closes it. The spread is worked out from the width
+      it has, so it never overflows. `--motion-medium`. Each card is a
+      list item with its full text as its name.
+    - `HoverTransition`: one variant, the wipe. On a plan card, "2 of 4
+      paid" wipes over to "Last payment Dec 19" from the left
+      (`--motion-base`, clip-path), on hover or keyboard focus, only with
+      a fine pointer that hovers. Pure CSS (`.hover-wipe`); the same
+      words are in the card for screen readers.
+    - `Signature`: "Nikhil Boora" on About, drawn letter by letter
+      (`--motion-slower` a letter, `--motion-stagger` apart) when About is
+      opened from another page; on a load or refresh it's simply there,
+      and it never repeats while showing. The letters are pre-built
+      outlines from Allura (OFL), so no font is fetched.
+  - **Bars on a data change:** a paycheck bar's segments ease to their new
+    widths (`--motion-slow`) and the half-pay mark slides with them; a
+    provider new to the bar grows in from nothing. On load they're simply
+    there (`.bar-segment`, `@starting-style` once the bar is ready).
+  - **Subscription screens** use the same pieces: tiles and cards `lift`;
+    buttons `press`; sheets are `BottomSheet`; a logged price change opens
+    its line with `Collapse`; a deleted card fades out (`PresenceList`)
+    before the grid closes up; a trial leaving the dashboard card
+    collapses its row; the empty lines (no renewals, no trials) fade up
+    once when they empty while showing; Mark cancelled and Log price
+    change morph the card's text.
   - Earlier pieces, unchanged: `DrawCheck` and `PaidOffMark` (a check or
     ring drawing on), `CrossFade` (fade or slide between two values),
     `useShake` (one shake on a bad value, always with error text),
@@ -362,7 +402,7 @@ by segment, when you open the page (and again when the data changes).
 - **Leave still:** paragraphs, headings and the landing page's text never
   animate. No scroll reveals, no page-load staggers, nothing that loops,
   floats or moves by itself. Money numbers move only when the data
-  changes (count-up, rolling digits), never on load.
+  changes (morph, count-up), never on load.
 - **Undo:** every status change and every destructive action shows a toast
   with Undo for 5 seconds (Ctrl/Cmd+Z works while it's up).
 

@@ -415,15 +415,6 @@ html.theme-fade *::after {
     opacity: 1;
   }
 }
-@keyframes grow-x {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 /* A bad value: the field shakes once, side to side, and settles. */
 @keyframes shake {
   0%,
@@ -940,4 +931,16 @@ html[data-page-transition]::view-transition-new(page-footer) {
   stroke-dashoffset: 1;
   animation: draw var(--motion-slower) var(--motion-ease) both;
   animation-delay: calc(var(--i) * var(--motion-stagger));
+}
+
+/* Paycheck commitment bars: a segment eases to its new width when the split
+   changes. Only once the bar is ready (a frame after it first paints) does a
+   newly added provider grow in from nothing, so nothing moves on load. */
+.bar-segment {
+  transition: width var(--motion-slow) var(--motion-ease);
+}
+[data-ready] > .bar-segment {
+  @starting-style {
+    width: 0;
+  }
 }

@@ -538,7 +538,10 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
   what you typed, or have a word that does, before names that only contain
   it; at most 6; never the exact text already typed. Down and Up move,
   Enter takes one, Escape closes the list and keeps your text, Tab moves
-  on. The list only opens when there's something to suggest. Provider stays
+  on. The list only opens when there's something to suggest. The combobox
+  loads when the browser is idle or the field is focused (`StoreField`,
+  about 46 KB that the form's first load doesn't carry); until then it's the
+  same input, and it keeps focus and the caret when it swaps. Provider stays
   a native select: seven fixed choices, and the phone's own picker.
 - **More details** (a `Disclosure`) holds the plan type, the first-payment
   switch and notes, which the provider's preset fills. Closed, it sums them

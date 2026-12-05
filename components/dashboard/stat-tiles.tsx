@@ -25,7 +25,7 @@ const CHIP: Record<StatTileKey, { className: string; icon: ReactNode }> = {
     icon: <AlertIcon size={18} strokeWidth={2} />,
   },
   left: {
-    className: "bg-sage-bg text-sage",
+    className: "bg-green-bg text-green",
     icon: <WalletIcon size={18} strokeWidth={2} />,
   },
 };

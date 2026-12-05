@@ -136,7 +136,7 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
       <>
         <div
           className={cn(
-            "surface-quiet flex flex-col items-center px-6 py-12 text-center",
+            "surface flex flex-col items-center px-6 py-12 text-center",
             justEmptied && REVEAL_CLASS,
           )}
         >

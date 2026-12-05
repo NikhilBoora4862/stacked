@@ -22,7 +22,7 @@ export const THEME_PREFERENCES: readonly ThemePreference[] = [
 
 /** The page colour per theme, for the browser toolbar (meta theme-color). */
 export const THEME_PAGE_COLOR: Record<Theme, string> = {
-  light: "#f5f5f7",
+  light: "#f6f5f2",
   dark: "#0a0a0b",
 };
 

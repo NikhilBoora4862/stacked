@@ -1,11 +1,10 @@
 # Stacked design system
 
-Round 5: a calm, neutral app. Apple's neutrals in light mode (a #F5F5F7
-page, white cards, #1D1D1F ink) with a warm off-white for quiet panels,
-matte black in dark mode, hairline edges, one corner scale, one typeface
-(Manrope), brand amber for the main action, and colour that always means
-something: red for late, amber for busy weeks and the brand, sage for paid
-and for money that's still yours, and one earthy colour per provider. Every
+Round 5: a calm, neutral app. A soft off-white page with white-ish cards in
+light mode, matte black in dark mode, hairline edges, one corner scale, one
+typeface (Manrope), brand amber for the main action, and colour that
+always means something: red for late, amber for busy weeks and the brand,
+green for money that's still yours, and one colour per provider. Every
 number in the Round 5 mockups comes from the built-in sample data on
 Dec 1, 2026, and the app reproduces them (see the tests in `lib/__tests__/`),
 with one change: Target's sample payments fall two days earlier than drawn
@@ -105,52 +104,41 @@ command palette (Theme: System / Light / Dark) change it.
 
 ### Core
 
-Every token is written in OKLCH in `app/globals.css`, with its sRGB hex as a
-fallback comment beside it (`--page: oklch(0.9707 0.0027 286.35); /* #f5f5f7 */`);
-the test checks the two agree. Hex appears in code only where OKLCH can't be
-read: the browser toolbar colour (`THEME_PAGE_COLOR`) and the link-preview
-card.
+Dark mode is matte black: a near-black page and each raised layer (sidebar,
+cards, fills, the current item) a small, neutral step lighter, never blue.
+Light mode is a soft off-white: a warm-neutral page with white-ish cards and
+warm greys. Amber is the only accent in both.
 
-Light mode is Apple's neutrals: a #F5F5F7 page, #FFFFFF cards, #1D1D1F ink
-and cool greys, plus one warm off-white (#F8F6EE, `surface-warm`) as a
-secondary surface. Dark mode is matte black: a #0A0A0B page, each raised
-layer one small neutral step lighter, and edges in white at low opacity
-(8% and 14%). Amber is the only accent. **Sage** (#6B7F5B) is paid and
-positive. **No gradients, no glass or blur, no glows, no purple, blue or
-mint** (a test checks the hues and greps for gradients and blur).
-
-| Token | Light | Dark | OKLCH (light) | Use |
-|---|---|---|---|---|
-| `page` | #F5F5F7 | #0A0A0B | `0.9707 0.0027 286.35` | Page background |
-| `sidebar` | #FAFAFB | #0E0E10 | `0.9854 0.0013 286.38` | Desktop sidebar |
-| `surface` | #FFFFFF | #141416 | `1 0 0` | Cards, inputs |
-| `surface-warm` | #F8F6EE | #16150F | `0.9725 0.0108 95.16` | The secondary surface: empty states, the landing preview frame |
-| `surface-2` | #EFEFF2 | #1C1C1F | `0.953 0.004 286.32` | Quiet fills, chips, the phone nav's current tab |
-| `active` | #E6E6EB | #252529 | `0.9264 0.0067 286.27` | Current sidebar item, pressed rows, ring track |
-| `line` | #E3E3E8 | white 8% | `0.9173 0.0067 286.27` | Card edges, dividers |
-| `line-2` | #D2D2D7 | white 14% | `0.8652 0.0068 286.26` | Outline buttons |
-| `input-line` | #86868B | white 38% | `0.6217 0.0074 286.18` | Form-field edges: 3.6:1 / 3.6:1 on a card |
-| `ink` | #1D1D1F | #F5F5F7 | `0.2316 0.0038 286.1` | Text: 16.8:1 / 16.9:1 on a card |
-| `muted` | #636366 | #98989F | `0.5007 0.0047 286.23` | Secondary text: 6.0:1 / 6.4:1 on a card, 4.8:1 / 5.3:1 on the pressed fill |
-| `nav` | #3A3A3C | #C7C7CC | `0.3492 0.0034 286.22` | Sidebar links |
-| `amber` | #F59E0B | #D6931F | `0.7686 0.1647 70.08` | Primary button, logo, today in the calendar |
-| `amber-hover` | #E4930A | #C7891D | `0.7285 0.1558 70.22` | The primary button hovered or pressed: on-amber 7.5:1 / 6.2:1 |
-| `on-amber` | #1A1206 | #1A1206 | `0.1889 0.026 77.5` | Text on amber: 8.6:1 / 7.1:1 |
-| `amber-text` | #B45309 | #F5A524 | `0.5553 0.1455 49` | Amber text, links and the focus outline: 5.0:1 / 9.0:1 on a card |
-| `amber-text-strong` | #A14A08 | #F5A524 | `0.5122 0.1334 49.17` | Amber text on a tinted fill |
-| `amber-bg` | #FDEFD2 | #2E2209 | `0.9557 0.0409 85.29` | Busy-week tags and calendar bands |
-| `sage` | #6B7F5B | #8FA27C | `0.5704 0.0583 131.67` | Paid and positive, as graphics (rings, checks, the flow chart's "left"): 4.4:1 / 6.7:1 |
-| `sage-bg` | #E9EEE4 | #1C2418 | `0.9426 0.0143 128.63` | Sage chips |
-| `paid` | #56684A | #A9BB96 | `0.4937 0.0511 133.2` | Paid and positive text, the paid chip: 6.0:1 / 9.0:1 on a card |
-| `on-paid` | #FFFFFF | #141A10 | `1 0 0` | Text on paid: 6.0:1 / 8.6:1 |
-| `red` | #C62D2D | #FF6B6B | `0.543 0.1896 26.26` | Overdue: 5.5:1 / 6.6:1 on a card |
-| `red-bg` | #FCE7E5 | #2E1718 | `0.9443 0.0232 24.13` | Overdue tags |
-| `badge` | #D93036 | #D93036 | `0.5802 0.2043 24.84` | The overdue count and red dots (white text 4.7:1) |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `page` | #F6F5F2 | #0A0A0B | Page background |
+| `sidebar` | #FBFAF8 | #0E0E10 | Desktop sidebar |
+| `surface` | #FEFEFC | #131315 | Cards, inputs |
+| `surface-2` | #EFEDE8 | #1B1B1E | Quiet fills, chips, the phone nav's current tab |
+| `active` | #E8E6E0 | #232327 | Current sidebar item, ring track (desktop) |
+| `line` | #E6E3DC | #242427 | Card edges, dividers |
+| `line-2` | #D4D0C7 | #323237 | Outline buttons |
+| `input-line` | #8A857B | #6E6E76 | Form-field edges: 3.6:1 / 3.7:1 on a card |
+| `ink` | #1B1A17 | #EDEDEE | Text: 17.2:1 / 15.9:1 on a card |
+| `muted` | #5F5B53 | #9D9DA5 | Secondary text: 6.7:1 / 6.9:1 on a card, 6.2:1 / 7.4:1 on the page, 5.8:1 / 6.4:1 on surface-2 |
+| `nav` | #3E3B35 | #C4C4CA | Sidebar links |
+| `amber` | #F59E0B | #D6931F | Primary button, logo top bar, today in the calendar (softer in dark mode) |
+| `amber-hover` | #E4930A | #C7891D | The primary button hovered or pressed (amber with 7% black): on-amber 7.5:1 / 6.2:1 |
+| `on-amber` | #1A1206 | #1A1206 | Text on amber: 8.6:1 light, 7.1:1 dark |
+| `amber-text` | #B45309 | #F5A524 | Amber text and links: 5.0:1 / 9.1:1 on a card, 4.6:1 / 9.7:1 on the page |
+| `amber-text-strong` | #A14A08 | #F5A524 | Amber text on a tinted fill: 5.3:1 on amber-bg, 5.1:1 on surface-2 (light) |
+| `amber-bg` | #FDEFD2 | #2E2209 | Busy-week tags and calendar bands, amber chips |
+| `paid` / `on-paid` | #0B7A55 / #FFFFFF | #34C38F / #0B1F17 | A payment just marked paid, a paid-off plan (5.3:1 light, 7.7:1 dark) |
+| `red` | #C62D2D | #FF6B6B | Overdue text and amounts: 5.5:1 / 6.7:1 on a card, 4.6:1 / 6.0:1 on red-bg |
+| `red-bg` | #FCE7E5 | #2E1718 | "Overdue" tags, red chips |
+| `green` | #0E8A5F | #34C38F | Icons and graphics only (4.3:1 on a light card is short of text contrast) |
+| `green-bg` | #DDF3E8 | #10291F | Green chips |
+| `badge` | #D93036 | #D93036 | The overdue count (white text 4.7:1) and red dots |
 
 **Shadows and scrims** are tokens too, so nothing writes a colour by hand.
-Light-mode shadows are neutral black at low opacity; dark mode drops card
-shadows and uses plain black for things that float. Scrims are flat: never
-blurred.
+Light-mode shadows are warm, like the page (`rgba(40,32,20,…)`); dark mode
+drops card shadows and uses plain black for things that float. Scrims are
+flat: never blurred.
 
 | Token | Use |
 |---|---|
@@ -162,19 +150,14 @@ blurred.
 | `scrim` (`bg-scrim`) | Behind dialogs and sheets: ink at 32% light, black at 60% dark, no blur |
 
 **Checked by a test.** `lib/__tests__/colors.test.ts` reads these values
-from `globals.css` (`lib/contrast.ts` converts OKLCH, and lays a translucent
-edge over what it sits on) and checks WCAG AA in both themes: ink, muted,
-nav, amber text, red, paid, avatar letters and the hero card's text on every
-background they sit on, including the hover and pressed fills (`active`,
-`amber-hover`) (4.5:1); field edges, the focus outline on every layer, sage,
-the badge and every provider swatch as graphics (3:1); the order of the
-layers; that each hex comment matches its OKLCH value; and that the toolbar
-colour and the link-preview card match.
-Card hairlines (`line`, 1.3:1 / 1.2:1 on a card) are decoration, not a
-boundary anyone needs to find a control: cards also differ from the page in
-fill and, in light mode, shadow, and every control inside has its own edge
-or text. The amber fill is 2.0:1 on the light page, so a primary button is
-found by its text (8.6:1), never by its edge alone.
+from `globals.css` and checks WCAG AA in both themes: ink, muted, nav, amber
+text, red, paid, avatar letters and the hero card's text on every background
+they sit on, including the hover and pressed fills (`active`, `amber-hover`)
+(4.5:1); field edges, the focus outline on every layer, green, the badge and
+every provider swatch as graphics (3:1); the order of the layers; that the
+paycheck green and the provider colours are the ones above, with no sage or
+warm off-white token; and that the toolbar colour and the link-preview card
+match.
 
 **Additions to the brief, and why.** `amber-text-strong` exists because
 #B45309 on an amber tint is just under 4.5:1. `input-line` keeps form
@@ -183,41 +166,41 @@ mockup's #E5484D, which only gives white text 3.9:1.
 
 ### The phone total card
 
-Apple's near-black card in light mode, a normal card with a hairline in
-dark mode.
+A warm charcoal card in light mode, a normal card with a hairline in dark
+mode.
 
 | Token | Light | Dark |
 |---|---|---|
-| `hero` | #1D1D1F | #141416 |
+| `hero` | #1C1B19 | #131315 |
+| `hero-border` | transparent | #242427 |
 | `hero-ink` | #FFFFFF | #FFFFFF |
-| `hero-muted` | #AEAEB2 (7.6:1) | #AEAEB2 |
-| `hero-soft` | #D1D1D6 | #D1D1D6 |
-| `hero-chip` | #2C2C2E | #252529 |
-| `hero-amber` | #FFC65C | #FFC65C |
+| `hero-muted` | #AEAAA2 (7.4:1) | same (8.0:1) |
+| `hero-soft` | #CFCBC3 | same |
+| `hero-chip` | #2F2D2A | #232327 |
+| `hero-amber` | #FFC65C (11.1:1) | same (11.9:1) |
 
 ### Providers
 
 Each provider has a swatch colour (rings, flow-chart nodes, calendar dots)
-and a tinted pair for its store avatars, all earthy hues and warm neutrals:
-no blue, purple or mint, so the brand blues and mints of the real providers
-aren't copied either. Every swatch is 3:1 or more on a card. Colour is only
-a hint: the provider's name is always written or announced beside it.
+and a tinted pair for its store avatars. Colour is only a hint: the
+provider's name is always written or announced beside it. Sezzle and Other
+were not in the mockups; they follow the same pattern.
 
 | Provider | Swatch light / dark | Avatar light (bg / letter) | Avatar dark (bg / letter) |
 |---|---|---|---|
-| Affirm (rust) | #BB672C / #E99D6E | #FFE7D8 / #803D05 | #402718 / #FECBAE |
-| Zip (stone) | #7C7369 / #A59D94 | #F0ECE8 / #5B5146 | #312D29 / #DED6CE |
-| Afterpay (olive) | #6F8433 / #ACC279 | #E9F1D7 / #495B00 | #2A3117 / #CFDFAC |
-| Klarna (rose) | #C65377 / #F299B0 | #FFE4EA / #82344D | #41242C / #FFC5D3 |
-| PayPal Pay in 4 (graphite) | #4C4741 / #E1DDD8 | #EFECEA / #57514B | #302D2B / #DBD7D2 |
-| Sezzle (ochre) | #9F8322 / #DBC276 | #F5EDD3 / #684F00 | #362D11 / #E8D7A3 |
-| Other (brown) | #7C5B45 / #BE9D87 | #F7EAE2 / #6A4A35 | #372B23 / #EBD2C2 |
+| Affirm | #2563EB / #5B8DEF | #E3ECFD / #1D4ED8 | #1B2B4D / #A9C3FA |
+| Zip | #64748B / #94A3B8 | #EEF1F5 / #475569 | #2A2F37 / #CBD5E1 |
+| Afterpay | #12A87A / #5EE0B5 | #D8F7EC / #0C6B4D | #173F35 / #8FF0CF |
+| Klarna | #E8609A / #FF9BBF | #FFE3EC / #A8255A | #4A2434 / #FFC2D6 |
+| PayPal Pay in 4 | #1E3A8A / #A9C6F7 | #E3E9F7 / #1E3A8A | #1B2440 / #BFD2F7 |
+| Sezzle | #0E7490 / #5FC4D8 | #DBF2F7 / #0B5F75 | #133A44 / #9BE3F2 |
+| Other | #8B6F55 / #C2AA92 | #F1ECE7 / #6B5340 | #3A3029 / #E3D2C1 |
 
 ### Paycheck flow chart
 
 | Token | Light | Dark |
 |---|---|---|
-| `flow-income` (paychecks, kept) | sage, #6B7F5B | sage, #8FA27C |
+| `flow-income` (paychecks, kept) | #12A372 | #34C38F |
 | `flow-bnpl` (Buy Now, Pay Later) | #E08A00 | #F5A524 |
 | `flow-mix` (ribbon strength) | 26% | 32% |
 

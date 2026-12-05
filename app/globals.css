@@ -702,6 +702,23 @@ html.theme-fade *::after {
 .press:active:not(:disabled, [aria-disabled="true"], [data-disabled]) {
   scale: 0.97;
 }
+
+/* Hover Transition (components/ui/hover-transition.tsx): a second line
+   wipes in from the left over the first, on a hovered .hover-wipe-host or
+   one with keyboard focus inside. Desktop only (a fine pointer that
+   hovers); elsewhere it stays clipped away. */
+.hover-wipe {
+  clip-path: inset(0 100% 0 0);
+}
+@media (hover: hover) and (pointer: fine) {
+  .hover-wipe {
+    transition: clip-path var(--motion-base) var(--motion-ease);
+  }
+  .hover-wipe-host:hover .hover-wipe,
+  .hover-wipe-host:has(:focus-visible) .hover-wipe {
+    clip-path: inset(0);
+  }
+}
 @media (hover: hover) {
   .lift:hover {
     translate: 0 -3px;
@@ -884,4 +901,43 @@ html[data-page-transition]::view-transition-new(page-footer) {
   ::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+/* Text Morph (components/ui/text-morph.tsx): a changed value. The old text
+   blurs out and fades as the new one comes into focus in the same place.
+   The blur stays small (4px) so it reads as a change of focus, not a glow. */
+@keyframes morph-out {
+  from {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+@keyframes morph-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@utility morph-out {
+  animation: morph-out var(--motion-base) var(--motion-ease) both;
+}
+@utility morph-in {
+  animation: morph-in var(--motion-base) var(--motion-ease) both;
+}
+
+/* Signature (components/ui/signature.tsx): each letter's mask stroke draws
+   on in turn, uncovering the ink. Once, on opening About from another page. */
+.signature-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw var(--motion-slower) var(--motion-ease) both;
+  animation-delay: calc(var(--i) * var(--motion-stagger));
 }

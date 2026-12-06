@@ -14,6 +14,13 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
+      {/* og:type "website" comes from the root layout's metadata. Next's
+          metadata API only writes article:published_time for og:type
+          "article", so this tag goes here; React moves it into <head>. */}
+      <meta
+        property="article:published_time"
+        content="2026-12-04T08:00:00-05:00"
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(homeJsonLd()) }}

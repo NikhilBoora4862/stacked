@@ -12,6 +12,7 @@ import {
   flowPath,
   flowSummary,
   paycheckFlow,
+  PREVIEW_LABEL,
   type FlowColor,
   type FlowFocus,
   type FlowNode,
@@ -29,6 +30,8 @@ function colorVar(color: FlowColor): string {
       return "var(--flow-bnpl)";
     case "shortfall":
       return "var(--red)";
+    case "preview":
+      return "var(--amber-text)";
     default:
       return `var(--provider-${color})`;
   }
@@ -36,11 +39,17 @@ function colorVar(color: FlowColor): string {
 
 /**
  * Ribbons are solid: the node colour mixed into the card colour
- * (26% in light mode, 32% in dark; --flow-mix). Never a gradient.
+ * (26% in light mode, 32% in dark; --flow-mix). Never a gradient. The plan
+ * being tried on /check is the exception: an amber outline, not filled, so
+ * it reads as "not yours yet".
  */
 function ribbonFill(color: FlowColor): string {
+  if (color === "preview") return "transparent";
   return `color-mix(in srgb, ${colorVar(color)} var(--flow-mix), var(--surface))`;
 }
+
+/** The outline on the /check plan's ribbon and bar. */
+const PREVIEW_STROKE = "stroke-(--amber-text) stroke-[1.5]";
 
 const HEADING_ID = "paycheck-flow";
 
@@ -73,11 +82,17 @@ export function PaycheckFlowCard({
   items,
   schedule,
   today,
+  previewPlanId,
   className,
 }: {
   items: { plan: Plan; payments: Payment[] }[];
   schedule: PaySchedule | null;
   today: ISODate;
+  /**
+   * Preview mode (/check): `items` includes a plan that isn't saved, with
+   * this id. It gets its own node, "This purchase", and an outlined ribbon.
+   */
+  previewPlanId?: string;
   className?: string;
 }) {
   if (!schedule) {
@@ -107,6 +122,7 @@ export function PaycheckFlowCard({
       items={items}
       schedule={schedule}
       today={today}
+      previewPlanId={previewPlanId}
       className={className}
     />
   );
@@ -116,11 +132,13 @@ function FlowChart({
   items,
   schedule,
   today,
+  previewPlanId,
   className,
 }: {
   items: { plan: Plan; payments: Payment[] }[];
   schedule: PaySchedule;
   today: ISODate;
+  previewPlanId?: string;
   className?: string;
 }) {
   // The chart is drawn 1:1 at the card's width (never narrower than 760px):
@@ -128,7 +146,7 @@ function FlowChart({
   // labels stay the same.
   const [regionRef, regionWidth] =
     useElementWidth<HTMLDivElement>(FLOW_DESIGN_WIDTH);
-  const flow = paycheckFlow(items, schedule, today, 2);
+  const flow = paycheckFlow(items, schedule, today, 2, { previewPlanId });
   const layout = flowLayout(flow, today, regionWidth);
   const hasShortfall = flow.shortfallCents > 0;
   // The node or ribbon hovered, focused or tapped: its path through the
@@ -211,7 +229,10 @@ function FlowChart({
                 onFocus={pick({ kind: "link", id: link.id })}
                 onBlur={unpick("link", link.id)}
                 className={cn(
-                  "cursor-default stroke-transparent stroke-2 outline-none transition-[opacity,stroke] duration-(--motion-fast) ease-motion focus-visible:stroke-(--amber-text)",
+                  "cursor-default outline-none transition-[opacity,stroke] duration-(--motion-fast) ease-motion",
+                  link.color === "preview"
+                    ? cn(PREVIEW_STROKE, "focus-visible:stroke-3")
+                    : "stroke-transparent stroke-2 focus-visible:stroke-(--amber-text)",
                   dim("link", link.id) && "opacity-25",
                 )}
                 style={{ fill: ribbonFill(link.color) }}
@@ -239,57 +260,68 @@ function FlowChart({
         </div>
       </div>
 
-      <table className="sr-only">
-        <caption>Your next two paychecks, {flowCaption(flow, today)}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Paycheck</th>
-            <th scope="col">Take-home pay</th>
-            <th scope="col">Buy Now, Pay Later</th>
-            <th scope="col">Left for you</th>
-            {hasShortfall && <th scope="col">More than the check</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {flow.paychecks.map((c) => (
-            <tr key={c.payDate}>
-              <th scope="row">{formatDueDate(c.payDate, today)}</th>
-              <td>{formatCents(c.netPayCents)}</td>
-              <td>{formatCents(c.committedCents)}</td>
-              <td>{formatCents(c.keptCents)}</td>
-              {hasShortfall && <td>{formatCents(c.shortfallCents)}</td>}
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row">Total</th>
-            <td>{formatCents(flow.payCents)}</td>
-            <td>{formatCents(flow.bnplCents)}</td>
-            <td>{formatCents(flow.keptCents)}</td>
-            {hasShortfall && <td>{formatCents(flow.shortfallCents)}</td>}
-          </tr>
-        </tfoot>
-      </table>
-      {flow.byProvider.length > 0 && (
-        <table className="sr-only">
-          <caption>Buy Now, Pay Later from these checks, by provider</caption>
+      {/* The numbers again, for screen readers. In one clipped box: an
+          sr-only table can still lay out wider than its 1px and push a
+          narrow page sideways. */}
+      <div className="sr-only">
+        <table>
+          <caption>Your next two paychecks, {flowCaption(flow, today)}</caption>
           <thead>
             <tr>
-              <th scope="col">Provider</th>
-              <th scope="col">Amount</th>
+              <th scope="col">Paycheck</th>
+              <th scope="col">Take-home pay</th>
+              <th scope="col">Buy Now, Pay Later</th>
+              <th scope="col">Left for you</th>
+              {hasShortfall && <th scope="col">More than the check</th>}
             </tr>
           </thead>
           <tbody>
-            {flow.byProvider.map((p) => (
-              <tr key={p.provider}>
-                <th scope="row">{providerLabel(p.provider)}</th>
-                <td>{formatCents(p.cents)}</td>
+            {flow.paychecks.map((c) => (
+              <tr key={c.payDate}>
+                <th scope="row">{formatDueDate(c.payDate, today)}</th>
+                <td>{formatCents(c.netPayCents)}</td>
+                <td>{formatCents(c.committedCents)}</td>
+                <td>{formatCents(c.keptCents)}</td>
+                {hasShortfall && <td>{formatCents(c.shortfallCents)}</td>}
               </tr>
             ))}
           </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td>{formatCents(flow.payCents)}</td>
+              <td>{formatCents(flow.bnplCents)}</td>
+              <td>{formatCents(flow.keptCents)}</td>
+              {hasShortfall && <td>{formatCents(flow.shortfallCents)}</td>}
+            </tr>
+          </tfoot>
         </table>
-      )}
+        {(flow.byProvider.length > 0 || flow.previewCents > 0) && (
+          <table>
+            <caption>Buy Now, Pay Later from these checks, by provider</caption>
+            <thead>
+              <tr>
+                <th scope="col">Provider</th>
+                <th scope="col">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {flow.byProvider.map((p) => (
+                <tr key={p.provider}>
+                  <th scope="row">{providerLabel(p.provider)}</th>
+                  <td>{formatCents(p.cents)}</td>
+                </tr>
+              ))}
+              {flow.previewCents > 0 && (
+                <tr>
+                  <th scope="row">{PREVIEW_LABEL}</th>
+                  <td>{formatCents(flow.previewCents)}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        )}
+      </div>
     </section>
   );
 }
@@ -339,8 +371,12 @@ function FlowNodeMark({
         width={12}
         height={node.height}
         rx={2}
-        className="stroke-transparent stroke-2 group-focus-visible/node:stroke-(--amber-text)"
-        style={{ fill: colorVar(node.color) }}
+        className={
+          node.color === "preview"
+            ? cn(PREVIEW_STROKE, "group-focus-visible/node:stroke-3")
+            : "stroke-transparent stroke-2 group-focus-visible/node:stroke-(--amber-text)"
+        }
+        style={{ fill: node.color === "preview" ? "transparent" : colorVar(node.color) }}
       />
       {node.leader && (
         <path d={node.leader} className="pointer-events-none fill-none stroke-muted" strokeWidth={1} />

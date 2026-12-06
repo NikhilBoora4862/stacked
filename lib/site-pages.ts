@@ -46,6 +46,14 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     priority: 0.7,
   },
   {
+    path: "/check",
+    name: "Can I afford it?",
+    summary:
+      "Try a purchase before you take the plan: price, provider and split, and see what it would leave from your next two paychecks, week by week. Nothing is saved.",
+    changeFrequency: "monthly",
+    priority: 0.6,
+  },
+  {
     path: "/subscriptions",
     name: "Subscriptions",
     summary:

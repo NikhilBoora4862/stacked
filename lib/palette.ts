@@ -43,6 +43,7 @@ const PAGES: PaletteItem[] = [
 
 const ACTIONS: PaletteItem[] = [
   { id: "add-plan", group: "Actions", label: "Add plan", keywords: "new create purchase", href: "/plans/new", shortcut: "N" },
+  { id: "check", group: "Actions", label: "Can I afford it?", keywords: "afford try preview what if purchase simulate", href: "/check" },
   { id: "add-subscription", group: "Actions", label: "Add subscription", keywords: "new recurring trial", href: "/subscriptions?add=1" },
   { id: "export", group: "Actions", label: "Export data", keywords: "backup download json", href: "/data" },
   { id: "import", group: "Actions", label: "Import data", keywords: "restore upload json", href: "/data" },

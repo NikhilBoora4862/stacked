@@ -566,7 +566,7 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
   "Plan".
 - **Canonical URLs** on every page (`alternates: canonical(path)`), always
   on https://stackedtracker.vercel.app, previews included.
-- **One list of public routes** (`lib/site-pages.ts`): the sitemap (/, plans,
+- **One list of public routes** (`lib/site-pages.ts`): the sitemap (/, plans, check,
   calendar, paycheck, subscriptions, settings, data, about), `/llms.txt` (a
   paragraph on what Stacked is and that data stays in the browser, then the
   routes) and the canonicals all come from it.
@@ -606,7 +606,10 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
 - **Top bar** (`PageHeader`): the page title and the toolbar (the bell;
   this month, linking to the calendar; the sample-data pill in demo mode;
   Export data, linking to Your data; Add plan). No view tabs or toggles in
-  the top bar.
+  the top bar. On the dashboard only, "Can I afford it?" sits just before
+  Add plan from 1280px; below that (phones and tablets have no top bar, and
+  from 1024px the bar is full with the sample-data pill) it's an outline
+  button at the top of the dashboard, full width and 44px on phones.
 - **The bell** (`BellMenu`, on the phone top row and in the toolbar): a
   button that opens a popover titled "Updates", with a red dot when it has
   anything. It lists, in this order: overdue payments ("1 payment is
@@ -688,7 +691,16 @@ split by provider. Plain SVG, no chart library.
   Paycheck page. If BNPL is more than a check, a red "Not covered" source
   keeps every column balanced.
 - The SVG is a group labelled with a one-sentence summary of every number,
-  and visually hidden tables repeat them.
+  and visually hidden tables repeat them. The tables sit inside one
+  `sr-only` box, never `sr-only` themselves: a table lays out at its
+  content's width whatever its own width says, and pushed a 390px page
+  sideways.
+- **Preview mode** (on `/check`, `previewPlanId`): the plan being tried is
+  kept out of its provider and gets its own node in column 3, "This
+  purchase", between the providers and "Left for everything else". Its
+  ribbon and bar are a 1.5px `amber-text` outline with no fill (3px when
+  focused): money that isn't spoken for yet. Everything else is drawn as on
+  the dashboard.
 - **Highlighting a path:** hovering, focusing or tapping a node (a
   provider, a paycheck...) or a ribbon keeps its path lit (`flowPath`:
   where the money comes from and where it goes, never sideways) and dims
@@ -715,6 +727,46 @@ for a visitor with neither).
 **Phone**: the charcoal total card (total, plan count, a line per provider,
 what's left of the next check), the sideways ring row, Before payday,
 Subscriptions, then Coming up grouped by day, starting at the first payday.
+
+## Can I afford it?
+
+`/check` (`components/check/check-view.tsx`; the numbers and words from
+`lib/simulate.ts`, pure and tested). A plan you haven't taken, tried
+against your plans, subscriptions and pay schedule. Nothing is written to
+the database.
+
+- **Inputs:** Price, Provider (its preset fills the split, as in Add
+  plan: Pay in 4 for most, 12 months at 0% for Affirm), Split (Pay in 4 or
+  Monthly, a `SegmentedControl`), Months and APR % for monthly, and a date:
+  "First payment" for Pay in 4 (the day you buy), "Purchase date" for
+  monthly, with "First payment Jan 5, then monthly" under it. Every field
+  stays editable. Validation is Add plan's own (`validatePlanForm`), so the
+  check takes exactly what Add plan would save. The form is kept for the
+  tab in sessionStorage (`lib/check-draft.ts`), so coming back finds it.
+- **Before and after:** the "before" for each of the next two checks is
+  `paycheckCommitment`'s, so it is the dashboard's number to the cent. Each
+  check is a quiet `surface-2` panel: "Left from Dec 11 check", "$811.52 →
+  $686.52" (17px bold, red with a minus sign under $0), then "Buy Now, Pay
+  Later 29% → 40% of $1,150.00, plus $14.98 in subscriptions".
+- **One sentence of facts** above them, read out (`role="status"`) as the
+  numbers change: "This would take 11% of your Dec 11 and Dec 25
+  paychecks." Never a judgment ("bad", "risky", "safe" are tested against).
+  A check that would go below $0, from Buy Now, Pay Later or with the
+  subscriptions due in its window, is said plainly in `red`: "Your Dec 11
+  paycheck would be $250.00 short: Buy Now, Pay Later would take 122% of
+  it."
+- **The flow chart** in preview mode (above), full width under them.
+- **The next 6 weeks:** six Sunday-start weeks, a bar each: what's already
+  due as a solid bar in the BNPL ribbon colour, this purchase on top as an
+  `amber-text` outline, the total above in short money ("$406") and the
+  Sunday under it ("Dec 13"). Bars ease to new heights (`--motion-slow`)
+  when the inputs change; on load they're simply there. A hidden table
+  repeats the numbers.
+- **Add this plan** (primary) opens Add plan with the plan filled in and the
+  store left to type; its back link returns to the check. Saving clears the
+  check. "Nothing is saved until you add it" sits beside the button.
+- **No pay schedule:** an empty state, "Add your pay schedule first", with
+  a link to Paycheck.
 
 ## Subscriptions
 

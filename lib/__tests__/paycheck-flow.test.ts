@@ -555,3 +555,60 @@ describe("flowNodeLabel", () => {
     expect(flowNodeLabel(node)).toMatch(/^Afterpay, \$\d/);
   });
 });
+
+describe("preview mode (/check)", () => {
+  // Two plans: an existing Afterpay one and the one being tried.
+  const items = [
+    { plan: plan("have", "afterpay"), payments: [pay("have", 0, "2026-12-08", 3000)] },
+    {
+      plan: plan("try", "afterpay"),
+      payments: [
+        pay("try", 0, "2026-12-04", 12500),
+        pay("try", 1, "2026-12-18", 12500),
+        pay("try", 2, "2027-01-01", 12500),
+      ],
+    },
+  ];
+
+  it("keeps the tried plan out of its provider and counts it on its own", () => {
+    const flow = paycheckFlow(items, SCHEDULE, TODAY, 2, { previewPlanId: "try" });
+    expect(flow.byProvider).toEqual([{ provider: "afterpay", cents: 3000 }]);
+    expect(flow.previewCents).toBe(25000);
+    expect(flow.bnplCents).toBe(28000);
+  });
+
+  it("without a preview id, everything is the provider's, and previewCents is 0", () => {
+    const flow = paycheckFlow(items, SCHEDULE, TODAY);
+    expect(flow.byProvider).toEqual([{ provider: "afterpay", cents: 28000 }]);
+    expect(flow.previewCents).toBe(0);
+  });
+
+  it("draws it as its own node and ribbon, coloured 'preview', between the providers and what's left", () => {
+    const flow = paycheckFlow(items, SCHEDULE, TODAY, 2, { previewPlanId: "try" });
+    const layout = flowLayout(flow, TODAY);
+    const right = layout.nodes.filter((n) => n.column === 2).map((n) => n.id);
+    expect(right).toEqual(["provider-afterpay", "preview", "kept-out"]);
+    const node = layout.nodes.find((n) => n.id === "preview")!;
+    expect(node).toMatchObject({ kind: "preview", color: "preview", label: "This purchase", sublabel: "$250.00", lines: 1 });
+    const link = layout.links.find((l) => l.target === "preview")!;
+    expect(link).toMatchObject({ source: "bnpl", color: "preview", cents: 25000 });
+    expect(link.label).toBe("Buy Now, Pay Later to This purchase, $250.00");
+    // Lighting it up follows the same path rules as a provider.
+    const lit = flowPath(layout, { kind: "node", id: "preview" });
+    expect(lit.nodes.has("bnpl")).toBe(true);
+    expect(lit.nodes.has("provider-afterpay")).toBe(false);
+  });
+
+  it("names it in the summary", () => {
+    const flow = paycheckFlow(items, SCHEDULE, TODAY, 2, { previewPlanId: "try" });
+    expect(flowSummary(flow, TODAY)).toContain("(Afterpay $30.00, this purchase $250.00)");
+  });
+
+  it("works when the tried plan is the only one", () => {
+    const flow = paycheckFlow([items[1]], SCHEDULE, TODAY, 2, { previewPlanId: "try" });
+    expect(flow.byProvider).toEqual([]);
+    const layout = flowLayout(flow, TODAY);
+    expect(layout.nodes.filter((n) => n.column === 2).map((n) => n.id)).toEqual(["preview", "kept-out"]);
+    expect(layout.nodes.find((n) => n.id === "preview")!.y).toBe(0);
+  });
+});

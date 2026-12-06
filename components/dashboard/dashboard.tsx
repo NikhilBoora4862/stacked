@@ -18,6 +18,7 @@ import { isDemoMode } from "@/lib/db";
 import { todayISO } from "@/lib/format";
 import { usePaySchedule, usePlans, useSubscriptions } from "@/lib/hooks";
 import { upcomingPayDates } from "@/lib/schedule";
+import { CheckLink } from "./check-link";
 import { COMING_UP_ID, ComingUpCard } from "./coming-up-card";
 import { EmptyState } from "./empty-state";
 import { DueTrendCard } from "./due-trend-card";
@@ -86,8 +87,14 @@ export function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboard" hideTitleOnPhone />
-      <PageBody>
+      <PageHeader
+        title="Dashboard"
+        hideTitleOnPhone
+        toolbarBeforeAdd={<CheckLink variant="toolbar" />}
+      />
+      <PageBody className="flex flex-col">
+        {/* Under 1280px the check sits up here, not in the top bar. */}
+        <CheckLink variant="body" />
         {wide ? (
           <div className="flex flex-col gap-4">
             <StatTiles tiles={buildStatTiles(plans, today, schedule)} />

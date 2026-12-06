@@ -102,6 +102,18 @@ export default function AboutPage() {
           is already spoken for.
         </p>
         <p className="text-[15px] leading-relaxed">
+          The paper also argues that a split price feels smaller than it is.
+          So before you take a new plan,{" "}
+          <Link
+            href="/check"
+            className="link-draw link-draw-rest font-semibold text-ink hover:text-amber-text"
+          >
+            Can I afford it?
+          </Link>{" "}
+          shows what it would leave from your next two paychecks, week by
+          week, before anything is saved.
+        </p>
+        <p className="text-[15px] leading-relaxed">
           It also keeps a list of the subscriptions you type in, with what
           they cost each month and when a free trial starts charging. That
           part isn&apos;t from the paper.

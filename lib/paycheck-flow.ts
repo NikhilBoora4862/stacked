@@ -43,6 +43,11 @@ export interface PaycheckFlow {
   shortfallCents: number;
   /** BNPL by provider, largest first; ties in PROVIDERS order. */
   byProvider: { provider: Provider; cents: number }[];
+  /**
+   * A plan being tried out on /check (`previewPlanId`): its share of the
+   * BNPL, kept out of byProvider so the chart can draw it on its own.
+   */
+  previewCents: number;
   /** The first payday. */
   startDate: ISODate;
   /** The day before the payday after the last check. */
@@ -55,6 +60,7 @@ export function paycheckFlow(
   schedule: PaySchedule,
   today: ISODate,
   count = 2,
+  { previewPlanId }: { previewPlanId?: string } = {},
 ): PaycheckFlow {
   const all = items.flatMap((i) => i.payments);
   const commitments = paycheckCommitment(all, schedule, today, count);
@@ -87,7 +93,9 @@ export function paycheckFlow(
   const byProvider = PROVIDERS.map(({ value: provider }) => ({
     provider,
     cents: counted
-      .filter((p) => providerOf.get(p.planId) === provider)
+      .filter(
+        (p) => p.planId !== previewPlanId && providerOf.get(p.planId) === provider,
+      )
       .reduce((s, p) => s + p.amountCents, 0),
   }))
     .filter((p) => p.cents > 0)
@@ -103,6 +111,9 @@ export function paycheckFlow(
     keptCents: sum("keptCents"),
     shortfallCents: sum("shortfallCents"),
     byProvider,
+    previewCents: counted
+      .filter((p) => previewPlanId !== undefined && p.planId === previewPlanId)
+      .reduce((s, p) => s + p.amountCents, 0),
     startDate: first.payDate,
     endDate: addDaysISO(last.nextPayDate, -1),
     includesOverdue: first.overdueCents > 0,
@@ -124,9 +135,14 @@ export function flowSummary(flow: PaycheckFlow, today: ISODate): string {
   if (flow.bnplCents === 0) {
     return `${head}: nothing to Buy Now, Pay Later, so all ${formatCents(flow.payCents)} is left for you.`;
   }
-  const providers = flow.byProvider
-    .map((p) => `${providerLabel(p.provider)} ${formatCents(p.cents)}`)
-    .join(", ");
+  const providers = [
+    ...flow.byProvider.map(
+      (p) => `${providerLabel(p.provider)} ${formatCents(p.cents)}`,
+    ),
+    ...(flow.previewCents > 0
+      ? [`${PREVIEW_LABEL.toLowerCase()} ${formatCents(flow.previewCents)}`]
+      : []),
+  ].join(", ");
   let sentence = `${head}: ${formatCents(flow.bnplCents)} to Buy Now, Pay Later (${providers}) and ${formatCents(flow.keptCents)} left for you.`;
   if (flow.shortfallCents > 0) {
     sentence += ` That's ${formatCents(flow.shortfallCents)} more than ${
@@ -175,10 +191,23 @@ const ONE_LINE = 21;
 const TWO_LINES = 38;
 
 export type FlowNodeKind =
-  "paycheck" | "shortfall" | "bnpl" | "kept" | "provider" | "kept-out";
+  | "paycheck"
+  | "shortfall"
+  | "bnpl"
+  | "kept"
+  | "provider"
+  | "preview"
+  | "kept-out";
 
-/** What a node or ribbon is coloured by; the component maps these to tokens. */
-export type FlowColor = "income" | "bnpl" | "shortfall" | Provider;
+/**
+ * What a node or ribbon is coloured by; the component maps these to tokens.
+ * "preview" (the plan being tried on /check) is drawn as an amber outline,
+ * not filled.
+ */
+export type FlowColor = "income" | "bnpl" | "shortfall" | "preview" | Provider;
+
+/** The /check plan's name in the chart. */
+export const PREVIEW_LABEL = "This purchase";
 
 export interface FlowNode {
   id: string;
@@ -282,7 +311,7 @@ export function flowLayout(
       x: columnX[column],
       y,
       height,
-      lines: right && node.kind === "provider" ? 1 : 2,
+      lines: right && (node.kind === "provider" || node.kind === "preview") ? 1 : 2,
       anchor: right ? "start" : "end",
       labelX: right
         ? columnX[column] + NODE_WIDTH + RIGHT_LABEL_OFFSET
@@ -349,8 +378,19 @@ export function flowLayout(
       sublabel: formatCents(p.cents),
     }),
   );
+  if (flow.previewCents > 0) {
+    add(2, flow.byProvider.length > 0 ? PROVIDER_GAP : 0, {
+      id: "preview",
+      kind: "preview",
+      color: "preview",
+      cents: flow.previewCents,
+      label: PREVIEW_LABEL,
+      sublabel: formatCents(flow.previewCents),
+    });
+  }
   if (flow.keptCents > 0) {
-    add(2, flow.byProvider.length > 0 ? KEPT_OUT_GAP : 0, {
+    const providersAbove = flow.byProvider.length > 0 || flow.previewCents > 0;
+    add(2, providersAbove ? KEPT_OUT_GAP : 0, {
       id: "kept-out",
       kind: "kept-out",
       color: "income",
@@ -418,6 +458,7 @@ export function flowLayout(
   flow.byProvider.forEach((p) =>
     link("bnpl", `provider-${p.provider}`, p.cents, p.provider),
   );
+  link("bnpl", "preview", flow.previewCents, "preview");
   link("kept", "kept-out", flow.keptCents, "income");
 
   const labelBottom = Math.max(

@@ -13,9 +13,12 @@ import { Toolbar } from "./toolbar";
 export function PageHeader({
   title,
   hideTitleOnPhone = false,
+  toolbarBeforeAdd,
 }: {
   title: ReactNode;
   hideTitleOnPhone?: boolean;
+  /** A page's own action, just before Add plan in the top bar. */
+  toolbarBeforeAdd?: ReactNode;
 }) {
   return (
     <header className="lg:border-b lg:border-line lg:pt-[env(safe-area-inset-top)]">
@@ -35,7 +38,7 @@ export function PageHeader({
         >
           {title}
         </h1>
-        <Toolbar className="hidden lg:flex" />
+        <Toolbar className="hidden lg:flex" beforeAdd={toolbarBeforeAdd} />
       </div>
     </header>
   );

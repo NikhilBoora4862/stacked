@@ -43,3 +43,8 @@ next-env.d.ts
 # local working notes, not part of the app
 /AUDIT.md
 /docs/design/
+
+# Claude Code / agent instructions (kept locally, not in the repo)
+/.claude/
+/CLAUDE.md
+/AGENTS.md

@@ -61,9 +61,10 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
   },
   // Added to an iPhone's home screen: opens full screen, named Stacked.
-  // "default" lets the status bar follow theme-color in either theme
-  // (black-translucent would put white text on the light page).
-  appleWebApp: { capable: true, title: "Stacked", statusBarStyle: "default" },
+  // black-translucent: the page draws under the status bar (its white text
+  // sits on the page), so the top row, header and sidebar pad themselves by
+  // env(safe-area-inset-top). The text stays white in the light theme too.
+  appleWebApp: { capable: true, title: "Stacked", statusBarStyle: "black-translucent" },
   // Next writes the standard mobile-web-app-capable; older iOS reads this.
   other: { "apple-mobile-web-app-capable": "yes" },
 };

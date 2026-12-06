@@ -810,9 +810,14 @@ its scripts.
   512px plus a 512px maskable one whose bars sit at 80% inside the safe
   zone, all drawn by `node scripts/make-favicon.mjs` from the same shapes
   as `app/icon.svg` (the favicon comes out byte-for-byte the same). iPhone:
-  `apple-mobile-web-app-capable`, title "Stacked", status bar `default`
-  (it follows theme-color in either theme; black-translucent would put
-  white text on the light page).
+  `apple-mobile-web-app-capable`, title "Stacked", status bar
+  `black-translucent`: the page runs under the status bar, so everything at
+  an edge pads by `env(safe-area-inset-*)` (the viewport is
+  `viewport-fit=cover`): the phone top row `20px + inset-top`, the desktop
+  header and sidebar by inset-top, the bottom nav, + and toasts at
+  `max(24px, inset-bottom)`, the body's sides by the left and right insets,
+  sheets by inset-bottom. Its text is always white, which is faint on the
+  light theme's page.
 - **Service worker** (`public/sw.js`, by hand): registered by
   `components/service-worker.tsx` in production builds only, after load,
   as `/sw.js?v=<build>` (the commit on Vercel), so every deploy is a new

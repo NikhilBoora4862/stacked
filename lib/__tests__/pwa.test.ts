@@ -123,7 +123,9 @@ describe("the iPhone home-screen tags", () => {
   const layout = readFileSync("app/layout.tsx", "utf8");
 
   it("asks for full screen, a status bar style and the title", () => {
-    expect(layout).toMatch(/appleWebApp: \{ capable: true, title: "Stacked", statusBarStyle: "default" \}/);
+    expect(layout).toMatch(
+      /appleWebApp: \{ capable: true, title: "Stacked", statusBarStyle: "black-translucent" \}/,
+    );
     expect(layout).toContain('"apple-mobile-web-app-capable": "yes"');
   });
 

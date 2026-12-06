@@ -122,9 +122,9 @@ describe("the app icons", () => {
 describe("the iPhone home-screen tags", () => {
   const layout = readFileSync("app/layout.tsx", "utf8");
 
-  it("asks for full screen, the default status bar and the title", () => {
+  it("asks for full screen, the black status bar and the title", () => {
     expect(layout).toMatch(
-      /appleWebApp: \{ capable: true, title: "Stacked", statusBarStyle: "default" \}/,
+      /appleWebApp: \{ capable: true, title: "Stacked", statusBarStyle: "black" \}/,
     );
     expect(layout).toContain('"apple-mobile-web-app-capable": "yes"');
   });
@@ -393,7 +393,7 @@ describe("the offline page", () => {
   });
 
   it("has the same fixed status bar tag as the app", () => {
-    expect(html).toContain('<meta name="apple-mobile-web-app-status-bar-style" content="default">');
+    expect(html).toContain('<meta name="apple-mobile-web-app-status-bar-style" content="black">');
   });
 
   it("offers a 44px Try again and a way to the dashboard", () => {

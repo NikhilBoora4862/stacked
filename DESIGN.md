@@ -813,9 +813,10 @@ its scripts.
   zone, all drawn by `node scripts/make-favicon.mjs` from the same shapes
   as `app/icon.svg` (the favicon comes out byte-for-byte the same). iPhone:
   `apple-mobile-web-app-capable`, title "Stacked", and status bar
-  `default`, fixed in the HTML (the offline page has the same tag): a solid
-  bar, and the page starts below it, in both themes. iOS reads the tag as
-  served and ignores one a script sets, so it doesn't follow the theme.
+  `black`, fixed in the HTML (the offline page has the same tag): a solid
+  black bar with white text, and the page starts below it, in both themes.
+  iOS reads the tag as served and ignores one a script sets, so it doesn't
+  follow the theme.
   The viewport is `viewport-fit=cover` and everything at an edge pads by
   `env(safe-area-inset-*)`, the same way in both themes: the phone top row
   `20px + inset-top` (the inset is 0 under the solid bar, so nothing is

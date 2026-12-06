@@ -61,9 +61,10 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
   },
   // Added to an iPhone's home screen: opens full screen, named Stacked.
-  // Status bar "default", fixed in the HTML (iOS ignores a tag a script
-  // sets): a solid bar with the page starting below it, in either theme.
-  appleWebApp: { capable: true, title: "Stacked", statusBarStyle: "default" },
+  // Status bar "black", fixed in the HTML (iOS ignores a tag a script
+  // sets): a solid black bar with white text and the page starting below
+  // it, in either theme.
+  appleWebApp: { capable: true, title: "Stacked", statusBarStyle: "black" },
   // Next writes the standard mobile-web-app-capable; older iOS reads this.
   other: { "apple-mobile-web-app-capable": "yes" },
 };

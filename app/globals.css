@@ -341,16 +341,6 @@ html.theme-fade *::after {
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
-  /* The top inset to pad by. In the iPhone home-screen app with a light
-     theme the status bar is "default": solid, with the page starting below
-     it, so there's nothing to pad, whatever env() reports. The head script
-     marks the style the app opened with (lib/theme.ts). */
-  :root {
-    --safe-top: env(safe-area-inset-top, 0px);
-  }
-  :root[data-status-bar="default"] {
-    --safe-top: 0px;
-  }
   body {
     @apply bg-page text-ink;
     /* Body text: 1.5. Phones in landscape keep content out of the notch

@@ -21,7 +21,7 @@ export function PageHeader({
   toolbarBeforeAdd?: ReactNode;
 }) {
   return (
-    <header className="lg:border-b lg:border-line lg:pt-[var(--safe-top)]">
+    <header className="lg:border-b lg:border-line lg:pt-[env(safe-area-inset-top)]">
       <div
         className={cn(
           PAGE_CONTAINER,

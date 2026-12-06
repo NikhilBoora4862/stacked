@@ -5,24 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>You're offline — Stacked</title>
 <!--
   The service worker's fallback (public/sw.js) for a page that was never
   saved for offline use. Self-contained: no scripts or fonts to fetch, the
   app's colour tokens (DESIGN.md) for light and dark, and the saved theme
-  from localStorage ("stacked:theme") applied before first paint, with the
-  iOS status bar to match (dark: black-translucent, light: default; see
-  lib/theme.ts).
+  from localStorage ("stacked:theme") applied before first paint.
 -->
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
   try {
     var t = localStorage.getItem("stacked:theme");
     var dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-    var bar = dark ? "black-translucent" : "default";
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-    document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute("content", bar);
-    if (navigator.standalone === true) document.documentElement.setAttribute("data-status-bar", bar);
   } catch (e) {}
 </script>
 <style>
@@ -49,12 +44,10 @@
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
-  :root { --safe-top: env(safe-area-inset-top, 0px); }
-  :root[data-status-bar="default"] { --safe-top: 0px; }
   html { font-variant-numeric: tabular-nums; }
   body {
     margin: 0; min-height: 100dvh; display: grid; place-items: center;
-    padding: max(24px, var(--safe-top)) max(20px, env(safe-area-inset-right))
+    padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
       max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
     background: var(--page); color: var(--ink);
     font: 400 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

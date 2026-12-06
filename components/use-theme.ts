@@ -4,7 +4,6 @@ import { useSyncExternalStore } from "react";
 import { motionDuration } from "@/lib/motion";
 import {
   applyTheme,
-  isIosHomeScreenApp,
   readThemePreference,
   resolveTheme,
   saveThemePreference,
@@ -40,13 +39,6 @@ export function useThemePreference(): ThemePreference {
     () => readThemePreference(),
     () => "system",
   );
-}
-
-const noSubscribe = () => () => {};
-
-/** Opened from the home screen on iOS. False on the server and hydrating. */
-export function useIosHomeScreenApp(): boolean {
-  return useSyncExternalStore(noSubscribe, () => isIosHomeScreenApp(), () => false);
 }
 
 let fadeTimer: ReturnType<typeof setTimeout> | undefined;

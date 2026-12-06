@@ -812,14 +812,28 @@ its scripts.
   512px plus a 512px maskable one whose bars sit at 80% inside the safe
   zone, all drawn by `node scripts/make-favicon.mjs` from the same shapes
   as `app/icon.svg` (the favicon comes out byte-for-byte the same). iPhone:
-  `apple-mobile-web-app-capable`, title "Stacked", status bar
-  `black-translucent`: the page runs under the status bar, so everything at
-  an edge pads by `env(safe-area-inset-*)` (the viewport is
-  `viewport-fit=cover`): the phone top row `20px + inset-top`, the desktop
-  header and sidebar by inset-top, the bottom nav, + and toasts at
-  `max(24px, inset-bottom)`, the body's sides by the left and right insets,
-  sheets by inset-bottom. Its text is always white, which is faint on the
-  light theme's page.
+  `apple-mobile-web-app-capable` and title "Stacked" as plain tags (Next's
+  `appleWebApp` would add a status bar style of its own).
+- **Status bar** (iOS home screen) follows the theme: dark is
+  `black-translucent` (the page runs under the bar, white text), light is
+  `default` (a solid light bar, dark text, the page below it). The theme
+  script in `<head>` adds the one tag itself, before first paint, from the
+  saved choice or the device's when it's System, so React never renders or
+  resets it; Settings and the device switching theme update it too
+  (`applyTheme`). iOS reads it when the app opens, so a change shows next
+  time: in the installed app only (`navigator.standalone`), Settings says
+  "The status bar updates the next time you open Stacked." under the theme
+  switch.
+- **Safe areas:** the viewport is `viewport-fit=cover`, so everything at an
+  edge pads by the insets: the phone top row `20px + --safe-top`, the
+  desktop header and sidebar and the command palette by `--safe-top`; the
+  bottom nav, + and toasts at `max(24px, inset-bottom)`; the body's sides by
+  the left and right insets; sheets by inset-bottom. `--safe-top` is
+  `env(safe-area-inset-top)`, and `0px` when `<html data-status-bar=
+  "default">`: the head script marks the bar the iOS app opened with (once,
+  so a theme change mid-session doesn't drop the padding under a bar that's
+  still translucent). Dark keeps the inset; light never pads twice. The
+  offline page does the same.
 - **Service worker** (`public/sw.js`, by hand): registered by
   `components/service-worker.tsx` in production builds only, after load,
   as `/sw.js?v=<build>` (the commit on Vercel), so every deploy is a new
@@ -909,7 +923,9 @@ words come from `lib/subscriptions.ts`; the page only lays them out.
 `/settings` (`components/settings/settings-view.tsx`): four cards, two
 across from `md`, centred at up to 1024px.
 
-- **Appearance:** System / Light / Dark in a `SegmentedControl`.
+- **Appearance:** System / Light / Dark in a `SegmentedControl`. In the
+  iOS home-screen app only, one muted line under it: "The status bar
+  updates the next time you open Stacked."
 - **Sample data:** "You're viewing sample data." with Exit sample data, or
   "Sample data is off."
 - **Your data:** one line and a link to `/data` (which stays where it is).

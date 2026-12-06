@@ -61,12 +61,14 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
   },
   // Added to an iPhone's home screen: opens full screen, named Stacked.
-  // black-translucent: the page draws under the status bar (its white text
-  // sits on the page), so the top row, header and sidebar pad themselves by
-  // env(safe-area-inset-top). The text stays white in the light theme too.
-  appleWebApp: { capable: true, title: "Stacked", statusBarStyle: "black-translucent" },
-  // Next writes the standard mobile-web-app-capable; older iOS reads this.
-  other: { "apple-mobile-web-app-capable": "yes" },
+  // Written as plain tags, not appleWebApp: that always adds a status bar
+  // style ("default" when none is given), and the style follows the theme,
+  // set by the theme script in <head> (lib/theme.ts).
+  other: {
+    "mobile-web-app-capable": "yes",
+    "apple-mobile-web-app-capable": "yes",
+    "apple-mobile-web-app-title": "Stacked",
+  },
 };
 
 export const viewport: Viewport = {
@@ -97,7 +99,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         {/* Light or dark before first paint, so a saved choice never
-            flashes the other theme (lib/theme.ts). */}
+            flashes the other theme, and the iPhone home-screen status bar to
+            match: the script adds that tag itself, so React never renders,
+            moves or resets it (lib/theme.ts). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* Sample data on? Marks <html data-sample> so the top bar holds
             the pill's place before it loads (lib/sample-flag.ts). */}

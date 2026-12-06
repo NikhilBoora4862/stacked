@@ -122,11 +122,18 @@ describe("the app icons", () => {
 describe("the iPhone home-screen tags", () => {
   const layout = readFileSync("app/layout.tsx", "utf8");
 
-  it("asks for full screen, a status bar style and the title", () => {
-    expect(layout).toMatch(
-      /appleWebApp: \{ capable: true, title: "Stacked", statusBarStyle: "black-translucent" \}/,
-    );
+  it("asks for full screen and the title, as plain tags", () => {
+    expect(layout).toContain('"mobile-web-app-capable": "yes"');
     expect(layout).toContain('"apple-mobile-web-app-capable": "yes"');
+    expect(layout).toContain('"apple-mobile-web-app-title": "Stacked"');
+  });
+
+  it("leaves the status bar tag to the theme script", () => {
+    // appleWebApp would add its own status bar style ("default"), and a
+    // rendered <meta> would be React's to move or reset.
+    const code = layout.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    expect(code).not.toMatch(/appleWebApp|statusBarStyle|status-bar-style|STATUS_BAR/);
+    expect(layout).toContain("<script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />");
   });
 
   it("registers the service worker from the layout", () => {
@@ -390,6 +397,16 @@ describe("the offline page", () => {
         expect(html).toContain(`--${name}: ${token(name, theme)};`);
       }
     }
+  });
+
+  it("sets the status bar from the theme and pads by it, as the app does", () => {
+    expect(html).toContain('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">');
+    expect(html).toContain('var bar = dark ? "black-translucent" : "default";');
+    expect(html).toContain('if (navigator.standalone === true) document.documentElement.setAttribute("data-status-bar", bar);');
+    expect(html).toContain(':root[data-status-bar="default"] { --safe-top: 0px; }');
+    expect(html).toContain("padding: max(24px, var(--safe-top))");
+    // The tag comes before the script that sets it.
+    expect(html.indexOf("apple-mobile-web-app-status-bar-style")).toBeLessThan(html.indexOf("<script>"));
   });
 
   it("offers a 44px Try again and a way to the dashboard", () => {

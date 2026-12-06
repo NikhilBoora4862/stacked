@@ -8,8 +8,12 @@ import { arrivedByNavigation } from "@/components/route-memory";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
 import { exitSampleData, useSampleData } from "@/components/use-sample-data";
-import { setThemePreference, useThemePreference } from "@/components/use-theme";
-import type { ThemePreference } from "@/lib/theme";
+import {
+  setThemePreference,
+  useIosHomeScreenApp,
+  useThemePreference,
+} from "@/components/use-theme";
+import { STATUS_BAR_NOTE, type ThemePreference } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
@@ -48,6 +52,7 @@ function Section({
  */
 export function SettingsView() {
   const theme = useThemePreference();
+  const homeScreenApp = useIosHomeScreenApp();
   const sample = useSampleData();
   // Fades up when opened from another page, unless the page transition
   // is already sliding it in (browsers without View Transitions).
@@ -73,6 +78,10 @@ export function SettingsView() {
           onChange={setThemePreference}
           className="mt-4"
         />
+        {/* iOS reads the status bar style only when the app opens. */}
+        {homeScreenApp && (
+          <p className="mt-3 text-sm text-muted">{STATUS_BAR_NOTE}</p>
+        )}
       </Section>
 
       <Section id="sample-data" title="Sample data">

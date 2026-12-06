@@ -16,7 +16,7 @@ export function PhoneTopRow() {
   // by landmark like the rest of the page.
   return (
     <header
-      className={cn(PAGE_CONTAINER, "flex items-center gap-2.5 pt-[calc(20px+env(safe-area-inset-top))] lg:hidden")}
+      className={cn(PAGE_CONTAINER, "flex items-center gap-2.5 pt-[calc(20px+var(--safe-top))] lg:hidden")}
     >
       <BrowserOnly fallback={<BellPlaceholder variant="phone" />}>
         <BellMenu variant="phone" />

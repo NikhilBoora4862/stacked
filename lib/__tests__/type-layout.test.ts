@@ -46,10 +46,24 @@ describe("touch and safe areas", () => {
   });
 
   it("pads the header, bottom nav and sheets by the insets", () => {
-    expect(read("components/layout/phone-top-row.tsx")).toContain("env(safe-area-inset-top)");
-    expect(read("components/layout/page-header.tsx")).toContain("env(safe-area-inset-top)");
+    for (const file of [
+      "components/layout/phone-top-row.tsx",
+      "components/layout/page-header.tsx",
+      "components/layout/sidebar.tsx",
+      "components/command-palette-dialogs.tsx",
+    ]) {
+      expect(read(file)).toContain("var(--safe-top)");
+      expect(read(file)).not.toContain("env(safe-area-inset-top)");
+    }
     expect(read("components/layout/bottom-nav.tsx")).toContain("env(safe-area-inset-bottom)");
     expect(read("components/bottom-sheet.tsx")).toContain("env(safe-area-inset-bottom");
+  });
+
+  it("pads the top by the inset, except under iOS's solid light status bar", () => {
+    expect(base).toMatch(/:root \{\s*--safe-top: env\(safe-area-inset-top, 0px\);\s*\}/);
+    expect(base).toMatch(/:root\[data-status-bar="default"\] \{\s*--safe-top: 0px;\s*\}/);
+    // Nothing else keys the top padding off the status bar or the theme.
+    expect(css.match(/data-status-bar/g)).toHaveLength(1);
   });
 });
 

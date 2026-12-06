@@ -124,3 +124,7 @@ npm run report:js   # first-load JavaScript per route, gzipped (after a build)
 ## Disclaimer
 
 Stacked is not financial advice. It isn't affiliated with or endorsed by any Buy Now, Pay Later provider. Provider names are used only to identify plans.
+
+## License
+
+Stacked is released under the [MIT License](LICENSE).

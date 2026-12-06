@@ -325,9 +325,9 @@ export function endedTrials(subs: Subscription[], today: ISODate): TrialEnding[]
 }
 
 /**
- * The amber badge on a trial: "Trial ends in 3 days", "Trial ends in 1
- * day", "Trial ends today" on its last day, "Trial ended" once it's past.
- * Null for anything that isn't an active trial.
+ * The amber badge on a trial: "Trial ends in 3 days" (2 or more),
+ * "Trial ends tomorrow", "Trial ends today" on its last day, "Trial ended"
+ * once it's past. Null for anything that isn't an active trial.
  */
 export function trialBadge(sub: Subscription, today: ISODate): string | null {
   const end = trialEnd(sub);
@@ -335,7 +335,8 @@ export function trialBadge(sub: Subscription, today: ISODate): string | null {
   const days = daysBetweenISO(today, end);
   if (days < 0) return "Trial ended";
   if (days === 0) return "Trial ends today";
-  return `Trial ends in ${days} ${days === 1 ? "day" : "days"}`;
+  if (days === 1) return "Trial ends tomorrow";
+  return `Trial ends in ${days} days`;
 }
 
 /** "Did you cancel Disney+?": the question an ended trial asks, once. */

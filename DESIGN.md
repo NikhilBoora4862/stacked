@@ -878,8 +878,8 @@ words come from `lib/subscriptions.ts`; the page only lays them out.
   more a year" shown as you type. The old price stays in the history.
 - **Free trials** (`isTrial`, `trialEndsOn`, `priceAfterTrial`; the
   price after the trial is always the price): the badge reads "Trial ends
-  in 3 days", "Trial ends in 1 day", "Trial ends today" on the last day
-  (amber, `bg-amber-bg text-amber-text-strong`). Nothing is charged before
+  in 3 days" (2 days or more), "Trial ends tomorrow", and "Trial ends
+  today" on the last day (amber, `bg-amber-bg text-amber-text-strong`). Nothing is charged before
   the end date; the first charge is that day. After it, the badge reads
   "Trial ended" and a card at the top of the page asks once, "Did you
   cancel Disney+?" ("The free trial ended Dec 7. Kept, it's $13.99 a month

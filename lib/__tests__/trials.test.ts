@@ -134,10 +134,10 @@ describe("normalizeSubscription: reading what any version saved", () => {
 });
 
 describe("the trial badge", () => {
-  it("counts the days to the end, in amber words", () => {
+  it("counts the days to the end, in amber words: \"in N days\" from 2, \"tomorrow\" at 1", () => {
     expect(trialBadge(trial({ id: "t", ends: "2026-12-08" }), TODAY)).toBe("Trial ends in 3 days");
     expect(trialBadge(trial({ id: "t", ends: "2026-12-07" }), TODAY)).toBe("Trial ends in 2 days");
-    expect(trialBadge(trial({ id: "t", ends: "2026-12-06" }), TODAY)).toBe("Trial ends in 1 day");
+    expect(trialBadge(trial({ id: "t", ends: "2026-12-06" }), TODAY)).toBe("Trial ends tomorrow");
     expect(trialBadge(trial({ id: "t", ends: "2027-01-04" }), TODAY)).toBe("Trial ends in 30 days");
   });
 
@@ -153,7 +153,7 @@ describe("the trial badge", () => {
   });
 
   it("counts across a month and a year end, and a leap day", () => {
-    expect(trialBadge(trial({ id: "t", ends: "2027-01-01" }), "2026-12-31")).toBe("Trial ends in 1 day");
+    expect(trialBadge(trial({ id: "t", ends: "2027-01-01" }), "2026-12-31")).toBe("Trial ends tomorrow");
     expect(trialBadge(trial({ id: "t", ends: "2028-03-01" }), "2028-02-28")).toBe("Trial ends in 2 days");
   });
 });

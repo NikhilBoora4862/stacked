@@ -13,6 +13,8 @@ import {
   paymentUid,
   renewalUid,
   serializeCalendar,
+  TRIAL_ALARM_DAYS,
+  trialEndUid,
 } from "@/lib/ics";
 import { paymentsForPlan } from "@/lib/plan-payments";
 import type { Payment, Plan, Subscription } from "@/lib/types";
@@ -54,6 +56,7 @@ function sub(fields: Partial<Subscription> = {}): Subscription {
     cycle: "monthly",
     nextRenewal: "2026-12-06",
     status: "active",
+    isTrial: false,
     category: "streaming",
     priceHistory: [{ date: "2026-01-06", priceCents: 1549 }],
     createdAt: "2026-01-06T12:00:00.000Z",
@@ -192,6 +195,69 @@ describe("calendarEvents", () => {
     });
     const dates = events.map((e) => e.date);
     expect(dates).toEqual([...dates].sort());
+  });
+});
+
+describe("free trials", () => {
+  const disney = sub({
+    id: "disney",
+    name: "Disney+",
+    priceCents: 1399,
+    nextRenewal: "2026-12-07",
+    isTrial: true,
+    trialEndsOn: "2026-12-07",
+    priceAfterTrial: 1399,
+  });
+
+  it("marks the day a trial ends, with a reminder 2 days before at 9 AM", () => {
+    const events = calendarEvents({ items: [], subscriptions: [disney], today: TODAY });
+    expect(events[0]).toEqual({
+      uid: "trial-disney-20261207@stackedtracker.vercel.app",
+      date: "2026-12-07",
+      summary: "Trial ends · Disney+ $13.99",
+      description:
+        "The Disney+ free trial ends today, then $13.99 a month unless it's cancelled.\nExport again after you change plans; your calendar won't update on its own.",
+      alarmDaysBefore: TRIAL_ALARM_DAYS,
+    });
+    expect(TRIAL_ALARM_DAYS).toBe(2);
+    // One event that day, not a trial end and a renewal; later months renew.
+    expect(events.filter((e) => e.date === "2026-12-07")).toHaveLength(1);
+    expect(events[1]).toMatchObject({
+      uid: renewalUid("disney", "2027-01-07"),
+      summary: "Subscription · Disney+ $13.99",
+      alarmDaysBefore: 1,
+    });
+  });
+
+  it("writes the 2-day alarm into the file", () => {
+    const file = buildCalendar({
+      items: [],
+      subscriptions: [disney],
+      today: TODAY,
+      now: new Date("2026-12-05T17:00:00Z"),
+    });
+    const event = unfold(file).join("\n").split("BEGIN:VEVENT")[1];
+    expect(event).toContain("UID:trial-disney-20261207@stackedtracker.vercel.app");
+    expect(event).toContain("TRIGGER:-P1DT15H");
+  });
+
+  it("gives a trial's end the same UID on every export, apart from its renewals", () => {
+    expect(trialEndUid("disney", "2026-12-07")).toBe(trialEndUid("disney", "2026-12-07"));
+    expect(trialEndUid("disney", "2026-12-07")).not.toBe(renewalUid("disney", "2026-12-07"));
+    const first = calendarEvents({ items: [], subscriptions: [disney], today: TODAY });
+    const later = calendarEvents({ items: [], subscriptions: [disney], today: "2026-12-06" });
+    expect(later[0].uid).toBe(first[0].uid);
+  });
+
+  it("leaves out a trial that has ended, or was cancelled or paused", () => {
+    const ended = { ...disney, trialEndsOn: "2026-12-01", nextRenewal: "2026-12-01" };
+    const events = calendarEvents({ items: [], subscriptions: [ended], today: TODAY });
+    expect(events.some((e) => e.uid.startsWith("trial-"))).toBe(false);
+    for (const status of ["paused", "cancelled"] as const) {
+      expect(
+        calendarEvents({ items: [], subscriptions: [{ ...disney, status }], today: TODAY }),
+      ).toEqual([]);
+    }
   });
 });
 

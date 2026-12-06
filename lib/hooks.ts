@@ -6,6 +6,7 @@ import { getDb, PAY_SCHEDULE_ID } from "./db";
 import { applyPending, type RawPlanData } from "./optimistic";
 import { pendingChanges, prunePending, subscribePending } from "./optimistic-store";
 import { paymentsForPlan } from "./plan-payments";
+import { normalizeSubscription } from "./stored-subscription";
 import type {
   ExtraPayment,
   Payment,
@@ -95,5 +96,7 @@ export function usePaySchedule(): PaySchedule | null | undefined {
 
 /** Every subscription, oldest first; `undefined` = loading. */
 export function useSubscriptions(): Subscription[] | undefined {
-  return useLiveQuery(() => getDb().subscriptions.orderBy("createdAt").toArray());
+  return useLiveQuery(async () =>
+    (await getDb().subscriptions.orderBy("createdAt").toArray()).map(normalizeSubscription),
+  );
 }

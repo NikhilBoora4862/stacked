@@ -1,5 +1,6 @@
 import type { BackupData } from "./backup";
 import { keepsSubscriptions } from "./backup-keep";
+import { normalizeSubscription } from "./stored-subscription";
 import { getDb, PAY_SCHEDULE_ID, type StackedDB } from "./db";
 import { todayISO } from "./format";
 import type {
@@ -182,7 +183,8 @@ export async function getSubscription(
   id: string,
   db: StackedDB = getDb(),
 ): Promise<Subscription | undefined> {
-  return db.subscriptions.get(id);
+  const stored = await db.subscriptions.get(id);
+  return stored && normalizeSubscription(stored);
 }
 
 export async function deleteSubscription(id: string, db: StackedDB = getDb()) {
@@ -193,7 +195,7 @@ export async function deleteSubscription(id: string, db: StackedDB = getDb()) {
 export async function readAllData(
   db: StackedDB = getDb(),
 ): Promise<BackupData> {
-  const [plans, paymentStatuses, extraPayments, stored, subscriptions] =
+  const [plans, paymentStatuses, extraPayments, stored, storedSubscriptions] =
     await Promise.all([
       db.plans.orderBy("createdAt").toArray(),
       db.paymentStatuses.toArray(),
@@ -208,6 +210,7 @@ export async function readAllData(
         netPayCents: stored.netPayCents,
       }
     : null;
+  const subscriptions = storedSubscriptions.map(normalizeSubscription);
   return { plans, paymentStatuses, extraPayments, paySchedule, subscriptions };
 }
 

@@ -22,7 +22,9 @@ export interface SubscriptionFormValues {
   cycle: BillingCycle;
   status: SubscriptionStatus;
   nextRenewal: ISODate;
-  trialEnd: ISODate;
+  /** The Free trial switch. On, the price is the price after the trial. */
+  isTrial: boolean;
+  trialEndsOn: ISODate;
   category: SubscriptionCategory;
   notes: string;
 }
@@ -41,7 +43,8 @@ export function defaultSubscriptionValues(today: ISODate): SubscriptionFormValue
     cycle: "monthly",
     status: "active",
     nextRenewal: addDaysISO(today, 30),
-    trialEnd: addDaysISO(today, 7),
+    isTrial: false,
+    trialEndsOn: addDaysISO(today, 7),
     category: "streaming",
     notes: "",
   };
@@ -57,7 +60,8 @@ export function subscriptionToFormValues(
     cycle: sub.cycle,
     status: sub.status,
     nextRenewal: sub.nextRenewal,
-    trialEnd: sub.trialEnd ?? addDaysISO(today, 7),
+    isTrial: sub.isTrial,
+    trialEndsOn: sub.trialEndsOn ?? addDaysISO(today, 7),
     category: sub.category,
     notes: sub.notes ?? "",
   };
@@ -88,11 +92,13 @@ export function validateSubscriptionForm(
   if (priceCents === null || priceCents <= 0) errors.price = "Enter a price, like 15.49.";
   else if (priceCents > MAX_AMOUNT_CENTS) errors.price = "That price is too large.";
 
-  const trial = values.status === "trial";
+  // A free trial is always active: the switch hides Status.
+  const trial = values.isTrial;
+  const status: SubscriptionStatus = trial ? "active" : values.status;
   if (trial) {
-    const e = formDateError(values.trialEnd, today, "Pick the day the trial ends.");
-    if (e) errors.trialEnd = e;
-  } else if (values.status !== "cancelled") {
+    const e = formDateError(values.trialEndsOn, today, "Pick the day the trial ends.");
+    if (e) errors.trialEndsOn = e;
+  } else if (status !== "cancelled") {
     const e = formDateError(values.nextRenewal, today, "Pick the next renewal date.");
     if (e) errors.nextRenewal = e;
   }
@@ -112,8 +118,8 @@ export function validateSubscriptionForm(
   // A trial's first charge is the day it ends. A cancelled one keeps the
   // date it had (nothing renews), or today for a new one.
   const nextRenewal = trial
-    ? values.trialEnd
-    : values.status === "cancelled"
+    ? values.trialEndsOn
+    : status === "cancelled"
       ? (existing?.nextRenewal ?? today)
       : values.nextRenewal;
 
@@ -123,12 +129,16 @@ export function validateSubscriptionForm(
     priceCents,
     cycle: values.cycle,
     nextRenewal,
-    status: values.status,
+    status,
+    isTrial: trial,
     category: values.category,
     priceHistory: history,
     createdAt: meta.createdAt,
   };
-  if (trial) subscription.trialEnd = values.trialEnd;
+  if (trial) {
+    subscription.trialEndsOn = values.trialEndsOn;
+    subscription.priceAfterTrial = priceCents;
+  }
   if (notes) subscription.notes = notes;
   return { ok: true, subscription };
 }

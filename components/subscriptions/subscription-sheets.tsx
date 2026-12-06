@@ -50,8 +50,10 @@ export function SubscriptionSheet({
   trigger?: { className: string; "aria-label": string; children: ReactNode };
 }) {
   // A fresh form each time it opens (so it starts from the record), and the
-  // same one kept while the sheet slides closed.
-  const [session, setSession] = useState({ open, count: 0, editing });
+  // same one kept while the sheet slides closed. The sheet loads on demand,
+  // so it can mount already open (/subscriptions?add=1, or a tap before the
+  // browser was idle): that's an opening too.
+  const [session, setSession] = useState({ open, count: open ? 1 : 0, editing });
   if (open !== session.open) {
     setSession(
       open

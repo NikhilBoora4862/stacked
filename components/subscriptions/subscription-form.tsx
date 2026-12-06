@@ -11,7 +11,9 @@ import {
 } from "@/components/save-progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useShake } from "@/components/use-shake";
 import { EARLIEST_DATE, latestFormDate } from "@/lib/dates";
@@ -72,7 +74,7 @@ export function SubscriptionForm({
   const set = <K extends SubscriptionFormField>(field: K, value: SubscriptionFormValues[K]) =>
     setValues((v) => ({ ...v, [field]: value }));
   const id = (field: string) => `sub-${field}`;
-  const trial = values.status === "trial";
+  const trial = values.isTrial;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -125,6 +127,19 @@ export function SubscriptionForm({
           />
         </Field>
 
+        <div className="flex min-h-11 items-center justify-between gap-4">
+          <Label htmlFor={id("isTrial")} className="text-[15px] font-medium">
+            Free trial
+          </Label>
+          <Switch
+            id={id("isTrial")}
+            // A 46px-tall hit area on phones (the switch is 18px).
+            className="after:-inset-y-3.5"
+            checked={trial}
+            onCheckedChange={(checked) => set("isTrial", checked)}
+          />
+        </div>
+
         <div className="grid grid-cols-2 gap-3">
           <Field
             id={id("price")}
@@ -169,55 +184,63 @@ export function SubscriptionForm({
           </p>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
-          <Field id={id("status")} label="Status">
-            <NativeSelect
-              id={id("status")}
-              value={values.status}
-              onChange={(e) => set("status", e.target.value as SubscriptionStatus)}
-            >
-              {SUBSCRIPTION_STATUSES.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
+        {trial ? (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <Field id={id("trialEndsOn")} label="Trial ends" error={errors.trialEndsOn}>
+                <Input
+                  id={id("trialEndsOn")}
+                  type="date"
+                  min={EARLIEST_DATE}
+                  max={latestFormDate(today)}
+                  className="h-11 text-base"
+                  value={values.trialEndsOn}
+                  aria-invalid={!!errors.trialEndsOn}
+                  aria-describedby={describedBy(id("trialEndsOn"), {
+                    error: errors.trialEndsOn,
+                    hint: true,
+                  })}
+                  onChange={(e) => set("trialEndsOn", e.target.value)}
+                />
+              </Field>
+            </div>
+            <p id={`${id("trialEndsOn")}-hint`} className="-mt-2 text-[13px] text-muted">
+              Nothing is charged until then. The first charge, at the price
+              after the trial, is the day it ends.
+            </p>
+          </>
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            <Field id={id("status")} label="Status">
+              <NativeSelect
+                id={id("status")}
+                value={values.status}
+                onChange={(e) => set("status", e.target.value as SubscriptionStatus)}
+              >
+                {SUBSCRIPTION_STATUSES.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
 
-          {trial ? (
-            <Field id={id("trialEnd")} label="Trial ends" error={errors.trialEnd}>
-              <Input
-                id={id("trialEnd")}
-                type="date"
-                min={EARLIEST_DATE}
-                max={latestFormDate(today)}
-                className="h-11 text-base"
-                value={values.trialEnd}
-                aria-invalid={!!errors.trialEnd}
-                aria-describedby={describedBy(id("trialEnd"), { error: errors.trialEnd })}
-                onChange={(e) => set("trialEnd", e.target.value)}
-              />
-            </Field>
-          ) : values.status !== "cancelled" ? (
-            <Field id={id("nextRenewal")} label="Next renewal" error={errors.nextRenewal}>
-              <Input
-                id={id("nextRenewal")}
-                type="date"
-                min={EARLIEST_DATE}
-                max={latestFormDate(today)}
-                className="h-11 text-base"
-                value={values.nextRenewal}
-                aria-invalid={!!errors.nextRenewal}
-                aria-describedby={describedBy(id("nextRenewal"), { error: errors.nextRenewal })}
-                onChange={(e) => set("nextRenewal", e.target.value)}
-              />
-            </Field>
-          ) : null}
-        </div>
-        {trial && (
-          <p className="-mt-2 text-[13px] text-muted">
-            The first charge is the day the trial ends.
-          </p>
+            {values.status !== "cancelled" && (
+              <Field id={id("nextRenewal")} label="Next renewal" error={errors.nextRenewal}>
+                <Input
+                  id={id("nextRenewal")}
+                  type="date"
+                  min={EARLIEST_DATE}
+                  max={latestFormDate(today)}
+                  className="h-11 text-base"
+                  value={values.nextRenewal}
+                  aria-invalid={!!errors.nextRenewal}
+                  aria-describedby={describedBy(id("nextRenewal"), { error: errors.nextRenewal })}
+                  onChange={(e) => set("nextRenewal", e.target.value)}
+                />
+              </Field>
+            )}
+          </div>
         )}
 
         <Field id={id("category")} label="Category">

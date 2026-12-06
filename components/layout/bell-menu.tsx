@@ -16,6 +16,11 @@ export function subscriptionHref(id: string): string {
   return `/subscriptions#sub-${encodeURIComponent(id)}`;
 }
 
+/** Where "Did you cancel …?" goes: the question, at the top of Subscriptions. */
+export function trialQuestionHref(id: string): string {
+  return `/subscriptions#ask-${encodeURIComponent(id)}`;
+}
+
 export const SHAPE = {
   phone:
     "size-12 flex-none rounded-full border border-line bg-surface text-ink hover:bg-surface-2",
@@ -62,7 +67,8 @@ const BellPopover = dynamic(() => import("./bell-popover"), {
 
 /**
  * The bell: a red dot when something needs you, and a list of what: an
- * overdue payment, a free trial ending within 3 days, a subscription that
+ * overdue payment, a free trial that ended (Did you cancel?), one ending
+ * within 3 days, a subscription that
  * renews tomorrow, a price that went up in the last 30 days. Nothing is
  * pushed to the device; it's only what the bell shows when you open it.
  */

@@ -8,7 +8,7 @@ import { AlertIcon, BellIcon, CalendarIcon, ClockIcon } from "@/components/icons
 import { Tip } from "@/components/tip";
 import type { SubscriptionAlert, SubscriptionAlertKind } from "@/lib/subscriptions";
 import { cn } from "@/lib/utils";
-import { DOT, SHAPE, subscriptionHref } from "./bell-menu";
+import { DOT, SHAPE, subscriptionHref, trialQuestionHref } from "./bell-menu";
 
 /**
  * The bell's list (see BellMenu), with Base UI's Popover and its
@@ -93,7 +93,11 @@ export default function BellPopover({
                 {alerts.map((a) => (
                   <Item
                     key={`${a.kind}-${a.subscriptionId}`}
-                    href={subscriptionHref(a.subscriptionId)}
+                    href={
+                      a.kind === "trial-ended"
+                        ? trialQuestionHref(a.subscriptionId)
+                        : subscriptionHref(a.subscriptionId)
+                    }
                     onNavigate={close}
                     icon={ICON[a.kind]}
                     tone={a.kind === "renews-tomorrow" ? "neutral" : "amber"}
@@ -111,6 +115,7 @@ export default function BellPopover({
 }
 
 const ICON: Record<SubscriptionAlertKind, ReactNode> = {
+  "trial-ended": <ClockIcon size={17} strokeWidth={2} />,
   "trial-ending": <ClockIcon size={17} strokeWidth={2} />,
   "renews-tomorrow": <CalendarIcon size={17} strokeWidth={2} />,
   "price-up": <TrendingUpIcon aria-hidden className="size-[17px]" strokeWidth={2} />,

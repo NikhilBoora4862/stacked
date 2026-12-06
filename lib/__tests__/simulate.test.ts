@@ -59,6 +59,7 @@ function sub(fields: Partial<Subscription> = {}): Subscription {
     cycle: "monthly",
     nextRenewal: "2026-12-10",
     status: "active",
+    isTrial: false,
     category: "streaming",
     priceHistory: [{ date: "2026-01-10", priceCents: 1549 }],
     createdAt: "2026-01-10T12:00:00.000Z",

@@ -1,5 +1,6 @@
 import { addDaysISO, addMonthsISO, compareISO, daysBetweenISO } from "./dates";
 import { formatCents, formatDueDate } from "./format";
+export { normalizeSubscription } from "./stored-subscription";
 import type {
   BillingCycle,
   ISODate,
@@ -18,8 +19,9 @@ import type {
  * A subscription stores one renewal date, `nextRenewal`. Later renewals are
  * counted from it (never from each other), so a monthly renewal on the 31st
  * comes back to the 31st after a short month instead of drifting to the
- * 28th. A trial's charges start on `trialEnd`, the day it turns into a paid
- * subscription.
+ * 28th. A free trial (`isTrial`) charges nothing until `trialEndsOn`, the
+ * day it turns into a paid subscription at `priceAfterTrial`; after that day
+ * it's counted as charging until the user says whether they cancelled.
  */
 
 export const BILLING_CYCLES: { value: BillingCycle; label: string }[] = [
@@ -31,7 +33,6 @@ export const BILLING_CYCLES: { value: BillingCycle; label: string }[] = [
 
 export const SUBSCRIPTION_STATUSES: { value: SubscriptionStatus; label: string }[] = [
   { value: "active", label: "Active" },
-  { value: "trial", label: "Free trial" },
   { value: "paused", label: "Paused" },
   { value: "cancelled", label: "Cancelled" },
 ];
@@ -97,20 +98,36 @@ export function monthlyCostCents(sub: Pick<Subscription, "priceCents" | "cycle">
   return Math.round(yearlyCostCents(sub) / 12);
 }
 
-/**
- * Whether it's costing money now: active, or a trial that has already
- * turned into a paid subscription (its end date has come). Paused and
- * cancelled ones cost nothing.
- */
-export function isBilling(sub: Subscription, today: ISODate): boolean {
-  if (sub.status === "active") return true;
-  if (sub.status === "trial") return !!sub.trialEnd && sub.trialEnd <= today;
-  return false;
+/** An active subscription on a free trial (ended or not): its end date. */
+function trialEnd(sub: Subscription): ISODate | null {
+  return sub.status === "active" && sub.isTrial && sub.trialEndsOn ? sub.trialEndsOn : null;
 }
 
-/** A free trial that hasn't ended yet. */
+/**
+ * Whether it's costing money now: active and not on a free trial, or a
+ * trial whose end date has come (it charges that day). Paused and cancelled
+ * ones cost nothing.
+ */
+export function isBilling(sub: Subscription, today: ISODate): boolean {
+  if (sub.status !== "active") return false;
+  const end = trialEnd(sub);
+  return !end || end <= today;
+}
+
+/** A free trial that hasn't ended yet (its last day is the end date). */
 export function isOpenTrial(sub: Subscription, today: ISODate): boolean {
-  return sub.status === "trial" && (!sub.trialEnd || sub.trialEnd > today);
+  const end = trialEnd(sub);
+  return !!end && end > today;
+}
+
+/**
+ * A trial whose end date has passed and nobody has said yet whether they
+ * cancelled: the Subscriptions page asks (Kept it or Cancelled). Until then
+ * it's counted as charging, the price it would be.
+ */
+export function isEndedTrial(sub: Subscription, today: ISODate): boolean {
+  const end = trialEnd(sub);
+  return !!end && end < today;
 }
 
 export interface SubscriptionTotals {
@@ -167,7 +184,12 @@ export function renewalAfter(anchor: ISODate, cycle: BillingCycle, n: number): I
 
 /** Where a subscription's charges are counted from. */
 function chargeAnchor(sub: Subscription): ISODate {
-  return sub.status === "trial" && sub.trialEnd ? sub.trialEnd : sub.nextRenewal;
+  return trialEnd(sub) ?? sub.nextRenewal;
+}
+
+/** Whether `date` is a trial's first charge (the day it ends). */
+function isTrialEnd(sub: Subscription, date: ISODate): boolean {
+  return trialEnd(sub) === date;
 }
 
 /** The index of the first renewal on or after `today`. */
@@ -221,7 +243,7 @@ export function upcomingRenewals(
         subscription: sub,
         date,
         amountCents: sub.priceCents,
-        afterTrial: sub.status === "trial" && date === sub.trialEnd,
+        afterTrial: isTrialEnd(sub, date),
       });
     }
   }
@@ -247,7 +269,7 @@ export function nextRenewal(subs: Subscription[], today: ISODate): Renewal | nul
         subscription: sub,
         date,
         amountCents: sub.priceCents,
-        afterTrial: sub.status === "trial" && date === sub.trialEnd,
+        afterTrial: isTrialEnd(sub, date),
       };
     }
   }
@@ -265,27 +287,60 @@ export interface TrialEnding {
   daysLeft: number;
 }
 
-/** Open trials that end within `days` (today included), soonest first. */
+/** Trials that end within `days` (today included), soonest first. */
 export function trialsEndingSoon(
   subs: Subscription[],
   today: ISODate,
   days = 7,
 ): TrialEnding[] {
   return subs
-    .filter((s): s is Subscription & { trialEnd: ISODate } =>
-      s.status === "trial" && !!s.trialEnd && s.trialEnd >= today,
-    )
-    .map((s) => ({
-      subscription: s,
-      endDate: s.trialEnd,
-      daysLeft: daysBetweenISO(today, s.trialEnd),
-    }))
+    .flatMap((s) => {
+      const end = trialEnd(s);
+      return end && end >= today
+        ? [{ subscription: s, endDate: end, daysLeft: daysBetweenISO(today, end) }]
+        : [];
+    })
     .filter((t) => t.daysLeft <= days)
     .sort(
       (a, b) =>
         a.daysLeft - b.daysLeft ||
         a.subscription.name.localeCompare(b.subscription.name),
     );
+}
+
+/** Trials past their end date that still need an answer, oldest end first. */
+export function endedTrials(subs: Subscription[], today: ISODate): TrialEnding[] {
+  return subs
+    .filter((s) => isEndedTrial(s, today))
+    .map((s) => ({
+      subscription: s,
+      endDate: s.trialEndsOn!,
+      daysLeft: daysBetweenISO(today, s.trialEndsOn!),
+    }))
+    .sort(
+      (a, b) =>
+        compareISO(a.endDate, b.endDate) ||
+        a.subscription.name.localeCompare(b.subscription.name),
+    );
+}
+
+/**
+ * The amber badge on a trial: "Trial ends in 3 days", "Trial ends in 1
+ * day", "Trial ends today" on its last day, "Trial ended" once it's past.
+ * Null for anything that isn't an active trial.
+ */
+export function trialBadge(sub: Subscription, today: ISODate): string | null {
+  const end = trialEnd(sub);
+  if (!end) return null;
+  const days = daysBetweenISO(today, end);
+  if (days < 0) return "Trial ended";
+  if (days === 0) return "Trial ends today";
+  return `Trial ends in ${days} ${days === 1 ? "day" : "days"}`;
+}
+
+/** "Did you cancel Disney+?": the question an ended trial asks, once. */
+export function trialQuestion(sub: Subscription): string {
+  return `Did you cancel ${sub.name}?`;
 }
 
 /** "today", "tomorrow", "in 3 days". */
@@ -400,7 +455,7 @@ export function describePriceChange(change: PriceChange): string {
 /**
  * The subscription with a new price from `date`: the price is logged in its
  * history (replacing one already logged that day) and becomes the current
- * price when it's the latest.
+ * price when it's the latest. On a trial it's the price after the trial too.
  */
 export function withPriceChange(
   sub: Subscription,
@@ -411,7 +466,13 @@ export function withPriceChange(
     ...sub.priceHistory,
     { date, priceCents: newPriceCents },
   ]);
-  return { ...sub, priceHistory: history, priceCents: history.at(-1)!.priceCents };
+  const priceCents = history.at(-1)!.priceCents;
+  return {
+    ...sub,
+    priceHistory: history,
+    priceCents,
+    ...(sub.isTrial ? { priceAfterTrial: priceCents } : {}),
+  };
 }
 
 /** The subscription marked cancelled (it stays in the list, costing nothing). */
@@ -419,24 +480,62 @@ export function withCancelled(sub: Subscription): Subscription {
   return { ...sub, status: "cancelled" };
 }
 
+/** Not a trial any more: the trial fields go. */
+function withoutTrial(sub: Subscription): Subscription {
+  const rest = { ...sub, isTrial: false };
+  delete rest.trialEndsOn;
+  delete rest.priceAfterTrial;
+  return rest;
+}
+
+/**
+ * "Kept it": a regular subscription at the price after the trial, first
+ * charged the day the trial ended (later renewals count from there).
+ */
+export function withTrialKept(sub: Subscription): Subscription {
+  if (!sub.isTrial) return sub;
+  const price = sub.priceAfterTrial ?? sub.priceCents;
+  const first = sub.trialEndsOn ?? sub.nextRenewal;
+  const priced =
+    price === sub.priceCents ? sub : withPriceChange(sub, price, first);
+  return { ...withoutTrial(priced), status: "active", nextRenewal: first };
+}
+
+/** "Cancelled": no longer a trial, and marked cancelled (kept in the list, costing nothing). */
+export function withTrialCancelled(sub: Subscription): Subscription {
+  return { ...withoutTrial(sub), status: "cancelled" };
+}
+
 // ---------------------------------------------------------------------------
 // Sorting and alerts
 // ---------------------------------------------------------------------------
 
 const STATUS_ORDER: Record<SubscriptionStatus, number> = {
-  trial: 0,
-  active: 0,
-  paused: 1,
-  cancelled: 2,
+  active: 2,
+  paused: 3,
+  cancelled: 4,
 };
 
 /**
- * The list order: active ones and trials first, soonest charge first, then
- * paused, then cancelled, each by name.
+ * Where a subscription goes in the list: an ended trial waiting for an
+ * answer (0), a trial ending within 3 days (1), then active, paused and
+ * cancelled.
+ */
+function listRank(sub: Subscription, today: ISODate): number {
+  if (isEndedTrial(sub, today)) return 0;
+  const end = trialEnd(sub);
+  if (end && daysBetweenISO(today, end) <= TRIAL_ALERT_DAYS) return 1;
+  return STATUS_ORDER[sub.status];
+}
+
+/**
+ * The list order: trials that ended or end within 3 days at the top (the
+ * soonest end first), then active ones (soonest charge first), then paused,
+ * then cancelled, each by name.
  */
 export function sortSubscriptions(subs: Subscription[], today: ISODate): Subscription[] {
   return [...subs].sort((a, b) => {
-    const s = STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
+    const s = listRank(a, today) - listRank(b, today);
     if (s) return s;
     const da = nextChargeDate(a, today);
     const db = nextChargeDate(b, today);
@@ -445,7 +544,11 @@ export function sortSubscriptions(subs: Subscription[], today: ISODate): Subscri
   });
 }
 
-export type SubscriptionAlertKind = "trial-ending" | "renews-tomorrow" | "price-up";
+export type SubscriptionAlertKind =
+  | "trial-ended"
+  | "trial-ending"
+  | "renews-tomorrow"
+  | "price-up";
 
 export interface SubscriptionAlert {
   kind: SubscriptionAlertKind;
@@ -462,14 +565,23 @@ export const TRIAL_ALERT_DAYS = 3;
 export const PRICE_ALERT_DAYS = 30;
 
 /**
- * What the bell lists: trials ending within 3 days, anything that renews
- * tomorrow, and price rises from the last 30 days. Trials first, then
- * renewals, then prices. A trial ending tomorrow is listed once, as a trial.
+ * What the bell lists: trials that ended and need an answer, trials ending
+ * within 3 days, anything that renews tomorrow, and price rises from the
+ * last 30 days, in that order. A trial ending tomorrow is listed once, as a
+ * trial.
  */
 export function subscriptionAlerts(
   subs: Subscription[],
   today: ISODate,
 ): SubscriptionAlert[] {
+  const ended = endedTrials(subs, today).map(
+    ({ subscription: s, endDate }): SubscriptionAlert => ({
+      kind: "trial-ended",
+      subscriptionId: s.id,
+      title: trialQuestion(s),
+      detail: `The free trial ended ${formatDueDate(endDate, today)}`,
+    }),
+  );
   const trials = trialsEndingSoon(subs, today, TRIAL_ALERT_DAYS).map(
     ({ subscription: s, daysLeft }): SubscriptionAlert => ({
       kind: "trial-ending",
@@ -498,7 +610,7 @@ export function subscriptionAlerts(
       detail: `From ${formatCents(change.fromCents)} on ${formatDueDate(change.date, today)}, ${formatCents(change.perYearCents)} more a year`,
     }),
   );
-  return [...trials, ...renewals, ...prices];
+  return [...ended, ...trials, ...renewals, ...prices];
 }
 
 // ---------------------------------------------------------------------------
@@ -506,28 +618,41 @@ export function subscriptionAlerts(
 // ---------------------------------------------------------------------------
 
 export interface SubscriptionState {
-  /** A tag beside the text, for anything that isn't simply active. */
-  tag: "Trial" | "Paused" | "Cancelled" | null;
-  /** "Renews tomorrow", "Renews Dec 15", "Ends in 3 days", "Not charging". */
-  text: string;
+  /**
+   * A tag for anything that isn't simply active: the trial badge ("Trial
+   * ends in 3 days", amber), "Paused", "Cancelled".
+   */
+  tag: string | null;
+  /** Amber for a trial's badge, quiet for paused and cancelled. */
+  tone: "amber" | "quiet" | null;
+  /** "Renews tomorrow", "Renews Dec 15", "Not charging"; null beside a trial badge. */
+  text: string | null;
   /** The price read the other way: "$185.88 a year", "Then $13.99 a month". */
   aside: string | null;
 }
 
 /** How a subscription stands today, in words, for its card. */
 export function subscriptionState(sub: Subscription, today: ISODate): SubscriptionState {
-  if (sub.status === "paused") return { tag: "Paused", text: "Not charging", aside: null };
-  if (sub.status === "cancelled") return { tag: "Cancelled", text: "Not charging", aside: null };
-  if (isOpenTrial(sub, today) || (sub.status === "trial" && sub.trialEnd === today)) {
+  if (sub.status === "paused") {
+    return { tag: "Paused", tone: "quiet", text: "Not charging", aside: null };
+  }
+  if (sub.status === "cancelled") {
+    return { tag: "Cancelled", tone: "quiet", text: "Not charging", aside: null };
+  }
+  const badge = trialBadge(sub, today);
+  if (badge) {
+    const ended = isEndedTrial(sub, today);
     return {
-      tag: "Trial",
-      text: `Ends ${inDays(daysBetweenISO(today, sub.trialEnd!))}`,
-      aside: `Then ${formatPrice(sub.priceCents, sub.cycle)}`,
+      tag: badge,
+      tone: "amber",
+      text: ended ? `On ${formatDueDate(sub.trialEndsOn!, today)}` : null,
+      aside: `${ended ? "" : "Then "}${formatPrice(sub.priceCents, sub.cycle)}`,
     };
   }
   const next = nextChargeDate(sub, today)!;
   return {
     tag: null,
+    tone: null,
     text: `Renews ${renewalWhen(next, today)}`,
     aside:
       sub.cycle === "monthly"

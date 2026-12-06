@@ -25,6 +25,7 @@ The paper argues that splitting a purchase into small payments makes it feel che
 - **Paycheck view:** enter your pay schedule (weekly, biweekly, semimonthly, or monthly) to see what percentage of each upcoming paycheck is already committed to BNPL.
 - **Can I afford it?** (`/check`): type a price, a provider and a split (Pay in 4 every two weeks, or monthly with months and APR) to see what the plan would leave from your next two paychecks, before and after, with the flow chart and the next six weeks. Nothing is saved until you tap Add this plan, which opens Add plan filled in.
 - **Install it, use it offline:** add Stacked to your home screen and it opens like an app, with or without a connection. A hand-written service worker keeps the app's own files (never your data, which is already in your browser); when a new version is ready, a small "Update available · Reload" note waits for your tap.
+- **Free-trial countdown:** mark a subscription as a free trial with its end date and the price after. It shows "Trial ends in 3 days" (or "Trial ends today") in amber, sorts to the top in its last 3 days, and appears in Renewing soon, the bell and the calendar file (with a reminder 2 days before). Once it ends, Stacked asks once: "Did you cancel?" Kept it turns it into a regular subscription; Cancelled marks it cancelled.
 - **Add to calendar:** download a calendar file (.ics) of every unpaid payment and the next year of subscription renewals, each with a reminder the day before, from the Calendar page or Your data. It's built on your device and nothing is sent anywhere. Events keep the same IDs, so exporting again updates them instead of adding copies.
 - **Plans:** add and edit plans with provider presets, preview the full schedule before saving, and mark payments paid or missed.
 - **Extra payments:** see how paying more shortens a plan, with undo.
@@ -61,7 +62,7 @@ All screenshots use the built-in sample data.
 
 ## How it's tested
 
-The test suite has **1,716 tests across 52 files**, run with Vitest.
+The test suite has **1,754 tests across 54 files**, run with Vitest.
 
 - All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
 - The UI never does its own date or money math.

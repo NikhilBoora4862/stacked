@@ -102,7 +102,14 @@ export interface ExtraPayment {
 
 export type BillingCycle = "weekly" | "monthly" | "quarterly" | "yearly";
 
-export type SubscriptionStatus = "active" | "trial" | "paused" | "cancelled";
+export type SubscriptionStatus = "active" | "paused" | "cancelled";
+
+/**
+ * A status as stored. "trial" is only in data saved before the Free trial
+ * switch (`isTrial`): reading it gives an active subscription with
+ * `isTrial` set (normalizeSubscription in lib/subscriptions.ts).
+ */
+export type StoredSubscriptionStatus = SubscriptionStatus | "trial";
 
 export type SubscriptionCategory =
   | "streaming"
@@ -133,11 +140,23 @@ export interface Subscription {
   /** The current price per cycle, integer cents (the history's last price). */
   priceCents: number;
   cycle: BillingCycle;
-  /** The next charge. For a trial, the first charge is `trialEnd`. */
+  /** The next charge. For a trial, the first charge: `trialEndsOn`. */
   nextRenewal: ISODate;
   status: SubscriptionStatus;
-  /** Trials only: the day it turns into a paid subscription. */
-  trialEnd?: ISODate;
+  /**
+   * A free trial, until the end date passes and the user answers "Did you
+   * cancel?" (Kept it makes it a regular subscription, Cancelled marks it
+   * cancelled). Missing in older data: false.
+   */
+  isTrial: boolean;
+  /** Trials only: the day it turns into a paid subscription (the first charge). */
+  trialEndsOn?: ISODate;
+  /**
+   * Trials only: what it charges each cycle once the trial ends, integer
+   * cents. Always the same as `priceCents` (the form, a logged price change
+   * and an imported file keep them together).
+   */
+  priceAfterTrial?: number;
   category: SubscriptionCategory;
   notes?: string;
   /** Every price it has had, oldest first. At least one entry. */
@@ -145,3 +164,15 @@ export interface Subscription {
   /** ISO timestamp. */
   createdAt: string;
 }
+
+/**
+ * A subscription as IndexedDB or a backup file may hold it, saved by this
+ * version or an older one: maybe no `isTrial`, maybe status "trial" with
+ * `trialEnd`. Read through normalizeSubscription before use.
+ */
+export type StoredSubscription = Omit<Subscription, "status" | "isTrial"> & {
+  status: StoredSubscriptionStatus;
+  isTrial?: boolean;
+  /** Before the Free trial switch: a status "trial" subscription's end. */
+  trialEnd?: ISODate;
+};

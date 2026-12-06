@@ -4,6 +4,7 @@ import { formatDueDate } from "./format";
 import { PAY_FREQUENCIES } from "./pay-schedule-form";
 import { PLAN_TYPES, PROVIDERS } from "./plan-form";
 import { generatePayments } from "./schedule";
+import { normalizeSubscription } from "./stored-subscription";
 import {
   BILLING_CYCLES,
   SUBSCRIPTION_CATEGORIES,
@@ -22,7 +23,8 @@ import type {
   PayFrequency,
   Subscription,
   SubscriptionCategory,
-  SubscriptionStatus,
+  StoredSubscription,
+  StoredSubscriptionStatus,
 } from "./types";
 
 /*
@@ -158,7 +160,11 @@ const PROVIDER_VALUES = new Set<string>(PROVIDERS.map((p) => p.value));
 const PLAN_TYPE_VALUES = new Set<string>(PLAN_TYPES.map((t) => t.value));
 const FREQUENCY_VALUES = new Set<string>(PAY_FREQUENCIES.map((f) => f.value));
 const CYCLE_VALUES = new Set<string>(BILLING_CYCLES.map((c) => c.value));
-const STATUS_VALUES = new Set<string>(SUBSCRIPTION_STATUSES.map((c) => c.value));
+// "trial" is how files made before the Free trial switch mark a trial.
+const STATUS_VALUES = new Set<string>([
+  ...SUBSCRIPTION_STATUSES.map((c) => c.value),
+  "trial",
+]);
 const CATEGORY_VALUES = new Set<string>(SUBSCRIPTION_CATEGORIES.map((c) => c.value));
 
 function text(
@@ -349,13 +355,13 @@ function parseSubscription(v: unknown, i: number): Subscription {
       };
     }),
   );
-  const sub: Subscription = {
+  const sub: StoredSubscription = {
     id: text(v.id, "id", where, 100),
     name: text(v.name, "name", where, 100),
     priceCents,
     cycle: v.cycle as BillingCycle,
     nextRenewal: isoDate(v.nextRenewal, "renewal date", where),
-    status: v.status as SubscriptionStatus,
+    status: v.status as StoredSubscriptionStatus,
     category,
     // A file with no history gets one: the current price, from the day it
     // was added. The current price is always the history's last.
@@ -367,11 +373,27 @@ function parseSubscription(v: unknown, i: number): Subscription {
   if (history.length && history.at(-1)!.priceCents !== priceCents) {
     fail(`${where}'s price doesn't match its price history.`);
   }
+  // Free trials. A file without these fields (made before trials had a
+  // switch) imports as not a trial, unless it has the old status "trial".
+  if (v.isTrial !== undefined) {
+    if (typeof v.isTrial !== "boolean") fail(`${where} has an invalid free trial setting.`);
+    sub.isTrial = v.isTrial;
+  }
+  if (v.trialEndsOn !== undefined && v.trialEndsOn !== null) {
+    sub.trialEndsOn = isoDate(v.trialEndsOn, "trial end date", where);
+  }
+  if (v.priceAfterTrial !== undefined && v.priceAfterTrial !== null) {
+    sub.priceAfterTrial = positiveInt(v.priceAfterTrial, "price after the trial", where);
+  }
   if (v.trialEnd !== undefined) {
     sub.trialEnd = isoDate(v.trialEnd, "trial end date", where);
   }
-  if (sub.status === "trial" && !sub.trialEnd) {
+  const trial = sub.status === "trial" || sub.isTrial === true;
+  if (trial && !sub.trialEndsOn && !sub.trialEnd) {
     fail(`${where} is a trial with no end date.`);
+  }
+  if (trial && sub.priceAfterTrial !== undefined && sub.priceAfterTrial !== priceCents) {
+    fail(`${where}'s price after the trial doesn't match its price.`);
   }
   if (v.notes !== undefined) {
     if (typeof v.notes !== "string" || v.notes.length > MAX_TEXT) {
@@ -379,7 +401,7 @@ function parseSubscription(v: unknown, i: number): Subscription {
     }
     if (v.notes) sub.notes = v.notes;
   }
-  return sub;
+  return normalizeSubscription(sub);
 }
 
 function parsePaySchedule(v: unknown): PaySchedule | null {

@@ -35,10 +35,14 @@ import type {
  * way the app would, open it with today's StackedDB, and check nothing was
  * lost or changed: the raw rows, what the app reads, and the payments it
  * works out from them. Also: old backups, a round trip with subscriptions,
- * and sample mode across the upgrade.
+ * and sample mode across the upgrade. Today's StackedDB is v5 (free trial
+ * fields, no table changes), so these also cover going from v3 straight to
+ * v5; v4 to v5 is in upgrade-v5.test.ts.
  */
 
 const TODAY = "2026-12-03";
+/** Today's schema version. v5 (free trial fields) changed no tables. */
+const LATEST_VERSION = 5;
 
 // ---------------------------------------------------------------------------
 // Fixtures: what a real user's v3 database holds
@@ -190,6 +194,7 @@ const subscriptions: Subscription[] = [
     cycle: "monthly",
     nextRenewal: "2026-12-04",
     status: "active",
+    isTrial: false,
     category: "streaming",
     priceHistory: [
       { date: "2025-01-04", priceCents: 1549 },
@@ -203,6 +208,7 @@ const subscriptions: Subscription[] = [
     cycle: "monthly",
     nextRenewal: "2026-12-15",
     status: "active",
+    isTrial: false,
     category: "music",
     notes: "Family plan",
     priceHistory: [
@@ -217,8 +223,10 @@ const subscriptions: Subscription[] = [
     priceCents: 1399,
     cycle: "monthly",
     nextRenewal: "2026-12-06",
-    status: "trial",
-    trialEnd: "2026-12-06",
+    status: "active",
+    isTrial: true,
+    trialEndsOn: "2026-12-06",
+    priceAfterTrial: 1399,
     category: "streaming",
     priceHistory: [{ date: "2026-11-29", priceCents: 1399 }],
     createdAt: "2026-11-29T12:00:00.000Z",
@@ -230,6 +238,7 @@ const subscriptions: Subscription[] = [
     cycle: "yearly",
     nextRenewal: "2027-02-16",
     status: "cancelled",
+    isTrial: false,
     category: "shopping",
     priceHistory: [{ date: "2026-02-16", priceCents: 13900 }],
     createdAt: "2026-02-16T12:00:00.000Z",
@@ -350,7 +359,7 @@ describe("opening a v3 database with the v4 schema", () => {
 
     const db = new StackedDB(name);
     await db.open();
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(LATEST_VERSION);
     db.close();
 
     const after = await rawDump(name);
@@ -430,7 +439,7 @@ describe("opening a v3 database with the v4 schema", () => {
     const dump = await rawDump(name);
     const second = new StackedDB(name);
     await second.open();
-    expect(second.verno).toBe(4);
+    expect(second.verno).toBe(LATEST_VERSION);
     expect(await second.subscriptions.count()).toBe(0);
     second.close();
     expect(await rawDump(name)).toEqual(dump);
@@ -465,7 +474,7 @@ describe("opening a v3 database with the v4 schema", () => {
 
       const db = new StackedDB(name);
       const data = await readAllData(db);
-      expect(db.verno).toBe(4);
+      expect(db.verno).toBe(LATEST_VERSION);
       expect(byKey(data.plans, (p) => p.id)).toEqual(byKey(plans, (p) => p.id));
       expect(data.paymentStatuses).toHaveLength(statuses.length);
       expect(data.extraPayments).toEqual([]);
@@ -578,9 +587,11 @@ describe("backups across the upgrade", () => {
     const spotify = imported.subscriptions!.find((s) => s.id === "sub-spotify")!;
     expect(spotify.priceHistory).toHaveLength(2);
     expect(spotify.notes).toBe("Family plan");
-    expect(imported.subscriptions!.find((s) => s.id === "sub-disney")!.trialEnd).toBe(
-      "2026-12-06",
-    );
+    expect(imported.subscriptions!.find((s) => s.id === "sub-disney")).toMatchObject({
+      isTrial: true,
+      trialEndsOn: "2026-12-06",
+      priceAfterTrial: 1399,
+    });
     // A second round trip changes nothing.
     const again = parseBackup(
       serializeBackup(buildBackupFile(imported, "2026-12-03T17:05:00.000Z")),
@@ -616,7 +627,7 @@ describe("sample mode across the upgrade", () => {
     expect(isDemoMode(storage)).toBe(true);
     const demoDb = new StackedDB(demo);
     const shown = await readAllData(demoDb);
-    expect(demoDb.verno).toBe(4);
+    expect(demoDb.verno).toBe(LATEST_VERSION);
     expect(shown.plans.map((p) => p.id).sort()).toEqual(
       v3SampleData().plans.map((p) => p.id).sort(),
     );
@@ -633,7 +644,7 @@ describe("sample mode across the upgrade", () => {
     // Back on real data: everything as it was, now on v4.
     const realDb = new StackedDB(real);
     const data = await readAllData(realDb);
-    expect(realDb.verno).toBe(4);
+    expect(realDb.verno).toBe(LATEST_VERSION);
     expect(appPayments(data)).toEqual(appPayments(userData));
     expect(data.paySchedule).toEqual(paySchedule);
     expect(data.subscriptions).toEqual([]);
@@ -728,6 +739,7 @@ describe("importing keeps or replaces subscriptions", () => {
         cycle: "monthly",
         nextRenewal: "2026-12-10",
         status: "active",
+        isTrial: false,
         category: "fitness",
         priceHistory: [{ date: "2026-06-10", priceCents: 2499 }],
         createdAt: "2026-06-10T12:00:00.000Z",

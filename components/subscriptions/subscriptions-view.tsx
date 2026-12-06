@@ -22,11 +22,10 @@ import {
   buildSubscriptionTiles,
   describePriceChange,
   formatPrice,
-  inDays,
   latestPriceChange,
   renewalWhen,
   sortSubscriptions,
-  TRIAL_ALERT_DAYS,
+  trialBadge,
   trialsEndingSoon,
   upcomingRenewals,
   type Renewal,
@@ -35,6 +34,7 @@ import {
 import type { ISODate, Subscription } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SubscriptionAvatar, SubscriptionCard } from "./subscription-card";
+import { TrialQuestions } from "./trial-questions";
 
 // The add/edit and price-change sheets (Base UI Drawer and the forms) load
 // when the browser is idle, or when one opens: not in first-load JS.
@@ -178,6 +178,8 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
         </Button>
       </div>
 
+      <TrialQuestions subs={subs} today={today} />
+
       <TileGrid label="Subscriptions summary" compact>
         {tiles.map((t) => (
           <Tile
@@ -224,7 +226,11 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
                 items={renewals.slice(0, STACK_SIZE)}
                 itemKey={(r) => `${r.subscription.id}-${r.date}`}
                 itemLabel={(r) =>
-                  `${r.subscription.name}, ${renewalWhen(r.date, today)}, ${formatCents(r.amountCents)}`
+                  `${r.subscription.name}, ${
+                    r.afterTrial
+                      ? trialBadge(r.subscription, today)!.toLowerCase()
+                      : renewalWhen(r.date, today)
+                  }, ${formatCents(r.amountCents)}`
                 }
                 renderCard={(r) => <RenewalCard renewal={r} today={today} />}
               />
@@ -268,15 +274,12 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-semibold">{t.subscription.name}</p>
                     <p className="text-[13px] text-muted">
-                      Ends {inDays(t.daysLeft)}, then{" "}
-                      {formatPrice(t.subscription.priceCents, t.subscription.cycle)}
+                      Then {formatPrice(t.subscription.priceCents, t.subscription.cycle)}
                     </p>
                   </div>
-                  {t.daysLeft <= TRIAL_ALERT_DAYS && (
-                    <span className="shrink-0 rounded-md bg-amber-bg px-[7px] py-0.5 text-xs font-semibold text-amber-text-strong">
-                      Soon
-                    </span>
-                  )}
+                  <span className="shrink-0 rounded-md bg-amber-bg px-[7px] py-0.5 text-xs font-semibold text-amber-text-strong">
+                    {trialBadge(t.subscription, today)}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -350,7 +353,13 @@ function RenewalCard({ renewal: r, today }: { renewal: Renewal; today: ISODate }
         <SubscriptionAvatar name={r.subscription.name} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-semibold">{r.subscription.name}</p>
-          <p className="text-[13px] text-muted">{capitalize(renewalWhen(r.date, today))}</p>
+          {r.afterTrial ? (
+            <p className="text-[13px] font-semibold text-amber-text">
+              {trialBadge(r.subscription, today)}
+            </p>
+          ) : (
+            <p className="text-[13px] text-muted">{capitalize(renewalWhen(r.date, today))}</p>
+          )}
         </div>
       </div>
       <p className="mt-3 flex items-baseline justify-between gap-2 border-t border-line pt-2.5">

@@ -78,6 +78,7 @@ describe("monthlyCharges", () => {
     cycle: "monthly",
     nextRenewal: "2026-12-04",
     status: "active",
+    isTrial: false,
     category: "streaming",
     priceHistory: [{ date: "2026-01-01", priceCents: 1549 }],
     createdAt: "2026-01-01T00:00:00Z",
@@ -112,7 +113,13 @@ describe("monthlyCharges", () => {
   it("starts a trial at its end date, and skips paused and cancelled ones", () => {
     const series = monthlyCharges(
       [
-        sub({ status: "trial", trialEnd: "2027-02-14", nextRenewal: "2027-02-14", priceCents: 999 }),
+        sub({
+          isTrial: true,
+          trialEndsOn: "2027-02-14",
+          priceAfterTrial: 999,
+          nextRenewal: "2027-02-14",
+          priceCents: 999,
+        }),
         sub({ id: "p", status: "paused" }),
         sub({ id: "c", status: "cancelled" }),
       ],

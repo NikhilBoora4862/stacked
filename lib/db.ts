@@ -4,7 +4,7 @@ import type {
   PaymentStatusOverride,
   PaySchedule,
   Plan,
-  Subscription,
+  StoredSubscription,
 } from "./types";
 
 /*
@@ -39,7 +39,8 @@ export class StackedDB extends Dexie {
   paymentStatuses!: Dexie.Table<PaymentStatusOverride, [string, number]>;
   paySchedule!: Dexie.Table<StoredPaySchedule, string>;
   extraPayments!: EntityTable<ExtraPayment, "id">;
-  subscriptions!: EntityTable<Subscription, "id">;
+  /** Read through normalizeSubscription: rows may be from an older version. */
+  subscriptions!: EntityTable<StoredSubscription, "id">;
 
   constructor(name = REAL_DB_NAME) {
     super(name);
@@ -54,6 +55,13 @@ export class StackedDB extends Dexie {
     // v4: subscriptions. A new, empty table: nothing to migrate, and the
     // tables above are untouched.
     this.version(4).stores({ subscriptions: "id, createdAt" });
+    // v5: free trials get isTrial, trialEndsOn and priceAfterTrial. No
+    // upgrade function: stored subscriptions are left exactly as they are,
+    // and every read fills in what an older row lacks (normalizeSubscription:
+    // no isTrial is not a trial; the old status "trial" is a trial). The
+    // bump closes the database in any tab still running the old code, so
+    // it can't keep writing the old shape alongside the new one.
+    this.version(5).stores({ subscriptions: "id, createdAt" });
   }
 }
 

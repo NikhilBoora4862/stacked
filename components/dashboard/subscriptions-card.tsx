@@ -7,10 +7,10 @@ import { subscriptionHref } from "@/components/layout/bell-menu";
 import { formatCents } from "@/lib/format";
 import {
   formatPrice,
-  inDays,
   nextRenewal,
   renewalWhen,
   subscriptionTotals,
+  trialBadge,
   trialsEndingSoon,
 } from "@/lib/subscriptions";
 import type { ISODate, Subscription } from "@/lib/types";
@@ -91,11 +91,11 @@ export function SubscriptionsCard({
                   leaving={leaving}
                   href={subscriptionHref(t.subscription.id)}
                   name={t.subscription.name}
-                  detail={`Trial ends ${inDays(t.daysLeft)}, then ${formatPrice(
+                  detail={`Then ${formatPrice(
                     t.subscription.priceCents,
                     t.subscription.cycle,
                   )}`}
-                  tag="Trial"
+                  tag={trialBadge(t.subscription, today) ?? undefined}
                 />
               )}
             </PresenceList>

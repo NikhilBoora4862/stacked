@@ -25,6 +25,7 @@ const existing: Subscription = {
   cycle: "monthly",
   nextRenewal: "2026-12-15",
   status: "active",
+  isTrial: false,
   category: "music",
   priceHistory: [
     { date: "2025-10-01", priceCents: 1099 },
@@ -39,7 +40,8 @@ describe("defaultSubscriptionValues", () => {
       cycle: "monthly",
       status: "active",
       nextRenewal: "2027-01-02",
-      trialEnd: "2026-12-10",
+      isTrial: false,
+      trialEndsOn: "2026-12-10",
     });
   });
 });
@@ -56,6 +58,7 @@ describe("validateSubscriptionForm", () => {
         cycle: "monthly",
         nextRenewal: "2027-01-02",
         status: "active",
+        isTrial: false,
         category: "streaming",
         notes: "Shared",
         priceHistory: [{ date: TODAY, priceCents: 1549 }],
@@ -93,19 +96,55 @@ describe("validateSubscriptionForm", () => {
     }
   });
 
-  it("makes a trial's first charge the day it ends", () => {
+  it("makes a free trial: active, first charged the day it ends, at the price after", () => {
     const r = validateSubscriptionForm(
-      values({ status: "trial", trialEnd: "2026-12-06", nextRenewal: "" }),
+      values({ isTrial: true, trialEndsOn: "2026-12-06", nextRenewal: "" }),
       META,
       TODAY,
     );
     expect(r).toMatchObject({
       ok: true,
-      subscription: { status: "trial", trialEnd: "2026-12-06", nextRenewal: "2026-12-06" },
+      subscription: {
+        status: "active",
+        isTrial: true,
+        trialEndsOn: "2026-12-06",
+        priceAfterTrial: 1549,
+        priceCents: 1549,
+        nextRenewal: "2026-12-06",
+      },
     });
     expect(
-      validateSubscriptionForm(values({ status: "trial", trialEnd: "" }), META, TODAY),
-    ).toMatchObject({ ok: false, errors: { trialEnd: "Pick the day the trial ends." } });
+      validateSubscriptionForm(values({ isTrial: true, trialEndsOn: "" }), META, TODAY),
+    ).toMatchObject({ ok: false, errors: { trialEndsOn: "Pick the day the trial ends." } });
+  });
+
+  it("a trial is always active, whatever Status was set to before the switch", () => {
+    const r = validateSubscriptionForm(
+      values({ isTrial: true, status: "cancelled", trialEndsOn: "2026-12-06" }),
+      META,
+      TODAY,
+    );
+    expect(r).toMatchObject({ ok: true, subscription: { status: "active", isTrial: true } });
+  });
+
+  it("turning the switch off on an edit makes it a regular subscription", () => {
+    const t = validateSubscriptionForm(
+      values({ isTrial: true, trialEndsOn: "2026-12-06" }),
+      META,
+      TODAY,
+    );
+    if (!t.ok) throw new Error("expected a trial");
+    const form = subscriptionToFormValues(t.subscription, TODAY);
+    expect(form).toMatchObject({ isTrial: true, trialEndsOn: "2026-12-06", price: "15.49" });
+    const off = validateSubscriptionForm(
+      { ...form, isTrial: false, nextRenewal: "2026-12-20" },
+      META,
+      TODAY,
+      t.subscription,
+    );
+    expect(off.ok && off.subscription).toMatchObject({ isTrial: false, nextRenewal: "2026-12-20" });
+    expect(off.ok && off.subscription).not.toHaveProperty("trialEndsOn");
+    expect(off.ok && off.subscription).not.toHaveProperty("priceAfterTrial");
   });
 
   it("needs no renewal date for a cancelled subscription", () => {

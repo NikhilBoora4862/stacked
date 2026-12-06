@@ -2,7 +2,12 @@
 
 import { showUndoToast } from "@/components/toast";
 import { deleteSubscription, getSubscription, putSubscription } from "@/lib/repo";
-import { withCancelled, withPriceChange } from "@/lib/subscriptions";
+import {
+  withCancelled,
+  withPriceChange,
+  withTrialCancelled,
+  withTrialKept,
+} from "@/lib/subscriptions";
 import type { ISODate, Subscription } from "@/lib/types";
 
 /*
@@ -32,6 +37,16 @@ export function resumeSubscriptionWithUndo(id: string) {
     (s) => ({ ...s, status: "active" }),
     (s) => `${s.name} marked active`,
   );
+}
+
+/** "Did you cancel …?" Kept it: a regular subscription from the trial's end. */
+export function keepTrialWithUndo(id: string) {
+  return changeWithUndo(id, withTrialKept, (s) => `${s.name} kept`);
+}
+
+/** "Did you cancel …?" Cancelled: marked cancelled, costing nothing. */
+export function cancelTrialWithUndo(id: string) {
+  return changeWithUndo(id, withTrialCancelled, (s) => `${s.name} marked cancelled`);
 }
 
 export function logPriceChangeWithUndo(id: string, priceCents: number, date: ISODate) {

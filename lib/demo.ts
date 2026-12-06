@@ -121,15 +121,17 @@ export function demoSubscriptions(today: string): Subscription[] {
   const day = (offset: number) => addDaysISO(today, offset);
   const sub = (
     id: string,
-    fields: Omit<Subscription, "id" | "createdAt" | "priceHistory"> & {
+    fields: Omit<Subscription, "id" | "createdAt" | "priceHistory" | "isTrial"> & {
       priceHistory?: Subscription["priceHistory"];
+      isTrial?: boolean;
       addedDaysAgo: number;
     },
   ): Subscription => {
-    const { addedDaysAgo, priceHistory, ...rest } = fields;
+    const { addedDaysAgo, priceHistory, isTrial = false, ...rest } = fields;
     return {
       id: `demo-sub-${id}`,
       ...rest,
+      isTrial,
       priceHistory: priceHistory ?? [
         { date: day(-addedDaysAgo), priceCents: rest.priceCents },
       ],
@@ -163,9 +165,13 @@ export function demoSubscriptions(today: string): Subscription[] {
       name: "Disney+",
       priceCents: 1399,
       cycle: "monthly",
-      nextRenewal: day(3),
-      status: "trial",
-      trialEnd: day(3),
+      // A free trial ending in 2 days: its badge, the top of the list, the
+      // bell and Renewing soon.
+      nextRenewal: day(2),
+      status: "active",
+      isTrial: true,
+      trialEndsOn: day(2),
+      priceAfterTrial: 1399,
       category: "streaming",
       notes: "Signed up for one show. Cancel before the trial ends if done.",
       addedDaysAgo: 4,

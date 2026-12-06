@@ -126,8 +126,10 @@ export default function AboutPage() {
         </p>
         <p className="text-[15px] leading-relaxed">
           It also keeps a list of the subscriptions you type in, with what
-          they cost each month and when a free trial starts charging. That
-          part isn&apos;t from the paper.
+          they cost each month. A free trial counts down to its last day, and
+          once it&apos;s over Stacked asks whether you cancelled, so a trial
+          doesn&apos;t quietly become a bill. That part isn&apos;t from the
+          paper.
         </p>
         <p className="text-[15px] leading-relaxed">
           Everything stays in your browser. There&apos;s no account and no

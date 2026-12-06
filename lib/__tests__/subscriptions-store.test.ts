@@ -49,6 +49,7 @@ const netflix: Subscription = {
   cycle: "monthly",
   nextRenewal: "2026-12-04",
   status: "active",
+  isTrial: false,
   category: "streaming",
   priceHistory: [{ date: "2026-02-04", priceCents: 1549 }],
   createdAt: "2026-02-04T12:00:00.000Z",
@@ -89,13 +90,13 @@ async function makeV3Database(name: string) {
   old.close();
 }
 
-describe("upgrading to v4", () => {
+describe("upgrading from v3", () => {
   it("keeps everything stored before and adds an empty subscriptions table", async () => {
     const name = fresh();
     await makeV3Database(name);
     const db = new StackedDB(name);
     await db.open();
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(5); // v4 added subscriptions; v5 changed no tables
     const data = await readAllData(db);
     expect(data.plans).toEqual([plan]);
     expect(data.paymentStatuses).toHaveLength(1);

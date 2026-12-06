@@ -2,7 +2,7 @@ import { addDaysISO } from "./dates";
 import { formatCents } from "./format";
 import { CALENDAR_EXPORT_NOTE } from "./messages";
 import { providerLabel } from "./plan-form";
-import { upcomingRenewals } from "./subscriptions";
+import { formatPrice, upcomingRenewals } from "./subscriptions";
 import type { ISODate, Payment, Plan, Subscription } from "./types";
 
 /*
@@ -131,10 +131,19 @@ export function renewalUid(subscriptionId: string, date: ISODate): string {
   return `sub-${subscriptionId}-${icsDate(date)}@${UID_DOMAIN}`;
 }
 
+/** The UID of a free trial's end (its own, so it's never taken for a renewal). */
+export function trialEndUid(subscriptionId: string, date: ISODate): string {
+  return `trial-${subscriptionId}-${icsDate(date)}@${UID_DOMAIN}`;
+}
+
+/** A trial's end gets its reminder 2 days before: time to cancel. */
+export const TRIAL_ALARM_DAYS = 2;
+
 /**
- * One event per unpaid installment ("Klarna · Nike $35.00") and per
- * subscription renewal in the next year ("Subscription · Netflix $15.49"),
- * by date, then UID.
+ * One event per unpaid installment ("Klarna · Nike $35.00"), per free
+ * trial ending ("Trial ends · Disney+ $13.99", reminder 2 days before) and
+ * per other subscription renewal in the next year ("Subscription · Netflix
+ * $15.49"), by date, then UID.
  */
 export function calendarEvents({
   items,
@@ -163,11 +172,23 @@ export function calendarEvents({
   }
   for (const r of upcomingRenewals(subscriptions, today, RENEWAL_DAYS)) {
     const sub = r.subscription;
+    if (r.afterTrial) {
+      // The day a free trial ends is its first charge: one event for both,
+      // with the reminder 2 days ahead.
+      events.push({
+        uid: trialEndUid(sub.id, r.date),
+        date: r.date,
+        summary: `Trial ends · ${sub.name} ${formatCents(r.amountCents)}`,
+        description: `The ${sub.name} free trial ends today, then ${formatPrice(r.amountCents, sub.cycle)} unless it's cancelled.\n${EXPORT_AGAIN_NOTE}`,
+        alarmDaysBefore: TRIAL_ALARM_DAYS,
+      });
+      continue;
+    }
     events.push({
       uid: renewalUid(sub.id, r.date),
       date: r.date,
       summary: `Subscription · ${sub.name} ${formatCents(r.amountCents)}`,
-      description: `${sub.name} ${r.afterTrial ? "starts charging after its free trial" : "renews"}, ${formatCents(r.amountCents)}.\n${EXPORT_AGAIN_NOTE}`,
+      description: `${sub.name} renews, ${formatCents(r.amountCents)}.\n${EXPORT_AGAIN_NOTE}`,
       alarmDaysBefore: 1,
     });
   }

@@ -615,8 +615,10 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
 - **The bell** (`BellMenu`, on the phone top row and in the toolbar): a
   button that opens a popover titled "Updates", with a red dot when it has
   anything. It lists, in this order: overdue payments ("1 payment is
-  overdue", to Coming up), a free trial ending within 3 days ("Disney+
-  trial ends in 3 days" / "Then $13.99 a month"), a subscription renewing
+  overdue", to Coming up), a free trial that ended and needs an answer
+  ("Did you cancel Max?" / "The free trial ended Dec 2", to the question),
+  a free trial ending within 3 days ("Disney+ trial ends in 3 days" /
+  "Then $13.99 a month"), a subscription renewing
   tomorrow ("Netflix renews tomorrow"), and a price that went up in the
   last 30 days ("Spotify Premium went up to $11.99 a month" / "From $10.99
   on Nov 24, $12.00 more a year"). Each row links to its card. Empty, it
@@ -720,7 +722,8 @@ payment.
 **Subscriptions** (`SubscriptionsCard`): under Your plans in the right-hand
 column, and after Before payday on the phone. The monthly total (27px,
 counts when it changes), "A month, 4 charging now", then the next renewal
-and any free trial ending within 7 days, each linking to its card on
+and any free trial ending within 7 days (its amber badge, "Then $13.99 a
+month"), each linking to its card on
 Subscriptions. With no subscriptions it's one sentence and an "Add a
 subscription" link. With subscriptions but no plans, the dashboard shows
 the plans empty state with this card beside it (the landing page is only
@@ -788,7 +791,9 @@ downloaded. The builder loads on the first tap, not with the page.
 - **Events:** one all-day VEVENT per unpaid installment ("Klarna · Nike
   $35.00"; missed ones count as unpaid) and per subscription renewal in the
   next year ("Subscription · Netflix $15.49"). Each has a VALARM at 9 AM
-  the day before (`TRIGGER:-PT15H`).
+  the day before (`TRIGGER:-PT15H`). A free trial's last day is its own
+  event ("Trial ends · Disney+ $13.99", in place of that day's renewal)
+  with the alarm 2 days before (`TRIGGER:-P1DT15H`).
 - **Stable UIDs:** `plan-<plan id>-<installment index>@stackedtracker.vercel.app`
   and `sub-<subscription id>-<date>@…`, the same on every export, so
   importing again updates events instead of adding copies.
@@ -842,22 +847,50 @@ words come from `lib/subscriptions.ts`; the page only lays them out.
   month from today on. A yearly renewal stands out as the peak; a trial
   counts from the day it ends; paused and cancelled ones count nothing.
 - **Renewing soon** (the next 30 days, with their total) beside **Free
-  trials** and **Price changes**, 430px each or more, else stacked.
-- **All subscriptions**: a card each, sorted (active ones and trials by
-  next charge, then paused, then cancelled). Name, category, price and cycle;
-  a line with a tag (Trial in amber; Paused or Cancelled in grey), when it
-  renews or ends, and the price read the other way ("$185.88 a year"); the
+  trials** and **Price changes**, 430px each or more, else stacked. A
+  trial's first charge is in Renewing soon with its badge in amber text in
+  place of the date; Free trials lists each with "Then $13.99 a month" and
+  the badge.
+- **All subscriptions**: a card each, sorted: trials that ended and need an
+  answer, then trials ending within 3 days (soonest first), then active
+  ones by next charge, then paused, then cancelled. Name, category, price
+  and cycle; a line with a tag (the trial badge in amber; Paused or
+  Cancelled in grey), when it renews, and the price read the other way
+  ("$185.88 a year"); the
   last price change, amber when it went up; notes. Actions: Edit, Log price
   change, and Mark cancelled (or Mark active), each with an Undo toast.
 - **Add and edit** use the Add plan pattern: a card of fields, a
   full-width save with the thin progress bar, Hold to delete when editing.
   In a `BottomSheet`, which from 768px is a 560px column rising from the
-  bottom edge rather than the full width. Picking Free trial swaps Next
-  renewal for Trial ends ("The first charge is the day the trial ends").
+  bottom edge rather than the full width. The **Free trial** switch (under
+  Name, a 46px hit band) swaps Status and Next renewal for Trial ends, and
+  the price becomes "Price after the trial" ("Nothing is charged until
+  then. The first charge, at the price after the trial, is the day it
+  ends."). A trial is always active.
   Editing the price corrects it (a typo); a real change goes through **Log
   price change**: the new price and since when (today by default, never
   in the future, never before the last change), with "Up 16.1%, $30.00
   more a year" shown as you type. The old price stays in the history.
+- **Free trials** (`isTrial`, `trialEndsOn`, `priceAfterTrial`; the
+  price after the trial is always the price): the badge reads "Trial ends
+  in 3 days", "Trial ends in 1 day", "Trial ends today" on the last day
+  (amber, `bg-amber-bg text-amber-text-strong`). Nothing is charged before
+  the end date; the first charge is that day. After it, the badge reads
+  "Trial ended" and a card at the top of the page asks once, "Did you
+  cancel Disney+?" ("The free trial ended Dec 7. Kept, it's $13.99 a month
+  from then."), with two outline buttons, Kept it and Cancelled (44px on
+  phones, two across). Kept it makes it a regular subscription renewing
+  from the end date; Cancelled marks it cancelled (it drops to the bottom,
+  costing nothing, and Mark active brings it back). Either answer has an
+  Undo toast; once answered there's nothing to ask, so it isn't asked
+  again. Until answered it counts as charging. The calendar file marks a
+  trial's end ("Trial ends · Disney+ $13.99") with a reminder 2 days
+  before.
+- **Older data:** Dexie v5 added the trial fields without rewriting
+  anything. Rows saved before (no `isTrial`, or the old status "trial"
+  with `trialEnd`) are read through `normalizeSubscription`
+  (`lib/stored-subscription.ts`), and backups without the fields import
+  the same way; a row takes the new shape only when it's next saved.
 - The floating + on this page adds a subscription, not a plan; the toolbar
   keeps Add plan. `/subscriptions?add=1` opens Add (the command palette's
   "Add subscription").

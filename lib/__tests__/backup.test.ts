@@ -76,6 +76,7 @@ function subscription(overrides: Partial<Subscription> = {}): Subscription {
     cycle: "monthly",
     nextRenewal: "2026-12-15",
     status: "active",
+    isTrial: false,
     category: "music",
     notes: "Family plan",
     priceHistory: [

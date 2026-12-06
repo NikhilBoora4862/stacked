@@ -100,7 +100,7 @@ export function SubscriptionCard({
             <span
               className={cn(
                 "rounded-md px-[7px] py-0.5 text-xs font-semibold",
-                state.tag === "Trial"
+                state.tone === "amber"
                   ? "bg-amber-bg text-amber-text-strong"
                   : "bg-surface-2 text-muted dark:bg-active",
               )}
@@ -108,10 +108,7 @@ export function SubscriptionCard({
               {state.tag}
             </span>
           )}
-          <MorphingText
-            text={state.text}
-            className={state.tag === "Trial" ? "font-semibold" : "text-muted"}
-          />
+          {state.text && <MorphingText text={state.text} className="text-muted" />}
         </span>
         {state.aside && <MorphingText text={state.aside} className="text-muted" />}
       </div>

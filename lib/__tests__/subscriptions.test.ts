@@ -27,18 +27,28 @@ import type { Subscription } from "@/lib/types";
 
 const TODAY = "2026-12-03";
 
-function sub(fields: Partial<Subscription> & Pick<Subscription, "id">): Subscription {
-  const priceCents = fields.priceCents ?? 1000;
+/**
+ * A subscription for a test. `trial: <date>` makes it a free trial ending
+ * that day, the way the form saves one (first charge that day, at the
+ * price after the trial).
+ */
+function sub(
+  fields: Partial<Subscription> & Pick<Subscription, "id"> & { trial?: string },
+): Subscription {
+  const { trial, ...rest } = fields;
+  const priceCents = rest.priceCents ?? 1000;
   return {
-    name: fields.id,
+    name: rest.id,
     priceCents,
     cycle: "monthly",
-    nextRenewal: "2026-12-10",
+    nextRenewal: trial ?? "2026-12-10",
     status: "active",
+    isTrial: !!trial,
+    ...(trial ? { trialEndsOn: trial, priceAfterTrial: priceCents } : {}),
     category: "streaming",
     priceHistory: [{ date: "2026-01-01", priceCents }],
     createdAt: "2026-01-01T12:00:00.000Z",
-    ...fields,
+    ...rest,
   };
 }
 
@@ -81,9 +91,9 @@ describe("subscriptionTotals", () => {
   });
 
   it("keeps open trials apart, and counts a trial once it has ended", () => {
-    const open = sub({ id: "open", priceCents: 1399, status: "trial", trialEnd: "2026-12-06" });
-    const ended = sub({ id: "ended", priceCents: 999, status: "trial", trialEnd: "2026-12-01" });
-    const endsToday = sub({ id: "today", priceCents: 500, status: "trial", trialEnd: TODAY });
+    const open = sub({ id: "open", priceCents: 1399, trial: "2026-12-06" });
+    const ended = sub({ id: "ended", priceCents: 999, trial: "2026-12-01" });
+    const endsToday = sub({ id: "today", priceCents: 500, trial: TODAY });
     const t = subscriptionTotals([open, ended, endsToday], TODAY);
     expect(t.billingCount).toBe(2);
     expect(t.monthlyCents).toBe(999 + 500);
@@ -105,9 +115,8 @@ describe("subscriptionTotals", () => {
 describe("isBilling", () => {
   it("is true for active subscriptions and trials past their end", () => {
     expect(isBilling(sub({ id: "a" }), TODAY)).toBe(true);
-    expect(isBilling(sub({ id: "t", status: "trial", trialEnd: "2026-12-04" }), TODAY)).toBe(false);
-    expect(isBilling(sub({ id: "t", status: "trial", trialEnd: TODAY }), TODAY)).toBe(true);
-    expect(isBilling(sub({ id: "t", status: "trial" }), TODAY)).toBe(false);
+    expect(isBilling(sub({ id: "t", trial: "2026-12-04" }), TODAY)).toBe(false);
+    expect(isBilling(sub({ id: "t", trial: TODAY }), TODAY)).toBe(true);
     expect(isBilling(sub({ id: "p", status: "paused" }), TODAY)).toBe(false);
     expect(isBilling(sub({ id: "c", status: "cancelled" }), TODAY)).toBe(false);
   });
@@ -148,7 +157,7 @@ describe("nextChargeDate", () => {
   });
 
   it("starts a trial's charges on the day it ends", () => {
-    const trial = sub({ id: "t", status: "trial", trialEnd: "2026-12-06", nextRenewal: "2026-12-20" });
+    const trial = sub({ id: "t", trial: "2026-12-06", nextRenewal: "2026-12-20" });
     expect(nextChargeDate(trial, TODAY)).toBe("2026-12-06");
   });
 
@@ -163,7 +172,7 @@ describe("upcomingRenewals", () => {
     sub({ id: "Netflix", priceCents: 1549, nextRenewal: "2026-12-04" }),
     sub({ id: "Gym", priceCents: 1000, cycle: "weekly", nextRenewal: "2026-12-05" }),
     sub({ id: "Cloud", priceCents: 9900, cycle: "yearly", nextRenewal: "2027-06-01" }),
-    sub({ id: "Disney+", priceCents: 1399, status: "trial", trialEnd: "2026-12-06" }),
+    sub({ id: "Disney+", priceCents: 1399, trial: "2026-12-06" }),
     sub({ id: "Paused", status: "paused", nextRenewal: "2026-12-04" }),
     sub({ id: "Gone", status: "cancelled", nextRenewal: "2026-12-04" }),
   ];
@@ -207,11 +216,11 @@ describe("upcomingRenewals", () => {
 
 describe("trialsEndingSoon", () => {
   const subs = [
-    sub({ id: "Later", status: "trial", trialEnd: "2026-12-20" }),
-    sub({ id: "Soon", status: "trial", trialEnd: "2026-12-06" }),
-    sub({ id: "Today", status: "trial", trialEnd: TODAY }),
-    sub({ id: "Over", status: "trial", trialEnd: "2026-12-01" }),
-    sub({ id: "Active", trialEnd: "2026-12-05" }),
+    sub({ id: "Later", trial: "2026-12-20" }),
+    sub({ id: "Soon", trial: "2026-12-06" }),
+    sub({ id: "Today", trial: TODAY }),
+    sub({ id: "Over", trial: "2026-12-01" }),
+    sub({ id: "Active", trialEndsOn: "2026-12-05" }),
   ];
 
   it("lists open trials ending within the window, with days left", () => {
@@ -343,7 +352,7 @@ describe("sortSubscriptions", () => {
       sub({ id: "Cancelled", status: "cancelled" }),
       sub({ id: "Later", nextRenewal: "2026-12-20" }),
       sub({ id: "Paused", status: "paused" }),
-      sub({ id: "Trial", status: "trial", trialEnd: "2026-12-05" }),
+      sub({ id: "Trial", trial: "2026-12-12" }),
       sub({ id: "Soon", nextRenewal: "2026-12-04" }),
     ];
     expect(sortSubscriptions(subs, TODAY).map((s) => s.name)).toEqual([
@@ -354,13 +363,32 @@ describe("sortSubscriptions", () => {
       "Cancelled",
     ]);
   });
+
+  it("puts trials ending within 3 days at the top, soonest first, under ended ones", () => {
+    const subs = [
+      sub({ id: "Renews tomorrow", nextRenewal: "2026-12-04" }),
+      sub({ id: "In 3 days", trial: "2026-12-06" }),
+      sub({ id: "In 4 days", trial: "2026-12-07" }),
+      sub({ id: "Today", trial: TODAY }),
+      sub({ id: "Ended", trial: "2026-12-01" }),
+      sub({ id: "Paused trial", trial: "2026-12-04", status: "paused" }),
+    ];
+    expect(sortSubscriptions(subs, TODAY).map((s) => s.name)).toEqual([
+      "Ended",
+      "Today",
+      "In 3 days",
+      "Renews tomorrow",
+      "In 4 days",
+      "Paused trial",
+    ]);
+  });
 });
 
 describe("subscriptionAlerts", () => {
   const subs = [
-    sub({ id: "Disney+", priceCents: 1399, status: "trial", trialEnd: "2026-12-06" }),
-    sub({ id: "Paramount+", priceCents: 799, status: "trial", trialEnd: "2026-12-04" }),
-    sub({ id: "Later trial", status: "trial", trialEnd: "2026-12-10" }),
+    sub({ id: "Disney+", priceCents: 1399, trial: "2026-12-06" }),
+    sub({ id: "Paramount+", priceCents: 799, trial: "2026-12-04" }),
+    sub({ id: "Later trial", trial: "2026-12-10" }),
     sub({ id: "Netflix", priceCents: 1549, nextRenewal: "2026-12-04" }),
     sub({ id: "Gym", priceCents: 1000, cycle: "weekly", nextRenewal: "2026-11-27" }),
     sub({ id: "Paused", status: "paused", nextRenewal: "2026-12-04" }),
@@ -418,27 +446,31 @@ describe("subscriptionState", () => {
   it("says when it renews, and the price the other way round", () => {
     expect(subscriptionState(sub({ id: "a", priceCents: 1549, nextRenewal: "2026-12-04" }), TODAY)).toEqual({
       tag: null,
+      tone: null,
       text: "Renews tomorrow",
       aside: "$185.88 a year",
     });
     expect(subscriptionState(sub({ id: "a", nextRenewal: TODAY }), TODAY).text).toBe("Renews today");
     expect(
       subscriptionState(sub({ id: "y", priceCents: 13900, cycle: "yearly", nextRenewal: "2027-02-16" }), TODAY),
-    ).toEqual({ tag: null, text: "Renews Feb 16, 2027", aside: "$11.58 a month" });
+    ).toEqual({ tag: null, tone: null, text: "Renews Feb 16, 2027", aside: "$11.58 a month" });
   });
 
-  it("tags trials, paused and cancelled ones", () => {
+  it("tags trials with the amber badge, and paused and cancelled ones quietly", () => {
     expect(
-      subscriptionState(sub({ id: "t", priceCents: 1399, status: "trial", trialEnd: "2026-12-06" }), TODAY),
-    ).toEqual({ tag: "Trial", text: "Ends in 3 days", aside: "Then $13.99 a month" });
-    expect(subscriptionState(sub({ id: "t", status: "trial", trialEnd: TODAY }), TODAY).text).toBe("Ends today");
-    // A trial that ended is just a subscription now.
-    expect(subscriptionState(sub({ id: "t", status: "trial", trialEnd: "2026-11-20" }), TODAY)).toMatchObject({
-      tag: null,
-      text: "Renews Dec 20",
+      subscriptionState(sub({ id: "t", priceCents: 1399, trial: "2026-12-06" }), TODAY),
+    ).toEqual({ tag: "Trial ends in 3 days", tone: "amber", text: null, aside: "Then $13.99 a month" });
+    expect(subscriptionState(sub({ id: "t", trial: TODAY }), TODAY).tag).toBe("Trial ends today");
+    // Ended and not answered yet: still a trial, waiting for "Did you cancel?".
+    expect(subscriptionState(sub({ id: "t", trial: "2026-11-20" }), TODAY)).toEqual({
+      tag: "Trial ended",
+      tone: "amber",
+      text: "On Nov 20",
+      aside: "$10.00 a month",
     });
     expect(subscriptionState(sub({ id: "p", status: "paused" }), TODAY)).toEqual({
       tag: "Paused",
+      tone: "quiet",
       text: "Not charging",
       aside: null,
     });
@@ -450,8 +482,8 @@ describe("buildSubscriptionTiles", () => {
   it("sums the month, names the next renewal, and adds up trials and price rises", () => {
     const subs = [
       sub({ id: "Netflix", priceCents: 1549, nextRenewal: "2026-12-04" }),
-      sub({ id: "Disney+", priceCents: 1399, status: "trial", trialEnd: "2026-12-06" }),
-      sub({ id: "Max", priceCents: 999, status: "trial", trialEnd: "2026-12-20" }),
+      sub({ id: "Disney+", priceCents: 1399, trial: "2026-12-06" }),
+      sub({ id: "Max", priceCents: 999, trial: "2026-12-20" }),
       sub({
         id: "Spotify",
         priceCents: 1199,

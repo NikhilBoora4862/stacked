@@ -18,7 +18,7 @@ import { NavIndicator, useNavIndicator } from "./nav-indicator";
 const ITEMS: {
   href: string;
   label: string;
-  /** The full name, when the label is shortened to fit. */
+  /** The full word, when the label is shortened to fit: added after it. */
   name?: string;
   icon: (active: boolean) => ReactNode;
 }[] = [
@@ -87,9 +87,11 @@ function NavItem({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      // "Subs" on screen, "Subscriptions" to a screen reader: the visible
-      // word starts the spoken name, so voice control still finds it.
-      aria-label={name}
+      // "Subs" on screen, "Subs, Subscriptions" as its name: the visible word
+      // comes first, so "click Subs" in voice control finds it, and a screen
+      // reader still hears the full word. (A visually hidden span would put a
+      // space before the comma: absolute positioning makes it a block.)
+      aria-label={name ? `${label}, ${name}` : undefined}
       className={cn(
         "press relative flex flex-col items-center justify-center gap-1 rounded-[calc(var(--radius-2xl)-6px)] text-ink",
         active && "text-amber-text-strong",

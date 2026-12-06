@@ -603,8 +603,10 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
   then Settings (a gear), Your data and About at the foot. The red badge on
   Plans counts overdue payments.
 - **Bottom nav** (phones and tablets): five items, Home / Plans / Calendar
-  / Paychecks / Subs. "Subs" is the visible word; its accessible name is
-  "Subscriptions", which starts with it, so voice control still matches.
+  / Paychecks / Subs. "Subs" is the visible word and its accessible name
+  is "Subs, Subscriptions": the visible word comes first (WCAG label in
+  name), so "click Subs" in voice control matches and a screen reader still
+  hears the full word.
 - **Top bar** (`PageHeader`): the page title and the toolbar (the bell;
   this month, linking to the calendar; the sample-data pill in demo mode;
   Export data, linking to Your data; Add plan). No view tabs or toggles in

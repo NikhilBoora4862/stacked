@@ -120,6 +120,11 @@ export default function AboutPage() {
           your device.
         </p>
         <p className="text-[15px] leading-relaxed">
+          You can add Stacked to your home screen, and it opens without a
+          connection: your plans are already on your phone, so it only keeps
+          a copy of its own pages.
+        </p>
+        <p className="text-[15px] leading-relaxed">
           It also keeps a list of the subscriptions you type in, with what
           they cost each month and when a free trial starts charging. That
           part isn&apos;t from the paper.

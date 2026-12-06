@@ -14,6 +14,7 @@ import { Toaster } from "@/components/toast";
 import { CommandPalette } from "@/components/command-palette";
 import { PageTransitions } from "@/components/page-transitions";
 import { RouteMemory } from "@/components/route-memory";
+import { ServiceWorker } from "@/components/service-worker";
 import { ThemeSync } from "@/components/theme-sync";
 import { formatDateWithYear } from "@/lib/format";
 import {
@@ -59,6 +60,12 @@ export const metadata: Metadata = {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
+  // Added to an iPhone's home screen: opens full screen, named Stacked.
+  // "default" lets the status bar follow theme-color in either theme
+  // (black-translucent would put white text on the light page).
+  appleWebApp: { capable: true, title: "Stacked", statusBarStyle: "default" },
+  // Next writes the standard mobile-web-app-capable; older iOS reads this.
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = {
@@ -185,6 +192,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeSync />
         <RouteMemory />
         <PageTransitions />
+        <ServiceWorker />
       </body>
     </html>
   );

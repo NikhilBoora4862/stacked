@@ -1,10 +1,12 @@
-// Builds app/favicon.ico (16, 32 and 48px PNGs) from the same shapes as
-// app/icon.svg: an amber bar over two white ones on #131315. No dependencies: the
-// shapes are rasterised here with 4×4 supersampling, PNG-encoded with
-// zlib and packed into an ICO. Run after changing the icon:
+// Builds app/favicon.ico (16, 32 and 48px PNGs) and the installed app's
+// icons in public/icons/ (192 and 512px, and a 512px maskable one) from the
+// same shapes as app/icon.svg: an amber bar over two white ones on #131315.
+// No dependencies: the shapes are rasterised here with 4×4 supersampling,
+// PNG-encoded with zlib (and packed into an ICO). Run after changing the
+// icon:
 //   node scripts/make-favicon.mjs
 
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
 
 export const ICON = {
@@ -23,8 +25,23 @@ function inside(px, py, { x, y, w, h, r }) {
   return (px - cx) ** 2 + (py - cy) ** 2 <= r * r;
 }
 
-function render(size) {
+/**
+ * The icon at `size` px. `maskable`: the background fills the square (the
+ * launcher cuts its own shape) and the bars shrink to 80% about the centre,
+ * well inside the safe zone (a circle 40% of the size in radius).
+ */
+function render(size, { maskable = false } = {}) {
   const k = 64 / size;
+  const background = maskable ? { ...ICON.background, r: 0 } : ICON.background;
+  const s = maskable ? 0.8 : 1;
+  const bars = ICON.bars.map((b) => ({
+    ...b,
+    x: 32 + (b.x - 32) * s,
+    y: 32 + (b.y - 32) * s,
+    w: b.w * s,
+    h: b.h * s,
+    r: b.r * s,
+  }));
   const S = 4;
   const rgba = Buffer.alloc(size * size * 4);
   for (let j = 0; j < size; j++) {
@@ -36,10 +53,10 @@ function render(size) {
         for (let sx = 0; sx < S; sx++) {
           const px = (i + (sx + 0.5) / S) * k;
           const py = (j + (sy + 0.5) / S) * k;
-          if (inside(px, py, ICON.background)) {
+          if (inside(px, py, background)) {
             bg++;
-            const bar = ICON.bars.find((b) => inside(px, py, b));
-            const color = bar ? bar.color : ICON.background.color;
+            const bar = bars.find((b) => inside(px, py, b));
+            const color = bar ? bar.color : background.color;
             for (let c = 0; c < 3; c++) sum[c] += color[c];
           }
         }
@@ -99,3 +116,14 @@ const entries = sizes.map((s, n) => {
 });
 writeFileSync("app/favicon.ico", Buffer.concat([header, ...entries, ...images]));
 console.log("wrote app/favicon.ico", sizes.join(", "));
+
+// The manifest's icons (app/manifest.ts).
+mkdirSync("public/icons", { recursive: true });
+for (const [file, size, options] of [
+  ["icon-192.png", 192, {}],
+  ["icon-512.png", 512, {}],
+  ["icon-maskable-512.png", 512, { maskable: true }],
+]) {
+  writeFileSync(`public/icons/${file}`, png(size, render(size, options)));
+  console.log(`wrote public/icons/${file}`);
+}

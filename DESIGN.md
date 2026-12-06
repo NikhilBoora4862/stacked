@@ -793,6 +793,40 @@ downloaded. The builder loads on the first tap, not with the page.
   and `sub-<subscription id>-<date>@…`, the same on every export, so
   importing again updates events instead of adding copies.
 
+## Installable and offline
+
+Stacked can be added to a home screen and opens without a connection: the
+plans are already in this browser, so all a visit needs is the page and
+its scripts.
+
+- **Manifest** (`app/manifest.ts`): name and short name "Stacked",
+  `display: standalone`, `start_url` and scope `/`, theme and background
+  `#0a0a0b` (motion-2's dark page). Icons in `public/icons/`, 192 and
+  512px plus a 512px maskable one whose bars sit at 80% inside the safe
+  zone, all drawn by `node scripts/make-favicon.mjs` from the same shapes
+  as `app/icon.svg` (the favicon comes out byte-for-byte the same). iPhone:
+  `apple-mobile-web-app-capable`, title "Stacked", status bar `default`
+  (it follows theme-color in either theme; black-translucent would put
+  white text on the light page).
+- **Service worker** (`public/sw.js`, by hand): registered by
+  `components/service-worker.tsx` in production builds only, after load,
+  as `/sw.js?v=<build>` (the commit on Vercel), so every deploy is a new
+  worker with its own `stacked-static-<build>` and `stacked-pages-<build>`
+  caches; activate deletes every other Stacked cache.
+  `/_next/static/*` is cache first; page navigations are network first,
+  saved as they load, and offline fall back to the saved page (any
+  `?query`), then to `public/offline.html`. Analytics, data requests and
+  other sites are left alone. A first visit hands the worker what it
+  already loaded, so that visit opens offline too.
+- **Updates:** a new worker installs and waits. A toast says "Update
+  available" with Reload (no timeout); only that tap posts SKIP_WAITING,
+  and the page reloads once the new worker has taken over. Ctrl/Cmd+Z
+  presses only Undo toasts, never Reload.
+- **Offline page:** one card in the app's tokens for light and dark (the
+  saved theme applied before paint), the app icon, "You're offline", one
+  sentence, Try again (amber, 44px) and Open the dashboard (outline, 44px).
+  Self-contained: nothing to fetch.
+
 ## Subscriptions
 
 `/subscriptions` (`components/subscriptions/`). Typed in by hand, stored on

@@ -4,7 +4,7 @@ import { Toast } from "@base-ui/react/toast";
 import { XIcon } from "lucide-react";
 import { useEffect } from "react";
 import { isTypingTarget, isUndoShortcut } from "@/lib/keyboard";
-import { attachToasts } from "./toast";
+import { attachToasts, UNDO_LABEL } from "./toast";
 
 /** One app-wide toast queue (Base UI's), fed by showToast/showUndoToast. */
 const toastManager = Toast.createToastManager();
@@ -37,12 +37,16 @@ function ToastList() {
   const { toasts } = Toast.useToastManager();
 
   // Ctrl/Cmd+Z runs the newest Undo that's still showing (not while typing,
-  // where it's the field's own undo).
+  // where it's the field's own undo). Only Undo: another action, like the
+  // update toast's Reload, is a tap or a click and nothing else.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!isUndoShortcut(e) || isTypingTarget(e.target as HTMLElement)) return;
       const undoable = toasts.find(
-        (t) => t.actionProps?.onClick && t.transitionStatus !== "ending",
+        (t) =>
+          t.actionProps?.onClick &&
+          t.actionProps.children === UNDO_LABEL &&
+          t.transitionStatus !== "ending",
       );
       if (!undoable) return;
       e.preventDefault();

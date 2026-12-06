@@ -47,6 +47,8 @@ export function attachToasts(next: (op: Op) => void) {
 }
 
 export const UNDO_TIMEOUT_MS = 5000;
+/** The Undo button's label: Ctrl/Cmd+Z presses only buttons with it. */
+export const UNDO_LABEL = "Undo";
 
 /** A short confirmation with no action. */
 export function showToast(title: string) {
@@ -64,13 +66,38 @@ export function showUndoToast(title: string, undo: () => Promise<unknown>) {
       title,
       timeout: UNDO_TIMEOUT_MS,
       actionProps: {
-        children: "Undo",
+        children: UNDO_LABEL,
         onClick: () => {
           m.close(id);
           undo().then(
             () => showToast("Undone"),
             () => m.add({ title: SAVE_FAILED, priority: "high" }),
           );
+        },
+      },
+    });
+  });
+}
+
+/**
+ * `title` with one action button, shown until it's pressed or dismissed (no
+ * timeout, and no keyboard shortcut presses it). The "Update available"
+ * toast uses it.
+ */
+export function showActionToast(
+  title: string,
+  action: string,
+  onAction: () => void,
+) {
+  run((m) => {
+    const id = m.add({
+      title,
+      timeout: 0,
+      actionProps: {
+        children: action,
+        onClick: () => {
+          m.close(id);
+          onAction();
         },
       },
     });

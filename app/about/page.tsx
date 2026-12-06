@@ -114,6 +114,12 @@ export default function AboutPage() {
           week, before anything is saved.
         </p>
         <p className="text-[15px] leading-relaxed">
+          Payments are easy to forget when each one lives in a different app,
+          so Add to calendar puts every unpaid payment in the calendar you
+          already use, with a reminder the day before. The file is made on
+          your device.
+        </p>
+        <p className="text-[15px] leading-relaxed">
           It also keeps a list of the subscriptions you type in, with what
           they cost each month and when a free trial starts charging. That
           part isn&apos;t from the paper.

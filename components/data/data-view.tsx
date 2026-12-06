@@ -2,6 +2,7 @@
 
 import { DownloadIcon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { AddToCalendar } from "@/components/add-to-calendar";
 import { FeedbackLink } from "@/components/feedback-link";
 import { importWithUndo } from "@/components/plan-actions";
 import { ConfirmDialog } from "@/components/plans/confirm-dialog";
@@ -203,6 +204,21 @@ export function DataView() {
               <UploadIcon strokeWidth={1.8} /> Import a backup
             </Button>
           </div>
+        </section>
+
+        <section
+          aria-labelledby="calendar-file"
+          className="surface flex flex-col p-5 md:col-span-2 lg:p-[22px]"
+        >
+          <h2 id="calendar-file" className="text-[17px] font-bold">
+            Calendar
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Downloads a calendar file (.ics) with every unpaid payment and the
+            next year of subscription renewals, each with a reminder the day
+            before. It&apos;s made on this device; nothing is sent anywhere.
+          </p>
+          <AddToCalendar className="pt-4" buttonClassName="w-full md:w-auto" />
         </section>
       </div>
 

@@ -24,6 +24,7 @@ The paper argues that splitting a purchase into small payments makes it feel che
 - **Calendar:** a month view with each payment on its due date, color-coded by provider. Tap a day for details. The viewed month is kept in the URL, so refresh and the back button work.
 - **Paycheck view:** enter your pay schedule (weekly, biweekly, semimonthly, or monthly) to see what percentage of each upcoming paycheck is already committed to BNPL.
 - **Can I afford it?** (`/check`): type a price, a provider and a split (Pay in 4 every two weeks, or monthly with months and APR) to see what the plan would leave from your next two paychecks, before and after, with the flow chart and the next six weeks. Nothing is saved until you tap Add this plan, which opens Add plan filled in.
+- **Add to calendar:** download a calendar file (.ics) of every unpaid payment and the next year of subscription renewals, each with a reminder the day before, from the Calendar page or Your data. It's built on your device and nothing is sent anywhere. Events keep the same IDs, so exporting again updates them instead of adding copies.
 - **Plans:** add and edit plans with provider presets, preview the full schedule before saving, and mark payments paid or missed.
 - **Extra payments:** see how paying more shortens a plan, with undo.
 - **Subscriptions:** a side feature, not from the paper: type in your subscriptions to see their monthly cost, what renews next, which free trials are about to start charging, and price rises. Nothing is linked to a bank.
@@ -59,7 +60,7 @@ All screenshots use the built-in sample data.
 
 ## How it's tested
 
-The test suite has **1,665 tests across 50 files**, run with Vitest.
+The test suite has **1,690 tests across 51 files**, run with Vitest.
 
 - All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
 - The UI never does its own date or money math.

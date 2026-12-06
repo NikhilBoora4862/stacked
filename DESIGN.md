@@ -21,7 +21,9 @@ These are the brief's words, kept as written:
   strings, no monospace text, no arrows appended to link text."
 
 Lists of facts are joined with commas ("Afterpay, payment 2 of 4"), never a
-middle dot. Links say where they go in words ("See all", "Manage"), with no
+middle dot. The one exception is outside the app: an exported calendar
+event's title is "Klarna · Nike $35.00", as asked for, because a calendar
+row is short and has no other way to separate the provider from the store. Links say where they go in words ("See all", "Manage"), with no
 trailing arrow.
 
 **Circles, not pills.** A few things are true circles, as R5-Phone draws
@@ -767,6 +769,29 @@ the database.
   check. "Nothing is saved until you add it" sits beside the button.
 - **No pay schedule:** an empty state, "Add your pay schedule first", with
   a link to Paycheck.
+
+## Calendar export
+
+"Add to calendar" (`components/add-to-calendar.tsx`; the file from
+`lib/ics.ts`, pure and tested) is an outline button on `/calendar`, under
+the month, and in a Calendar card on Your data. It reads what's stored in
+this browser, builds an iCalendar file and downloads it
+(`stacked-payments-2026-12-05.ics`); nothing is sent anywhere. One line
+sits under the button: "Export again after you change plans; your calendar
+won't update on its own." A short status line says how many events were
+downloaded. The builder loads on the first tap, not with the page.
+
+- **The file** follows RFC 5545: CRLF line endings, lines folded at 75
+  octets (counted in UTF-8 bytes, never inside a character), TEXT values
+  escaped (backslash, semicolon, comma, newline), one VCALENDAR with
+  `PRODID:-//Stacked//EN`.
+- **Events:** one all-day VEVENT per unpaid installment ("Klarna · Nike
+  $35.00"; missed ones count as unpaid) and per subscription renewal in the
+  next year ("Subscription · Netflix $15.49"). Each has a VALARM at 9 AM
+  the day before (`TRIGGER:-PT15H`).
+- **Stable UIDs:** `plan-<plan id>-<installment index>@stackedtracker.vercel.app`
+  and `sub-<subscription id>-<date>@…`, the same on every export, so
+  importing again updates events instead of adding copies.
 
 ## Subscriptions
 

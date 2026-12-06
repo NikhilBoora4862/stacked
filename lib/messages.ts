@@ -10,6 +10,10 @@ export const SAVE_FAILED = `Couldn't save. ${STORAGE}`;
 export const DELETE_FAILED = `Couldn't delete this plan. ${STORAGE}`;
 export const DELETE_SUBSCRIPTION_FAILED = `Couldn't delete this subscription. ${STORAGE}`;
 export const EXPORT_FAILED = `Couldn't export. ${STORAGE}`;
+export const CALENDAR_EXPORT_FAILED = `Couldn't make the calendar file. ${STORAGE}`;
+/** Under "Add to calendar", and in every event's notes. */
+export const CALENDAR_EXPORT_NOTE =
+  "Export again after you change plans; your calendar won't update on its own.";
 export const DEMO_FAILED = `Couldn't load the sample data. ${STORAGE}`;
 export const IMPORT_READ_FAILED = `Couldn't read your data to compare. ${STORAGE}`;
 export const IMPORT_FAILED = "Couldn't import. Nothing was changed.";

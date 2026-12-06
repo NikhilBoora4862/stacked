@@ -22,6 +22,7 @@ import { DayDetail } from "./day-detail";
 import { MonthGrid } from "./month-grid";
 import { MonthHeader } from "./month-header";
 import { ProviderLegend } from "@/components/provider-colors";
+import { AddToCalendar } from "@/components/add-to-calendar";
 
 export function CalendarView() {
   // The one place the calendar reads the clock; everything below gets it as a prop.
@@ -128,6 +129,7 @@ export function CalendarView() {
               to see payments here.
             </p>
           )}
+          <AddToCalendar buttonClassName="w-full sm:w-auto lg:h-[38px]" />
         </div>
         {day && (
           <div className="@min-[960px]:sticky @min-[960px]:top-10 @min-[960px]:pt-[3.75rem]">

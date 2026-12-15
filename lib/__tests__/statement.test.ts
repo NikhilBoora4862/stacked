@@ -422,9 +422,11 @@ describe("a 10,000-row statement", () => {
       return [`11/${day}/2026`, `11/${day}/2026`, merchants[i % merchants.length], "Shopping", "Sale", `-${(i % 300) + 1}.${String(i % 100).padStart(2, "0")}`, ""];
     });
     const text = toCsv([["Transaction Date", "Post Date", "Description", "Category", "Type", "Amount", "Memo"], ...body]);
-    const start = performance.now();
+    // CPU time, so other test files running alongside don't count.
+    const before = process.cpuUsage();
     const r = ok(readStatement(text));
-    const ms = performance.now() - start;
+    const used = process.cpuUsage(before);
+    const ms = (used.user + used.system) / 1000;
     expect(r.transactions).toHaveLength(10_000);
     expect(ms).toBeLessThan(1500);
   });

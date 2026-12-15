@@ -94,9 +94,11 @@ describe("parseCsv", () => {
       `-${(i % 500) + 1}.99`,
     ]);
     const text = ["Date,Description,Amount", ...rows.map((r) => r.join(","))].join("\r\n");
-    const start = performance.now();
+    // CPU time, so other test files running alongside don't count.
+    const before = process.cpuUsage();
     const parsed = parseCsv(text);
-    const ms = performance.now() - start;
+    const used = process.cpuUsage(before);
+    const ms = (used.user + used.system) / 1000;
     expect(parsed).toHaveLength(10_001);
     expect(parsed[10_000][1]).toBe("SQ *STORE NUMBER 9999, OAKLAND CA");
     expect(ms).toBeLessThan(500);

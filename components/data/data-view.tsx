@@ -1,6 +1,6 @@
 "use client";
 
-import { DownloadIcon, UploadIcon } from "lucide-react";
+import { DownloadIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { FeedbackLink } from "@/components/feedback-link";
@@ -19,6 +19,8 @@ import {
   IMPORT_READ_FAILED,
 } from "@/lib/messages";
 import { readAllData } from "@/lib/repo";
+import { useTransactionCount } from "@/lib/hooks";
+import { deleteTransactionsWithUndo } from "@/components/statement-actions";
 
 type Pending = {
   data: BackupData;
@@ -41,6 +43,8 @@ export function DataView() {
     text: string;
   } | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const transactionCount = useTransactionCount();
   const [lastBackup, setLastBackup] = useState(() => readLastBackup());
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -132,7 +136,18 @@ export function DataView() {
     }
   }
 
+  async function deleteTransactions() {
+    setConfirmDelete(false);
+    setMessage(null);
+    try {
+      await deleteTransactionsWithUndo();
+    } catch {
+      setMessage({ tone: "error", text: "Couldn't delete the imported transactions. Nothing was changed." });
+    }
+  }
+
   const confirmation = pending?.confirmation ?? null;
+  const imported = transactionCount ?? 0;
 
   // Tablet and up: export and import side by side, buttons lined up.
   return (
@@ -157,7 +172,7 @@ export function DataView() {
           </h2>
           <p className="mt-1 text-sm text-muted">
             Downloads a JSON file of your plans, payment statuses, pay
-            schedule and subscriptions.
+            schedule, subscriptions and imported statements.
           </p>
           <div className="mt-auto pt-4">
             <Button
@@ -207,6 +222,31 @@ export function DataView() {
         </section>
 
         <section
+          aria-labelledby="statements"
+          className="surface flex flex-col p-5 md:col-span-2 lg:p-[22px]"
+        >
+          <h2 id="statements" className="text-[17px] font-bold">
+            Imported statements
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            {imported > 0
+              ? `${imported.toLocaleString("en-US")} ${imported === 1 ? "transaction" : "transactions"} from bank and card statements, read in this browser and stored only here.`
+              : "Import a CSV statement from your bank or card to find subscriptions you aren't tracking. It's read in this browser; nothing is uploaded."}
+          </p>
+          <div className="mt-auto flex flex-col gap-3 pt-4 md:flex-row">
+            <Button
+              size="lg"
+              variant="outline"
+              className="w-full md:w-auto"
+              onClick={() => setConfirmDelete(true)}
+              disabled={imported === 0}
+            >
+              <Trash2Icon strokeWidth={1.8} /> Delete imported transactions
+            </Button>
+          </div>
+        </section>
+
+        <section
           aria-labelledby="calendar-file"
           className="surface flex flex-col p-5 md:col-span-2 lg:p-[22px]"
         >
@@ -236,6 +276,15 @@ export function DataView() {
       )}
 
       <FeedbackLink />
+
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title="Delete imported transactions?"
+        description={`All ${imported.toLocaleString("en-US")} imported ${imported === 1 ? "transaction" : "transactions"} will be deleted from this browser. Your plans, subscriptions and anything you marked normal stay. You can undo it for a few seconds afterwards.`}
+        confirmLabel="Delete transactions"
+        onConfirm={deleteTransactions}
+      />
 
       <ConfirmDialog
         open={pending !== null}

@@ -13,6 +13,7 @@ import type {
   PaymentStatusOverride,
   PaySchedule,
   Plan,
+  StoredTransaction,
   Subscription,
 } from "./types";
 
@@ -99,4 +100,19 @@ export function useSubscriptions(): Subscription[] | undefined {
   return useLiveQuery(async () =>
     (await getDb().subscriptions.orderBy("createdAt").toArray()).map(normalizeSubscription),
   );
+}
+
+/** How many statement rows are stored; `undefined` = loading. */
+export function useTransactionCount(): number | undefined {
+  return useLiveQuery(() => getDb().transactions.count());
+}
+
+/** Every imported statement row, oldest first; `undefined` = loading. */
+export function useTransactions(): StoredTransaction[] | undefined {
+  return useLiveQuery(() => getDb().transactions.orderBy("date").toArray());
+}
+
+/** The ids of findings marked "This is normal"; `undefined` = loading. */
+export function useDismissedIds(): string[] | undefined {
+  return useLiveQuery(async () => (await getDb().watchdogDismissals.toArray()).map((d) => d.id));
 }

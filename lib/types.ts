@@ -176,3 +176,31 @@ export type StoredSubscription = Omit<Subscription, "status" | "isTrial"> & {
   /** Before the Free trial switch: a status "trial" subscription's end. */
   trialEnd?: ISODate;
 };
+
+/** A row read from a bank or card statement (lib/statement.ts). */
+export interface ImportedTransaction {
+  /** A hash of the date, amount, description and account (and which copy of the row it is). */
+  id: string;
+  date: ISODate;
+  description: string;
+  /** Integer cents. Positive is money out, negative money in. */
+  amountCents: number;
+  kind: "charge" | "payment" | "transfer" | "refund" | "pending";
+  merchant: string;
+  merchantKey: string;
+  account: string;
+}
+
+/** An imported row as stored, with when it was imported. */
+export interface StoredTransaction extends ImportedTransaction {
+  /** ISO timestamp of the import that first added it. */
+  importedAt: string;
+}
+
+/** A statement finding the user marked "This is normal". */
+export interface WatchdogDismissal {
+  /** The finding's id (lib/watchdog.ts). */
+  id: string;
+  /** ISO timestamp. */
+  dismissedAt: string;
+}

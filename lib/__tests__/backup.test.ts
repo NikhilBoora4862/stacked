@@ -140,6 +140,7 @@ describe("parseBackup", () => {
       summary: {
         planCount: 2,
         subscriptionCount: 1,
+        transactionCount: 0,
         hasPaySchedule: true,
         exportedOn: "2026-11-30",
       },

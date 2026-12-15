@@ -5,6 +5,7 @@ import {
   type FlagStorage,
   type StackedDB,
 } from "./db";
+import { forgetDemoImport } from "./last-import";
 import { replaceAllData } from "./repo";
 
 /*
@@ -31,5 +32,6 @@ export async function exitDemo(
 ) {
   // Flag first: even if the delete fails, the app goes back to real data.
   setDemoFlag(false, storage);
+  forgetDemoImport(storage);
   await db.delete();
 }

@@ -1,7 +1,7 @@
 import { parseCsv } from "./csv";
 import { isDateInRange } from "./dates";
 import { bnplCharge, normalizeMerchant } from "./merchants";
-import type { ISODate } from "./types";
+import type { ImportedTransaction, ISODate } from "./types";
 
 /*
  * A bank or card statement exported as CSV, read into transactions. Pure:
@@ -21,28 +21,15 @@ import type { ISODate } from "./types";
 /** Files larger than this aren't read. */
 export const MAX_STATEMENT_BYTES = 10 * 1024 * 1024;
 
-export type RowKind = "charge" | "payment" | "transfer" | "refund" | "pending";
+export type RowKind = ImportedTransaction["kind"];
 
-export interface StatementTransaction {
-  /**
-   * The same for the same row however often it's imported: a hash of the
-   * date, amount, description and account, and which copy of that row it
-   * is in its file (a real double charge is two rows, both kept).
-   */
-  id: string;
-  date: ISODate;
-  /** As the bank wrote it, trimmed. */
-  description: string;
-  /** Integer cents. Positive is money out, negative money in. */
-  amountCents: number;
-  kind: RowKind;
-  /** "Netflix", "Blue Bottle Coffee". */
-  merchant: string;
-  /** For grouping one merchant's charges: "netflix". */
-  merchantKey: string;
-  /** Which account it came from: the preset, and the card's last digits if the file has them. */
-  account: string;
-}
+/**
+ * One row of a statement. Positive amounts are money out, negative money
+ * in; `id` is the same for the same row however often it's imported (a
+ * hash of the date, amount, description and account, and which copy of
+ * that row it is in its file: a real double charge is two rows, both kept).
+ */
+export type StatementTransaction = ImportedTransaction;
 
 export interface StatementSummary {
   rows: number;

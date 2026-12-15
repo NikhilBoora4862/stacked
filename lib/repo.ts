@@ -1,15 +1,18 @@
 import type { BackupData } from "./backup";
-import { keepsSubscriptions } from "./backup-keep";
+import { keepsDismissals, keepsSubscriptions, keepsTransactions } from "./backup-keep";
 import { normalizeSubscription } from "./stored-subscription";
 import { getDb, PAY_SCHEDULE_ID, type StackedDB } from "./db";
 import { todayISO } from "./format";
 import type {
   ExtraPayment,
+  ImportedTransaction,
   PaymentStatus,
   PaymentStatusOverride,
   PaySchedule,
   Plan,
+  StoredTransaction,
   Subscription,
+  WatchdogDismissal,
 } from "./types";
 
 /*
@@ -195,13 +198,15 @@ export async function deleteSubscription(id: string, db: StackedDB = getDb()) {
 export async function readAllData(
   db: StackedDB = getDb(),
 ): Promise<BackupData> {
-  const [plans, paymentStatuses, extraPayments, stored, storedSubscriptions] =
+  const [plans, paymentStatuses, extraPayments, stored, storedSubscriptions, transactions, watchdogDismissals] =
     await Promise.all([
       db.plans.orderBy("createdAt").toArray(),
       db.paymentStatuses.toArray(),
       db.extraPayments.orderBy("id").toArray(),
       db.paySchedule.get(PAY_SCHEDULE_ID),
       db.subscriptions.orderBy("createdAt").toArray(),
+      db.transactions.orderBy("date").toArray(),
+      db.watchdogDismissals.orderBy("id").toArray(),
     ]);
   const paySchedule = stored
     ? {
@@ -211,14 +216,23 @@ export async function readAllData(
       }
     : null;
   const subscriptions = storedSubscriptions.map(normalizeSubscription);
-  return { plans, paymentStatuses, extraPayments, paySchedule, subscriptions };
+  return {
+    plans,
+    paymentStatuses,
+    extraPayments,
+    paySchedule,
+    subscriptions,
+    transactions,
+    watchdogDismissals,
+  };
 }
 
 /**
- * Replaces all plans, statuses, extra payments, the pay schedule and
- * subscriptions in one transaction: on any failure nothing changes. A
- * backup made before subscriptions existed (no `subscriptions` at all)
- * leaves the stored subscriptions as they are; an empty list clears them.
+ * Replaces all plans, statuses, extra payments, the pay schedule,
+ * subscriptions, imported transactions and dismissed findings in one
+ * transaction: on any failure nothing changes. A backup made before
+ * subscriptions or statement imports existed (no such section at all)
+ * leaves those stored here as they are; an empty list clears them.
  */
 export async function replaceAllData(
   data: BackupData,
@@ -232,6 +246,8 @@ export async function replaceAllData(
       db.extraPayments,
       db.paySchedule,
       db.subscriptions,
+      db.transactions,
+      db.watchdogDismissals,
     ],
     async () => {
       await Promise.all([
@@ -240,12 +256,80 @@ export async function replaceAllData(
         db.extraPayments.clear(),
         db.paySchedule.clear(),
         keepsSubscriptions(data) ? undefined : db.subscriptions.clear(),
+        keepsTransactions(data) ? undefined : db.transactions.clear(),
+        keepsDismissals(data) ? undefined : db.watchdogDismissals.clear(),
       ]);
       await db.plans.bulkAdd(data.plans);
       await db.paymentStatuses.bulkAdd(data.paymentStatuses);
       await db.extraPayments.bulkAdd(data.extraPayments ?? []);
       if (data.paySchedule) await savePaySchedule(data.paySchedule, db);
       if (data.subscriptions) await db.subscriptions.bulkAdd(data.subscriptions);
+      if (data.transactions) await db.transactions.bulkAdd(data.transactions);
+      if (data.watchdogDismissals) await db.watchdogDismissals.bulkAdd(data.watchdogDismissals);
     },
   );
+}
+
+// ---------------------------------------------------------------------------
+// Imported statements
+// ---------------------------------------------------------------------------
+
+export interface ImportOutcome {
+  /** Rows new to this device. */
+  added: number;
+  /** Rows already stored from an earlier import (or twice in this one). */
+  alreadyHad: number;
+}
+
+/**
+ * Stores imported rows, skipping any already stored: a row's id is a hash
+ * of the row, so importing the same file again adds nothing.
+ */
+export async function addTransactions(
+  rows: ImportedTransaction[],
+  importedAt: string,
+  db: StackedDB = getDb(),
+): Promise<ImportOutcome> {
+  const unique = [...new Map(rows.map((r) => [r.id, r])).values()];
+  return db.transaction("rw", db.transactions, async () => {
+    const existing = await db.transactions.bulkGet(unique.map((r) => r.id));
+    const fresh: StoredTransaction[] = unique
+      .filter((_, i) => !existing[i])
+      .map((r) => ({ ...r, importedAt }));
+    await db.transactions.bulkAdd(fresh);
+    return { added: fresh.length, alreadyHad: rows.length - fresh.length };
+  });
+}
+
+export async function readTransactions(db: StackedDB = getDb()): Promise<StoredTransaction[]> {
+  return db.transactions.orderBy("date").toArray();
+}
+
+/**
+ * Deletes every imported transaction and returns them, for Undo. Dismissed
+ * findings stay: a finding called normal stays that way if the same
+ * statement is imported again.
+ */
+export async function deleteImportedTransactions(db: StackedDB = getDb()): Promise<StoredTransaction[]> {
+  return db.transaction("rw", db.transactions, async () => {
+    const all = await db.transactions.toArray();
+    await db.transactions.clear();
+    return all;
+  });
+}
+
+/** Undo for deleteImportedTransactions: puts the rows back exactly. */
+export async function restoreTransactions(rows: StoredTransaction[], db: StackedDB = getDb()) {
+  await db.transactions.bulkPut(rows);
+}
+
+/** "This is normal": the finding never shows again. */
+export async function dismissFinding(id: string, dismissedAt: string, db: StackedDB = getDb()) {
+  const row: WatchdogDismissal = { id, dismissedAt };
+  await db.watchdogDismissals.put(row);
+}
+
+/** Undo for dismissFinding. */
+export async function undismissFinding(id: string, db: StackedDB = getDb()) {
+  await db.watchdogDismissals.delete(id);
 }

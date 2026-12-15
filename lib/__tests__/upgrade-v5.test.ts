@@ -162,14 +162,18 @@ describe("opening a v4 database with the v5 schema", () => {
     const before = await rawDump(name);
     expect(before.verno).toBe(4);
 
+    // Today's StackedDB is v6, which only added two empty tables after v5.
     const db = new StackedDB(name);
     await db.open();
-    expect(db.verno).toBe(5);
+    expect(db.verno).toBe(6);
     db.close();
 
     const after = await rawDump(name);
-    expect(after.verno).toBe(5);
-    expect(after.tables).toEqual(before.tables);
+    expect(after.verno).toBe(6);
+    const { transactions, watchdogDismissals, ...oldTables } = after.tables;
+    expect(oldTables).toEqual(before.tables);
+    expect(transactions).toEqual([]);
+    expect(watchdogDismissals).toEqual([]);
     // The old trial is still stored the old way: nothing rewrote it.
     const disney = after.tables.subscriptions.find((s) => (s as StoredSubscription).id === "sub-disney");
     expect(disney).toMatchObject({ status: "trial", trialEnd: "2026-12-07" });
@@ -269,7 +273,7 @@ describe("opening a v4 database with the v5 schema", () => {
     first.close();
     const second = new StackedDB(name);
     await second.open();
-    expect(second.verno).toBe(5);
+    expect(second.verno).toBe(6);
 
     // Answering "Did you cancel Max?" with Kept it writes Max the new way;
     // nothing else is touched.

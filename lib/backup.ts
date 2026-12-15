@@ -1,4 +1,4 @@
-import { keepsSubscriptions } from "./backup-keep";
+import { keepsDismissals, keepsSubscriptions, keepsTransactions } from "./backup-keep";
 import { isDateInRange, isISODate } from "./dates";
 import { formatDueDate } from "./format";
 import { PAY_FREQUENCIES } from "./pay-schedule-form";
@@ -25,6 +25,8 @@ import type {
   SubscriptionCategory,
   StoredSubscription,
   StoredSubscriptionStatus,
+  StoredTransaction,
+  WatchdogDismissal,
 } from "./types";
 
 /*
@@ -34,8 +36,11 @@ import type {
 
 export const BACKUP_APP = "stacked";
 export const BACKUP_VERSION = 1;
-export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+/** Room for statements imported over a few years, not only plans. */
+export const MAX_BACKUP_BYTES = 40 * 1024 * 1024;
 const MAX_PLANS = 1000;
+const MAX_TRANSACTIONS = 100_000;
+const MAX_DISMISSALS = 10_000;
 const MAX_SUBSCRIPTIONS = 1000;
 const MAX_PRICE_POINTS = 500;
 const MAX_TEXT = 500;
@@ -48,6 +53,10 @@ export interface BackupData {
   paySchedule: PaySchedule | null;
   /** Absent in files made before subscriptions existed. */
   subscriptions?: Subscription[];
+  /** Imported statement rows. Absent in files made before Import a statement. */
+  transactions?: StoredTransaction[];
+  /** Findings marked "This is normal". Absent in files made before Import a statement. */
+  watchdogDismissals?: WatchdogDismissal[];
 }
 
 export interface BackupFile extends BackupData {
@@ -60,6 +69,7 @@ export interface BackupFile extends BackupData {
 export interface BackupSummary {
   planCount: number;
   subscriptionCount: number;
+  transactionCount: number;
   hasPaySchedule: boolean;
   /** YYYY-MM-DD the file was made, if the file says. */
   exportedOn: string | null;
@@ -94,13 +104,15 @@ export function summarize(data: BackupData): string {
   const parts = [`${n} ${n === 1 ? "plan" : "plans"}`];
   const s = data.subscriptions?.length ?? 0;
   if (s > 0) parts.push(`${s} ${s === 1 ? "subscription" : "subscriptions"}`);
+  const t = data.transactions?.length ?? 0;
+  if (t > 0) parts.push(`${t.toLocaleString("en-US")} imported ${t === 1 ? "transaction" : "transactions"}`);
   if (data.paySchedule) parts.push("a pay schedule");
   return parts.length === 1
     ? parts[0]
     : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 }
 
-export { keepsSubscriptions };
+export { keepsDismissals, keepsSubscriptions, keepsTransactions };
 
 export const KEEPS_SUBSCRIPTIONS_NOTE =
   "This backup doesn't include subscriptions. Yours will stay as they are.";
@@ -110,15 +122,19 @@ export function replacedByImport(
   current: BackupData,
   incoming: BackupData,
 ): BackupData {
-  return keepsSubscriptions(incoming)
-    ? { ...current, subscriptions: undefined }
-    : current;
+  return {
+    ...current,
+    subscriptions: keepsSubscriptions(incoming) ? undefined : current.subscriptions,
+    transactions: keepsTransactions(incoming) ? undefined : current.transactions,
+    watchdogDismissals: keepsDismissals(incoming) ? undefined : current.watchdogDismissals,
+  };
 }
 
 function hasAnything(data: BackupData): boolean {
   return (
     data.plans.length > 0 ||
     (data.subscriptions?.length ?? 0) > 0 ||
+    (data.transactions?.length ?? 0) > 0 ||
     data.paySchedule !== null
   );
 }
@@ -404,6 +420,61 @@ function parseSubscription(v: unknown, i: number): Subscription {
   return normalizeSubscription(sub);
 }
 
+const KIND_VALUES = new Set<string>(["charge", "payment", "transfer", "refund", "pending"]);
+
+function parseTransaction(v: unknown, i: number): StoredTransaction {
+  const where = `Imported transaction ${i + 1}`;
+  if (!isObject(v)) fail(`${where} isn't valid.`);
+  if (typeof v.amountCents !== "number" || !Number.isSafeInteger(v.amountCents)) {
+    fail(`${where} has an invalid amount.`);
+  }
+  if (typeof v.kind !== "string" || !KIND_VALUES.has(v.kind)) fail(`${where} has an unknown kind.`);
+  if (typeof v.merchantKey !== "string" || v.merchantKey.length > 200) {
+    fail(`${where} has an invalid merchant key.`);
+  }
+  // Rebuild field by field so unknown properties are dropped.
+  return {
+    id: text(v.id, "id", where, 100),
+    date: isoDate(v.date, "date", where),
+    description: text(v.description, "description", where),
+    amountCents: v.amountCents,
+    kind: v.kind as StoredTransaction["kind"],
+    merchant: text(v.merchant, "merchant", where, 200),
+    merchantKey: v.merchantKey,
+    account: text(v.account, "account", where, 100),
+    importedAt: text(v.importedAt, "import time", where, 100),
+  };
+}
+
+function parseDismissal(v: unknown, i: number): WatchdogDismissal {
+  const where = `Dismissed finding ${i + 1}`;
+  if (!isObject(v)) fail(`${where} isn't valid.`);
+  return {
+    id: text(v.id, "id", where, 300),
+    dismissedAt: text(v.dismissedAt, "date", where, 100),
+  };
+}
+
+/**
+ * An optional list section: absent stays absent (the import keeps what's
+ * stored); present has to be a list of at most `max` items with no id twice.
+ */
+function parseSection<T extends { id: string }>(
+  v: unknown,
+  name: string,
+  max: number,
+  parse: (item: unknown, i: number) => T,
+): T[] | undefined {
+  if (v === undefined) return undefined;
+  if (!Array.isArray(v)) fail(`That backup's ${name} aren't valid.`);
+  if (v.length > max) fail(`That backup has too many ${name}.`);
+  const items = v.map(parse);
+  if (new Set(items.map((x) => x.id)).size !== items.length) {
+    fail(`That backup lists the same ${name.replace(/s$/, "")} twice.`);
+  }
+  return items;
+}
+
 function parsePaySchedule(v: unknown): PaySchedule | null {
   if (v === null || v === undefined) return null;
   const where = "The pay schedule";
@@ -485,6 +556,14 @@ export function parseBackup(raw: string): ParseBackupResult {
       fail("That backup has two subscriptions with the same id.");
     }
 
+    const transactions = parseSection(json.transactions, "imported transactions", MAX_TRANSACTIONS, parseTransaction);
+    const watchdogDismissals = parseSection(
+      json.watchdogDismissals,
+      "dismissed findings",
+      MAX_DISMISSALS,
+      parseDismissal,
+    );
+
     const paySchedule = parsePaySchedule(json.paySchedule);
     const exportedOn =
       typeof json.exportedAt === "string" &&
@@ -500,10 +579,13 @@ export function parseBackup(raw: string): ParseBackupResult {
         extraPayments,
         paySchedule,
         ...(subscriptions && { subscriptions }),
+        ...(transactions && { transactions }),
+        ...(watchdogDismissals && { watchdogDismissals }),
       },
       summary: {
         planCount: plans.length,
         subscriptionCount: subscriptions?.length ?? 0,
+        transactionCount: transactions?.length ?? 0,
         hasPaySchedule: paySchedule !== null,
         exportedOn,
       },

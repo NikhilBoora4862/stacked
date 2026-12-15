@@ -5,6 +5,8 @@ import type {
   PaySchedule,
   Plan,
   StoredSubscription,
+  StoredTransaction,
+  WatchdogDismissal,
 } from "./types";
 
 /*
@@ -13,7 +15,8 @@ import type {
  * IndexedDB; the first query opens it.
  *
  * Stored: plans, paid/missed overrides, extra payments, the single pay
- * schedule, and subscriptions.
+ * schedule, subscriptions, transactions imported from statements, and the
+ * statement findings the user called normal.
  * Payments are never stored; they're regenerated from the plan (see
  * lib/plan-payments.ts).
  *
@@ -41,6 +44,10 @@ export class StackedDB extends Dexie {
   extraPayments!: EntityTable<ExtraPayment, "id">;
   /** Read through normalizeSubscription: rows may be from an older version. */
   subscriptions!: EntityTable<StoredSubscription, "id">;
+  /** Rows imported from bank statements, keyed by a hash of the row (lib/statement.ts). */
+  transactions!: EntityTable<StoredTransaction, "id">;
+  /** Statement findings marked "This is normal": never shown again. */
+  watchdogDismissals!: EntityTable<WatchdogDismissal, "id">;
 
   constructor(name = REAL_DB_NAME) {
     super(name);
@@ -62,6 +69,14 @@ export class StackedDB extends Dexie {
     // bump closes the database in any tab still running the old code, so
     // it can't keep writing the old shape alongside the new one.
     this.version(5).stores({ subscriptions: "id, createdAt" });
+    // v6: two new, empty tables for Import a statement. No upgrade
+    // function: every table above keeps its rows and indexes as they are.
+    // A transaction's id is a hash of its date, amount, description and
+    // account, so importing the same file twice adds nothing.
+    this.version(6).stores({
+      transactions: "id, date, merchantKey, importedAt",
+      watchdogDismissals: "id",
+    });
   }
 }
 

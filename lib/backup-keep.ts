@@ -12,3 +12,16 @@
 export function keepsSubscriptions(data: { subscriptions?: unknown }): boolean {
   return data.subscriptions === undefined;
 }
+
+/**
+ * The same for the statement tables: a backup made before Import a
+ * statement has no transactions or dismissals section, and importing it
+ * leaves the ones stored here as they are.
+ */
+export function keepsTransactions(data: { transactions?: unknown }): boolean {
+  return data.transactions === undefined;
+}
+
+export function keepsDismissals(data: { watchdogDismissals?: unknown }): boolean {
+  return data.watchdogDismissals === undefined;
+}

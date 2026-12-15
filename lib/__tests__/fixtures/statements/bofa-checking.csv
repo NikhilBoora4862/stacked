@@ -1,0 +1,12 @@
+Description,,Summary Amt.
+Beginning balance as of 11/01/2026,,"2,000.00"
+Total credits,,"1,150.00"
+Total debits,,"-1,234.56"
+Ending balance as of 11/30/2026,,"1,915.44"
+
+Date,Description,Amount,Running Bal.
+11/01/2026,Beginning balance as of 11/01/2026,,"2,000.00"
+11/03/2026,"HULU 877-8244858 CA DES:HULU",-17.99,"1,982.01"
+11/05/2026,"Zelle payment to Example Friend",-40.00,"1,942.01"
+11/09/2026,"APPLE.COM/BILL 866-712-7753 CA",-2.99,"1,939.02"
+11/12/2026,"PURCHASE AUTHORIZED ON 11/11 TRADER JOE S #552 OAKLAND CA",-64.18,"1,874.84"

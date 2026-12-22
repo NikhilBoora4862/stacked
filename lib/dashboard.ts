@@ -12,6 +12,7 @@ import {
   formatPercent,
   paycheckName,
 } from "./format";
+import { dueFromCheck, dueTotal } from "./debts";
 import { PROVIDERS } from "./plan-form";
 import {
   overdueCents,
@@ -23,7 +24,7 @@ import {
   type PaycheckCommitment,
   type StackedWeek,
 } from "./schedule";
-import type { ISODate, PaySchedule, Payment, Plan, Provider } from "./types";
+import type { Bill, Debt, ISODate, PaySchedule, Payment, Plan, Provider } from "./types";
 
 /*
  * Dashboard view model. Pure: every number comes from lib/schedule.ts; this
@@ -196,15 +197,39 @@ export interface StatTile {
   context: string;
 }
 
+export interface LoansAndBills {
+  debts?: Debt[];
+  bills?: Bill[];
+}
+
+/**
+ * What the next check leaves: its pay less Buy Now, Pay Later, and less the
+ * loans and bills due from it once there are any. `after` says which.
+ */
+export function checkLeft(
+  payments: Payment[],
+  schedule: PaySchedule,
+  today: ISODate,
+  { debts = [], bills = [] }: LoansAndBills = {},
+): { payDate: ISODate; leftCents: number; after: string } {
+  const [next] = paycheckCommitment(payments, schedule, today, 1);
+  return {
+    payDate: next.payDate,
+    leftCents: next.remainingCents - dueTotal(dueFromCheck({ debts, bills }, next)),
+    after: debts.length + bills.length > 0 ? "BNPL, loans and bills" : "BNPL",
+  };
+}
+
 /**
  * The four dashboard tiles. Pure: totals come from lib/schedule.ts, and the
- * "Left from" tile is the first check from paycheckCommitment, so it always
- * agrees with the Paycheck page.
+ * "Left from" tile is the first check from paycheckCommitment, less the
+ * loans and bills due from it when there are any (checkLeft).
  */
 export function buildStatTiles(
   items: { plan: Plan; payments: Payment[] }[],
   today: ISODate,
   schedule?: PaySchedule | null,
+  loans: LoansAndBills = {},
 ): StatTile[] {
   const all = items.flatMap((i) => i.payments);
   const unpaid = all.filter((p) => p.status !== "paid");
@@ -276,13 +301,13 @@ export function buildStatTiles(
       context: "Add your pay schedule",
     });
   } else {
-    const [next] = paycheckCommitment(all, schedule, today, 1);
+    const next = checkLeft(all, schedule, today, loans);
     tiles.push({
       key: "left",
       label: `Left from ${paycheckName(next.payDate, today)} check`,
-      cents: next.remainingCents,
-      tone: next.remainingCents < 0 ? "danger" : "default",
-      context: `of ${formatCents(schedule.netPayCents)} after BNPL`,
+      cents: next.leftCents,
+      tone: next.leftCents < 0 ? "danger" : "default",
+      context: `of ${formatCents(schedule.netPayCents)} after ${next.after}`,
     });
   }
   return tiles;

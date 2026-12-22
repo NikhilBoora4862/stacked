@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { compareISO, daysBetweenISO, startOfWeekISO, toDate } from "./dates";
+import { checkLeft, type LoansAndBills } from "./dashboard";
 import { formatCents, formatDueDate, paycheckName } from "./format";
 import { isOverdue } from "./plan-payments";
 import {
@@ -225,22 +226,24 @@ export function beforePayday(
 
 /**
  * The phone total card's last line: "Friday's paycheck, after BNPL" and
- * "$811.52 left", or "$300.00 short" when BNPL is more than the check.
+ * "$811.52 left", or "$300.00 short" when that's more than the check. With
+ * loans or bills, they come off too, as on the dashboard tile.
  */
 export function paycheckAfterBnpl(
   items: Items,
   schedule: PaySchedule,
   today: ISODate,
+  loans: LoansAndBills = {},
 ): { label: string; amount: string; short: boolean } {
   const all = items.flatMap((i) => i.payments);
-  const [next] = paycheckCommitment(all, schedule, today, 1);
+  const next = checkLeft(all, schedule, today, loans);
   const name = paycheckName(next.payDate, today);
-  const short = next.remainingCents < 0;
+  const short = next.leftCents < 0;
   return {
-    label: `${name[0].toUpperCase()}${name.slice(1)} paycheck, after BNPL`,
+    label: `${name[0].toUpperCase()}${name.slice(1)} paycheck, after ${next.after}`,
     amount: short
-      ? `${formatCents(-next.remainingCents)} short`
-      : `${formatCents(next.remainingCents)} left`,
+      ? `${formatCents(-next.leftCents)} short`
+      : `${formatCents(next.leftCents)} left`,
     short,
   };
 }

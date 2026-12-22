@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { addDaysISO, compareISO, toDate } from "./dates";
-import { dueItems, type DueItem } from "./debts";
+import { dueBySource, dueFromCheck, dueTotal, type DueSource } from "./debts";
 import {
   formatCents,
   formatDateRange,
@@ -38,14 +38,6 @@ export interface FlowPaycheck {
   overdueCents: number;
 }
 
-/** One loan, card or bill, and what it takes from these checks. */
-export interface FlowLoan {
-  id: string;
-  name: string;
-  kind: DueItem["kind"];
-  cents: number;
-}
-
 export interface PaycheckFlow {
   paychecks: FlowPaycheck[];
   /** All the checks' pay. */
@@ -60,7 +52,7 @@ export interface PaycheckFlow {
   /** BNPL by provider, largest first; ties in PROVIDERS order. */
   byProvider: { provider: Provider; cents: number }[];
   /** Loans and bills one by one, largest first. */
-  loans: FlowLoan[];
+  loans: DueSource[];
   /**
    * A plan being tried out on /check (`previewPlanId`): its share of the
    * BNPL, kept out of byProvider so the chart can draw it on its own.
@@ -89,20 +81,12 @@ export function paycheckFlow(
   const first = commitments[0];
   const last = commitments[commitments.length - 1];
 
-  const due = dueItems(debts, bills, first.payDate, addDaysISO(last.nextPayDate, -1));
-  const loans = new Map<string, FlowLoan>();
-  for (const d of due) {
-    const id = `${d.kind}-${d.sourceId}`;
-    const cents = (loans.get(id)?.cents ?? 0) + d.amountCents;
-    loans.set(id, { id, name: d.name, kind: d.kind, cents });
-  }
+  const dueFrom = commitments.map((c) => dueFromCheck({ debts, bills }, c));
 
-  const paychecks = commitments.map((c): FlowPaycheck => {
+  const paychecks = commitments.map((c, i): FlowPaycheck => {
     const net = schedule.netPayCents;
     const bnplCents = Math.min(c.committedCents, net);
-    const loansDueCents = due
-      .filter((d) => d.date >= c.payDate && d.date < c.nextPayDate)
-      .reduce((s, d) => s + d.amountCents, 0);
+    const loansDueCents = dueTotal(dueFrom[i]);
     const loansCents = Math.min(loansDueCents, net - bnplCents);
     return {
       payDate: c.payDate,
@@ -148,7 +132,7 @@ export function paycheckFlow(
     keptCents: sum("keptCents"),
     shortfallCents: sum("shortfallCents"),
     byProvider,
-    loans: [...loans.values()].sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name)),
+    loans: dueBySource(dueFrom.flat()),
     previewCents: counted
       .filter((p) => previewPlanId !== undefined && p.planId === previewPlanId)
       .reduce((s, p) => s + p.amountCents, 0),
@@ -164,7 +148,7 @@ const listFormat = new Intl.ListFormat("en-US", {
 });
 
 /** "First condo $715.83, Honda Civic $195.90". */
-export function loanList(loans: FlowLoan[]): string {
+export function loanList(loans: DueSource[]): string {
   return loans.map((l) => `${l.name} ${formatCents(l.cents)}`).join(", ");
 }
 
@@ -254,7 +238,6 @@ export type FlowNodeKind =
   | "shortfall"
   | "bnpl"
   | "loans"
-  | "loans-out"
   | "kept"
   | "provider"
   | "preview"
@@ -289,7 +272,7 @@ export interface FlowNode {
   labelX: number;
   /** Baseline of the first line. */
   labelY: number;
-  /** Column 2: the band its label sits on, as tall as the node. */
+  /** Column 2: the band its label sits on, as tall as the node. Not for loans, which end there. */
   band?: { x: number; width: number };
   /** A short leader from the node to a label that had to move. */
   leader?: string;
@@ -443,7 +426,7 @@ export function flowLayout(
             ? columnX[1]
             : columnX[column] + NODE_WIDTH + LABEL_OFFSET[column],
       band:
-        column === 1
+        column === 1 && node.kind !== "loans"
           ? { x: columnX[1] + NODE_WIDTH, width: LABEL_GUTTER }
           : undefined,
       labelY: 0,
@@ -530,20 +513,11 @@ export function flowLayout(
     });
   }
   const providersAbove = flow.byProvider.length > 0 || flow.previewCents > 0;
-  if (flow.loansCents > 0) {
-    const n = flow.loans.length;
-    add(2, providersAbove ? KEPT_OUT_GAP : 0, {
-      id: "loans-out",
-      kind: "loans-out",
-      color: "loans",
-      cents: flow.loansCents,
-      label: n === 1 ? flow.loans[0].name : `${n} loans and bills`,
-      sublabel: formatCents(flow.loansCents),
-      detail: loanList(flow.loans),
-    });
-  }
+  // Loans & bills ends at its own node: nothing for it here. "Left for
+  // everything else" sits level with "Yours to keep", so its ribbon runs
+  // straight and the space beside Loans & bills stays clear.
   if (flow.keptCents > 0) {
-    add(2, providersAbove || flow.loansCents > 0 ? KEPT_OUT_GAP : 0, {
+    add(2, providersAbove ? KEPT_OUT_GAP : 0, {
       id: "kept-out",
       kind: "kept-out",
       color: "income",
@@ -551,6 +525,10 @@ export function flowLayout(
       label: "Left for everything else",
       sublabel: formatCents(flow.keptCents),
     });
+    if (flow.loansCents > 0) {
+      const out = nodes[nodes.length - 1];
+      out.y = Math.max(out.y, nodes.find((x) => x.id === "kept")!.y);
+    }
   }
 
   const nodeBottom = Math.max(0, ...nodes.map((x) => x.y + x.height));
@@ -622,7 +600,6 @@ export function flowLayout(
     link("bnpl", `provider-${p.provider}`, p.cents, p.provider),
   );
   link("bnpl", "preview", flow.previewCents, "preview");
-  link("loans", "loans-out", flow.loansCents, "loans");
   link("kept", "kept-out", flow.keptCents, "income");
 
   const labelBottom = Math.max(

@@ -112,7 +112,7 @@ export function Dashboard() {
         <CheckLink variant="body" />
         {wide ? (
           <div className="flex flex-col gap-4">
-            <StatTiles tiles={buildStatTiles(plans, today, schedule)} />
+            <StatTiles tiles={buildStatTiles(plans, today, schedule, { debts, bills })} />
             <PaycheckFlowCard
               items={plans}
               schedule={schedule}
@@ -144,6 +144,7 @@ export function Dashboard() {
               from: schedule ? upcomingPayDates(schedule, today, 1)[0] : today,
             })}
             schedule={schedule}
+            loans={{ debts, bills }}
             flow={
               schedule && (
                 <PaycheckFlowCard

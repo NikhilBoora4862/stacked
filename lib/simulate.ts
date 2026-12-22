@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { addDaysISO, daysBetweenISO, startOfWeekISO, toDate } from "./dates";
+import { dueBySource, dueFromCheck, dueTotal, type DueSource } from "./debts";
 import { formatCents, formatDueDate, formatPercent } from "./format";
 import {
   applyProviderPreset,
@@ -12,6 +13,8 @@ import {
 import { generateSchedule, paycheckCommitment } from "./schedule";
 import { upcomingRenewals } from "./subscriptions";
 import type {
+  Bill,
+  Debt,
   ISODate,
   PaySchedule,
   Payment,
@@ -23,8 +26,9 @@ import type {
 /*
  * "Can I afford it?" (/check): what a plan you haven't taken yet would do to
  * your next paychecks. Pure, and built on the same rules as the dashboard:
- * a check's Buy Now, Pay Later is paycheckCommitment's, so the "before"
- * numbers are exactly the ones the dashboard and the Paycheck page show.
+ * a check's Buy Now, Pay Later is paycheckCommitment's, and its loans and
+ * bills are dueFromCheck's, so the "before" numbers are exactly the ones the
+ * dashboard's tile and paycheck chart show.
  * Nothing here is saved.
  */
 
@@ -176,7 +180,7 @@ function centsToInput(cents: number): string {
 export interface CheckSide {
   /** Buy Now, Pay Later due from this check (overdue included on the first). */
   bnplCents: number;
-  /** Take-home minus BNPL. Negative when BNPL is more than the check. */
+  /** Take-home minus BNPL, loans and bills. Negative when they're more than the check. */
   leftCents: number;
   /** BNPL as a share of take-home; 0 with no pay. Unrounded. */
   percentOfPay: number;
@@ -193,9 +197,12 @@ export interface SimPaycheck {
   addedCents: number;
   /** The new plan's share of take-home pay. Unrounded. */
   addedPercentOfPay: number;
+  /** Loans and bills due in this check's window, and what they are. */
+  loansCents: number;
+  loans: DueSource[];
   /** Subscription charges in this check's window. */
   subscriptionCents: number;
-  /** What's left after BNPL (with the new plan) and subscriptions. */
+  /** What's left after BNPL (with the new plan), loans, bills and subscriptions. */
   leftAfterSubscriptionsCents: number;
 }
 
@@ -228,18 +235,23 @@ const sum = (payments: Payment[]) =>
 
 /**
  * What the plan in `plan` would add, against the plans you have (`items`,
- * statuses merged), your subscriptions and your pay schedule. With `plan`
+ * statuses merged), your loans and bills, your subscriptions and your pay
+ * schedule. With `plan`
  * null (nothing entered yet) "after" is the same as "before".
  */
 export function simulatePlan({
   items,
   subscriptions,
+  debts = [],
+  bills = [],
   schedule,
   plan,
   today,
 }: {
   items: { plan: Plan; payments: Payment[] }[];
   subscriptions: Subscription[];
+  debts?: Debt[];
+  bills?: Bill[];
   schedule: PaySchedule | null;
   plan: Plan | null;
   today: ISODate;
@@ -262,14 +274,16 @@ export function simulatePlan({
       SIM_PAYCHECKS,
     );
     const net = schedule.netPayCents;
-    const side = (committed: number): CheckSide => ({
+    const side = (committed: number, loansCents: number): CheckSide => ({
       bnplCents: committed,
-      leftCents: net - committed,
+      leftCents: net - committed - loansCents,
       percentOfPay: net > 0 ? (committed * 100) / net : 0,
     });
     paychecks = before.map((b, i) => {
       const a = after[i];
       const addedCents = a.committedCents - b.committedCents;
+      const due = dueFromCheck({ debts, bills }, b);
+      const loansCents = dueTotal(due);
       const subscriptionCents = upcomingRenewals(
         subscriptions,
         b.payDate,
@@ -280,12 +294,14 @@ export function simulatePlan({
         payDate: b.payDate,
         nextPayDate: b.nextPayDate,
         netPayCents: net,
-        before: side(b.committedCents),
-        after: side(a.committedCents),
+        before: side(b.committedCents, loansCents),
+        after: side(a.committedCents, loansCents),
         addedCents,
         addedPercentOfPay: net > 0 ? (addedCents * 100) / net : 0,
+        loansCents,
+        loans: dueBySource(due),
         subscriptionCents,
-        leftAfterSubscriptionsCents: net - a.committedCents - subscriptionCents,
+        leftAfterSubscriptionsCents: net - a.committedCents - loansCents - subscriptionCents,
       };
     });
     const firstPayday = before[0].payDate;
@@ -323,6 +339,27 @@ export function weekLabel(weekStart: ISODate): string {
   return format(toDate(weekStart), "MMM d");
 }
 
+/**
+ * What the checks leave together, before and with the plan: the chart's
+ * "Left for everything else". A check that comes up short leaves nothing;
+ * it doesn't take from the other one.
+ */
+export function leftForEverythingElse(paychecks: SimPaycheck[]): {
+  beforeCents: number;
+  afterCents: number;
+} {
+  const total = (side: "before" | "after") =>
+    paychecks.reduce((s, c) => s + Math.max(0, c[side].leftCents), 0);
+  return { beforeCents: total("before"), afterCents: total("after") };
+}
+
+/** "Loans and bills counted: Honda Civic $195.91, Electric $68.00." Null with none. */
+export function loansCountedLine(check: Pick<SimPaycheck, "loans" | "loansCents">): string | null {
+  if (check.loans.length === 0) return null;
+  const list = check.loans.map((l) => `${l.name} ${formatCents(l.cents)}`).join(", ");
+  return `Loans and bills counted, ${formatCents(check.loansCents)}: ${list}`;
+}
+
 /** "Left from Dec 11 check": the before and after row's label. */
 export function leftLabel(payDate: ISODate, today: ISODate): string {
   return `Left from ${formatDueDate(payDate, today)} check`;
@@ -340,11 +377,14 @@ export function simulationSentence(
   if (!sim.paychecks || !sim.plan) return null;
   const date = (c: SimPaycheck) => formatDueDate(c.payDate, today);
 
-  // Below $0 comes first, and in red: BNPL alone, then with subscriptions.
+  // Below $0 comes first, and in red: BNPL, loans and bills, then with
+  // subscriptions.
   const short = sim.paychecks.find((c) => c.after.leftCents < 0);
   if (short) {
     return {
-      text: `Your ${date(short)} paycheck would be ${formatCents(-short.after.leftCents)} short: Buy Now, Pay Later would take ${formatPercent(short.after.percentOfPay)} of it.`,
+      text: `Your ${date(short)} paycheck would be ${formatCents(-short.after.leftCents)} short: Buy Now, Pay Later would take ${formatPercent(short.after.percentOfPay)} of it${
+        short.loansCents > 0 ? `, and ${formatCents(short.loansCents)} of loans and bills is also due` : ""
+      }.`,
       tone: "red",
     };
   }

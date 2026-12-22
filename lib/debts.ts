@@ -1,5 +1,5 @@
 import { cardNote, cardSchedule } from "./cards";
-import { addMonthsISO, compareISO } from "./dates";
+import { addDaysISO, addMonthsISO, compareISO } from "./dates";
 import { loanSchedule, standing, type DebtRow, type DebtSchedule, type DebtStanding, type Extras } from "./loans";
 import { billDates } from "./bills";
 import type { Bill, Debt, DebtType, ISODate, LoanDebt } from "./types";
@@ -211,6 +211,39 @@ export function dueItems(debts: Debt[], bills: Bill[], start: ISODate, end: ISOD
     }
   }
   return out.sort((a, b) => compareISO(a.date, b.date) || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
+}
+
+/**
+ * What's due from a check: from its payday until the day before the next.
+ * The paycheck chart, the "Left from" tile and Can I afford it? all count
+ * loans and bills with this, so their numbers agree to the cent.
+ */
+export function dueFromCheck(
+  { debts = [], bills = [] }: { debts?: Debt[]; bills?: Bill[] },
+  check: { payDate: ISODate; nextPayDate: ISODate },
+): DueItem[] {
+  return dueItems(debts, bills, check.payDate, addDaysISO(check.nextPayDate, -1));
+}
+
+export const dueTotal = (items: DueItem[]) => items.reduce((s, d) => s + d.amountCents, 0);
+
+/** One loan, card or bill, and what it comes to. */
+export interface DueSource {
+  id: string;
+  name: string;
+  kind: DueItem["kind"];
+  cents: number;
+}
+
+/** Due items added up by loan, card or bill, largest first. */
+export function dueBySource(items: DueItem[]): DueSource[] {
+  const sources = new Map<string, DueSource>();
+  for (const d of items) {
+    const id = `${d.kind}-${d.sourceId}`;
+    const cents = (sources.get(id)?.cents ?? 0) + d.amountCents;
+    sources.set(id, { id, name: d.name, kind: d.kind, cents });
+  }
+  return [...sources.values()].sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name));
 }
 
 /** The last day a year of payments covers, from `today`. */

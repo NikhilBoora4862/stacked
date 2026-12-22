@@ -29,7 +29,9 @@ import {
 } from "@/lib/plan-form";
 import {
   defaultCheckValues,
+  leftForEverythingElse,
   leftLabel,
+  loansCountedLine,
   parseCheckForm,
   weekLabel,
   PREVIEW_PLAN_ID,
@@ -55,7 +57,7 @@ const monthsHint = `${MONTHLY_MIN_INSTALLMENTS}–${MONTHLY_MAX_INSTALLMENTS} mo
 
 /**
  * "Can I afford it?": a plan you haven't taken, tried against your plans,
- * subscriptions and pay. Nothing is saved; "Add this plan" opens Add plan
+ * loans, bills, subscriptions and pay. Nothing is saved; "Add this plan" opens Add plan
  * with it filled in.
  */
 export function CheckView() {
@@ -72,7 +74,13 @@ export function CheckView() {
   useEffect(() => saveCheckDraft(values), [values]);
   const router = useRouter();
 
-  if (plans === undefined || schedule === undefined || subs === undefined) {
+  if (
+    plans === undefined ||
+    schedule === undefined ||
+    subs === undefined ||
+    debts === undefined ||
+    bills === undefined
+  ) {
     return <LoadingSkeleton />;
   }
   if (schedule === null) return <NoPaySchedule />;
@@ -83,11 +91,14 @@ export function CheckView() {
   const sim = simulatePlan({
     items: plans,
     subscriptions: subs,
+    debts,
+    bills,
     schedule,
     plan: parsed.ok ? parsed.plan : null,
     today,
   });
   const sentence = simulationSentence(sim, today);
+  const left = sim.paychecks && leftForEverythingElse(sim.paychecks);
   const set = <K extends keyof CheckFormValues>(k: K, v: CheckFormValues[K]) =>
     setValues((old) => ({ ...old, [k]: v }));
 
@@ -232,6 +243,17 @@ export function CheckView() {
               <BeforeAfter key={c.payDate} check={c} today={today} changed={!!sim.plan} />
             ))}
           </dl>
+          {left && (
+            <p className="mt-3 text-[13px] text-muted">
+              Left for everything else, both checks:{" "}
+              <span className="font-semibold text-ink">
+                <Change
+                  before={formatCents(left.beforeCents)}
+                  after={sim.plan ? formatCents(left.afterCents) : null}
+                />
+              </span>
+            </p>
+          )}
 
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <Button
@@ -274,6 +296,24 @@ function dateHint(sim: Simulation, split: CheckSplit, today: ISODate): string {
     : "The first payment is a month later";
 }
 
+/** "$413.10 → $288.10", read out as "would be". */
+function Change({ before, after }: { before: string; after: string | null }) {
+  return (
+    <>
+      {before}
+      {after !== null && (
+        <>
+          <span aria-hidden className="mx-1 font-medium text-muted">
+            →
+          </span>
+          <span className="sr-only"> would be </span>
+          {after}
+        </>
+      )}
+    </>
+  );
+}
+
 /** "Left from Dec 11 check: $811.52 → $686.52", with BNPL's share under it. */
 function BeforeAfter({
   check,
@@ -285,6 +325,7 @@ function BeforeAfter({
   changed: boolean;
 }) {
   const after = check.after.leftCents;
+  const counted = loansCountedLine(check);
   return (
     <div className="rounded-lg bg-surface-2 px-4 py-3">
       <dt className="text-[13px] font-medium text-muted">
@@ -317,6 +358,7 @@ function BeforeAfter({
         {check.subscriptionCents > 0 &&
           `, plus ${formatCents(check.subscriptionCents)} in subscriptions`}
       </dd>
+      {counted && <dd className="mt-1.5 text-[13px] text-muted">{counted}</dd>}
     </div>
   );
 }

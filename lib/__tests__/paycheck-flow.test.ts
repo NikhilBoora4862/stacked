@@ -513,9 +513,10 @@ describe("flowLayout", () => {
 });
 
 describe("labels never touch a ribbon", () => {
-  // Label widths, measured in Chrome at 13px/700 and 12.5px/500.
+  // Label widths, measured in Chrome at 13px/700 (Buy Now, Pay Later at
+  // 13.5px/700, Loans & bills at 13px/600) and 12.5px/500.
   const NAMES: Record<string, number> = {
-    "Buy Now, Pay Later": 117, "Yours to keep": 84, "Left for everything else": 146,
+    "Buy Now, Pay Later": 121.6, "Loans & bills": 76.2, "Yours to keep": 84, "Left for everything else": 146,
     "This purchase": 88, "PayPal Pay in 4": 93, "Not covered": 78,
   };
   const width = (n: FlowNode) => {
@@ -535,6 +536,12 @@ describe("labels never touch a ribbon", () => {
       bnpl ? [{ plan: plan("a", "paypal"), payments: [pay("a", 0, "2026-12-05", bnpl)] }] : [],
       { ...SCHEDULE, netPayCents: net }, TODAY, count,
     );
+  const withBills = (bnpl: number, cents: number, net = 100000) =>
+    paycheckFlow(
+      bnpl ? [{ plan: plan("a", "paypal"), payments: [pay("a", 0, "2026-12-05", bnpl)] }] : [],
+      { ...SCHEDULE, netPayCents: net }, TODAY, 2,
+      { bills: [{ id: "b", name: "Rent", amountCents: cents, frequency: "monthly", dueDate: "2026-12-06", category: "housing", createdAt: "" }] },
+    );
   const cases: [string, PaycheckFlow][] = [
     ["sample data", sample()],
     ["one paycheck", mk(20000, 1, 100000)],
@@ -544,6 +551,11 @@ describe("labels never touch a ribbon", () => {
     ["a sliver of BNPL", mk(500, 2, 100000)],
     ["a sliver kept", mk(199500, 1, 200000)],
     ["more than the check", mk(1234567, 1, 100000)],
+    ["loans and bills", withBills(20000, 60000)],
+    ["mostly loans and bills", withBills(500, 99000)],
+    ["a sliver of loans and bills", withBills(20000, 500)],
+    ["loans and bills, no BNPL", withBills(0, 60000)],
+    ["loans and bills past the check", withBills(20000, 1234567)],
   ];
 
   it.each(cases)("%s", (_, flow) => {
@@ -609,6 +621,12 @@ describe("labels never touch a ribbon", () => {
           for (const k of out) expect(k.x0).toBe(n.x + 12);
           continue;
         }
+        if (n.kind === "loans") {
+          // It ends here: no band, and nothing goes on from it.
+          expect(n.band).toBeUndefined();
+          expect(out).toEqual([]);
+          continue;
+        }
         expect(n.band!.x).toBe(n.x + 12);
         expect(out.length).toBeGreaterThan(0);
         for (const k of out) {
@@ -630,7 +648,7 @@ describe("labels never touch a ribbon", () => {
   it.each(cases)("the phone's bars add up to the same money: %s", (_, flow) => {
     const parts = flow.paychecks.map(flowBar);
     const total = (kind: string) => parts.flat().filter((p) => p.kind === kind).reduce((s, p) => s + p.cents, 0);
-    expect(total("bnpl") + total("shortfall")).toBe(flow.bnplCents);
+    expect(total("bnpl") + total("loans") + total("shortfall")).toBe(flow.bnplCents + flow.loansCents);
     expect(total("kept")).toBe(flow.keptCents);
     for (const bar of parts) expect(bar.reduce((s, p) => s + p.share, 0)).toBeCloseTo(100, 6);
   });

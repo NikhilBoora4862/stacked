@@ -25,9 +25,11 @@ import {
   type FlowFocus,
   type FlowNode,
   type FlowLayout,
-  type FlowLoan,
+  LABEL_GUTTER,
+  NODE_WIDTH,
   type PaycheckFlow,
 } from "@/lib/paycheck-flow";
+import type { DueSource } from "@/lib/debts";
 import { providerLabel } from "@/lib/plan-form";
 import type { Bill, Debt, ISODate, PaySchedule, Payment, Plan } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -52,13 +54,14 @@ function colorVar(color: FlowColor): string {
 
 /**
  * Ribbons are solid: the node colour mixed into the card colour
- * (26% in light mode, 32% in dark; --flow-mix). Never a gradient. The plan
+ * (26% in light mode, 32% in dark; --flow-mix), Loans & bills fainter. Never a gradient. The plan
  * being tried on /check is the exception: an amber outline, not filled, so
  * it reads as "not yours yet".
  */
 function ribbonFill(color: FlowColor): string {
   if (color === "preview") return "transparent";
-  return `color-mix(in srgb, ${colorVar(color)} var(--flow-mix), var(--surface))`;
+  const mix = color === "loans" ? "--flow-mix-loans" : "--flow-mix";
+  return `color-mix(in srgb, ${colorVar(color)} var(${mix}), var(--surface))`;
 }
 
 /** The outline on the /check plan's ribbon and bar. */
@@ -87,8 +90,8 @@ function useElementWidth<T extends HTMLElement>(fallback: number) {
 }
 
 /**
- * "Where your next two paychecks go": paychecks → BNPL, loans and bills,
- * and kept → each provider and everything else, drawn as plain SVG. The SVG is labelled with
+ * "Where your next two paychecks go": paychecks → BNPL, loans and bills
+ * (which end there), and kept → each provider and everything else, drawn as plain SVG. The SVG is labelled with
  * a one-sentence summary, and a visually hidden table repeats every number.
  * Under 640px it's a bar for each paycheck and a list instead (FlowBars).
  */
@@ -254,7 +257,7 @@ function FlowBars({
 
       {flow.bnplCents > 0 && (
         <div className="mt-5 border-t border-line pt-4">
-          <h3 className="flex items-baseline justify-between gap-3 text-sm font-bold">
+          <h3 className="flex items-baseline justify-between gap-3 text-[15px] font-bold">
             Buy Now, Pay Later
             <span className="font-medium text-muted tabular-nums">
               {flowShare(flow, flow.bnplCents)}
@@ -278,7 +281,7 @@ function FlowBars({
 
       {flow.loansCents > 0 && (
         <div className="mt-5 border-t border-line pt-4">
-          <h3 className="flex items-baseline justify-between gap-3 text-sm font-bold">
+          <h3 className="flex items-baseline justify-between gap-3 text-sm font-semibold">
             {LOANS_LABEL}
             <span className="font-medium text-muted tabular-nums">
               {flowShare(flow, flow.loansCents)}
@@ -448,7 +451,7 @@ function FlowChart({
               {formatCents(active.cents)}
             </span>
           )}
-          {focus && LOAN_ITEMS.has(focus.id) && (
+          {focus && showsLoans(focus, layout) && (
             <LoanBreakdown loans={flow.loans} layout={layout} />
           )}
         </div>
@@ -542,20 +545,24 @@ function FlowChart({
   );
 }
 
-/** Picking any of these opens the breakdown. */
-const LOAN_ITEMS = new Set(["loans", "loans-out", "loans-loans-out"]);
+/** Picking the Loans & bills node, or a ribbon into it, opens the breakdown. */
+function showsLoans(focus: FlowFocus, layout: FlowLayout): boolean {
+  return focus.kind === "node"
+    ? focus.id === "loans"
+    : layout.links.some((l) => l.id === focus.id && l.target === "loans");
+}
 /** Rows in the breakdown before "and 3 more", so it fits the chart. */
 const BREAKDOWN_ROWS = 9;
 
 /**
  * What "Loans & bills" is made of, shown while its node or ribbon is
  * hovered, focused or tapped. It sits just right of the node's label,
- * inside the chart. Hidden from screen readers: the node's name and the
+ * in the space beside it. Hidden from screen readers: the node's name and the
  * table below say the same.
  */
-function LoanBreakdown({ loans, layout }: { loans: FlowLoan[]; layout: FlowLayout }) {
+function LoanBreakdown({ loans, layout }: { loans: DueSource[]; layout: FlowLayout }) {
   const node = layout.nodes.find((n) => n.id === "loans");
-  if (!node?.band) return null;
+  if (!node) return null;
   const shown = loans.slice(0, BREAKDOWN_ROWS);
   const more = loans.length - shown.length;
   // 24px a row and 18px of padding, centred on the node, inside the chart.
@@ -566,7 +573,7 @@ function LoanBreakdown({ loans, layout }: { loans: FlowLoan[]; layout: FlowLayou
       aria-hidden
       data-flow-breakdown
       className="pointer-events-none absolute w-[232px] enter-pop [--enter-duration:var(--motion-fast)] rounded-lg border border-line bg-surface px-3 py-2 text-[13px] shadow-pop"
-      style={{ left: node.band.x + node.band.width + 8, top }}
+      style={{ left: node.x + NODE_WIDTH + LABEL_GUTTER + 8, top }}
     >
       {shown.map((l) => (
         <p key={l.id} className="flex h-6 items-center justify-between gap-3">
@@ -596,6 +603,10 @@ function FlowNodeMark({
 }) {
   const hitHeight = Math.max(node.height, 24);
   const quiet = node.band ? "fill-nav" : "fill-muted";
+  // Buy Now, Pay Later is what the chart is about: its name is the largest
+  // that fits the band, and Loans & bills, often a bigger amount, is the lighter one.
+  const [size, weight] =
+    node.kind === "bnpl" ? [13.5, 700] : node.kind === "loans" ? [13, 600] : [13, 700];
   return (
     <g
       data-flow-item
@@ -628,7 +639,8 @@ function FlowNodeMark({
       <rect
         x={node.x - 6}
         y={node.y + node.height / 2 - hitHeight / 2}
-        width={24}
+        // Loans & bills has no band, so the space its label sits on counts.
+        width={node.kind === "loans" ? 6 + NODE_WIDTH + LABEL_GUTTER : 24}
         height={hitHeight}
         className="fill-transparent"
       />
@@ -650,8 +662,8 @@ function FlowNodeMark({
       )}
       {/* The label is plain text, not a tap target: a tap on it does
           nothing. Labels sit about 21px apart, too close for 44px targets,
-          and they already say what a tap on the bar would show. One style
-          in every column: the name in ink, the amount in muted, after it or
+          and they already say what a tap on the bar would show. The
+          name in ink, the amount in muted, after it or
           on the next line. Off the lit path the name goes to muted, which
           still reads (6:1 or more); text never fades. On a band, muted is
           the stronger grey, for 4.5:1 on the tint in dark mode. */}
@@ -662,8 +674,8 @@ function FlowNodeMark({
         className="pointer-events-none"
       >
         <tspan
-          fontSize={13}
-          fontWeight={700}
+          fontSize={size}
+          fontWeight={weight}
           className={cn(
             "transition-[fill] duration-(--motion-fast) ease-motion",
             dimmed ? quiet : "fill-ink",

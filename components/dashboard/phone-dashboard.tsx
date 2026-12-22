@@ -27,7 +27,7 @@ import {
   type ComingUpRow,
   type PlanProgress,
 } from "@/lib/coming-up";
-import type { ProviderOwed } from "@/lib/dashboard";
+import type { LoansAndBills, ProviderOwed } from "@/lib/dashboard";
 import { formatCents, formatDueDate, formatSignedCents } from "@/lib/format";
 import { SAVE_FAILED } from "@/lib/messages";
 import { providerLabel } from "@/lib/plan-form";
@@ -57,6 +57,7 @@ export function PhoneDashboard({
   plans,
   groups,
   schedule,
+  loans,
   subscriptions,
   flow,
   trend,
@@ -69,6 +70,8 @@ export function PhoneDashboard({
   plans: PlanProgress[];
   groups: ComingUpGroup[];
   schedule: PaySchedule | null;
+  /** They come off the paycheck line in the total card. */
+  loans?: LoansAndBills;
   /** The subscriptions card, placed after what's due before payday. */
   subscriptions?: ReactNode;
   /** The paycheck chart (bars at this width), after Before payday. */
@@ -85,6 +88,7 @@ export function PhoneDashboard({
         activePlanCount={activePlanCount}
         owed={owed}
         schedule={schedule}
+        loans={loans}
         today={today}
       />
       {plans.length > 0 && <RingRow plans={plans} />}
@@ -105,6 +109,7 @@ function TotalOwedCard({
   activePlanCount,
   owed,
   schedule,
+  loans,
   today,
 }: {
   items: Items;
@@ -112,9 +117,10 @@ function TotalOwedCard({
   activePlanCount: number;
   owed: ProviderOwed[];
   schedule: PaySchedule | null;
+  loans?: LoansAndBills;
   today: ISODate;
 }) {
-  const after = schedule ? paycheckAfterBnpl(items, schedule, today) : null;
+  const after = schedule ? paycheckAfterBnpl(items, schedule, today, loans) : null;
   // With a pay schedule, the number can switch to what the next paycheck
   // has to cover. The heading changes with it, so the switch isn't silent.
   const [view, setView] = useState<"total" | "paycheck">("total");
@@ -174,7 +180,7 @@ function TotalOwedCard({
         {after ? (
           <>
             <span className="text-hero-soft">{after.label}</span>
-            <MorphingText text={after.amount} className="font-bold text-hero-amber" />
+            <MorphingText text={after.amount} className="shrink-0 font-bold whitespace-nowrap text-hero-amber" />
           </>
         ) : (
           <>

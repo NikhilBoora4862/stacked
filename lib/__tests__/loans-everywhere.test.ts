@@ -26,7 +26,9 @@ function expectBalanced(f: PaycheckFlow) {
   const l = flowLayout(f, TODAY);
   for (const node of l.nodes.filter((x) => x.column === 1)) {
     expect(l.links.filter((x) => x.target === node.id).reduce((s, x) => s + x.cents, 0), node.id).toBe(node.cents);
-    expect(l.links.filter((x) => x.source === node.id).reduce((s, x) => s + x.cents, 0), node.id).toBe(node.cents);
+    // Loans & bills ends at its node: nothing leaves it.
+    if (node.id === "loans") expect(l.links.some((x) => x.source === "loans")).toBe(false);
+    else expect(l.links.filter((x) => x.source === node.id).reduce((s, x) => s + x.cents, 0), node.id).toBe(node.cents);
   }
 }
 
@@ -44,6 +46,18 @@ describe("the paycheck chart with loans and bills", () => {
     expect(middle).toEqual(["bnpl", "loans", "kept"]);
   });
 
+  it("keeps BNPL and its providers on top, and Loans & bills out of the right column", () => {
+    const f = flowOf();
+    const l = flowLayout(f, TODAY);
+    const top = (column: number) =>
+      l.nodes.filter((n) => n.column === column).sort((a, b) => a.y - b.y);
+    expect(top(1)[0]).toMatchObject({ id: "bnpl", y: 0 });
+    expect(top(2).map((n) => n.kind)).toEqual([...f.byProvider.map(() => "provider"), "kept-out"]);
+    // What's kept runs straight across, below the space beside Loans & bills.
+    expect(top(2).at(-1)!.y).toBe(top(1).at(-1)!.y);
+    expect(top(1)[1].band).toBeUndefined();
+  });
+
   it("without any, the chart is what it was", () => {
     expect(flowLayout(flowOf([], []), TODAY).nodes.some((n) => n.id.startsWith("loans"))).toBe(false);
   });
@@ -55,7 +69,7 @@ describe("the paycheck chart with loans and bills", () => {
     expect(node.label).toBe("Loans & bills");
     for (const x of f.loans) expect(flowNodeLabel(node)).toContain(x.name);
     expect(flowSummary(f, TODAY)).toContain("to loans and bills (First condo $");
-    expect([...flowPath(l, { kind: "node", id: "loans" }).nodes].sort()).toEqual(["loans", "loans-out", "paycheck-0", "paycheck-1"]);
+    expect([...flowPath(l, { kind: "node", id: "loans" }).nodes].sort()).toEqual(["loans", "paycheck-0", "paycheck-1"]);
   });
 
   it("stays balanced when the checks can't cover it", () => {

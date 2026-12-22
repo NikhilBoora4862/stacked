@@ -199,7 +199,7 @@ were not in the mockups; they follow the same pattern.
 |---|---|---|---|
 | Affirm | #2563EB / #5B8DEF | #E3ECFD / #1D4ED8 | #1B2B4D / #A9C3FA |
 | Zip | #64748B / #94A3B8 | #EEF1F5 / #475569 | #2A2F37 / #CBD5E1 |
-| Afterpay | #12A87A / #5EE0B5 | #D8F7EC / #0C6B4D | #173F35 / #8FF0CF |
+| Afterpay | #4D7C0F / #B5E06A | #EAF5D3 / #3F660C | #2F3F17 / #CDEB94 |
 | Klarna | #E8609A / #FF9BBF | #FFE3EC / #A8255A | #4A2434 / #FFC2D6 |
 | PayPal Pay in 4 | #1E3A8A / #A9C6F7 | #E3E9F7 / #1E3A8A | #1B2440 / #BFD2F7 |
 | Sezzle | #0E7490 / #5FC4D8 | #DBF2F7 / #0B5F75 | #133A44 / #9BE3F2 |
@@ -211,8 +211,13 @@ were not in the mockups; they follow the same pattern.
 |---|---|---|
 | `flow-income` (paychecks, kept) | #12A372 | #34C38F |
 | `flow-bnpl` (Buy Now, Pay Later) | #E08A00 | #F5A524 |
-| `flow-loans` (Loans & bills, loan rings and calendar squares) | #6F6B64 | #A1A1A8 |
+| `flow-loans` (Loans & bills, loan rings and calendar squares) | #7D3A46 | #A05C68 |
 | `flow-mix` (ribbon strength) | 26% | 32% |
+| `flow-mix-loans` (the Loans & bills ribbon) | 18% | 26% |
+
+No two of the chart's nodes or providers may look alike: a test measures
+every pair (OKLab) in both themes. Afterpay is lime for that reason; its
+older mint was nearly the paycheck green.
 
 Ribbons and nodes are parts of a figure, not controls: each is focusable
 so a keyboard reads its name and amount, and a tap or hover highlights it.
@@ -673,7 +678,9 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
 **Stat tiles** (`StatTiles`, numbers from `buildStatTiles`): Total owed,
 Due in {month} (with its share of that month's pay), Overdue (red when
 there is any), and Left from {Friday's / your Dec 18} check (red with a
-minus sign when BNPL is more than the check). Grid, by the
+minus sign when it comes to less than $0). With any loan or bill stored,
+that tile and the phone total card's last line also take off the loans and
+bills due from the check, and say "after BNPL, loans and bills". Grid, by the
 width it gets (a container query): 4 across from 880px, 2 from 400px,
 otherwise 1, never 3 and an orphan; 14px gap. Each tile:
 label, a tinted 34px icon chip, the 27px amount, one line of context.
@@ -705,7 +712,8 @@ what's left, and BNPL split by provider. Plain SVG, no chart library.
   (`flowFit`), with ribbons sized so the card's edge never cuts a label.
 - Ribbons are cubic curves from node edge to node edge, filled solid with
   `color-mix(in srgb, <node colour> var(--flow-mix), var(--surface))`.
-- Labels: one style in all three columns, the name in 13px/700 ink and the
+- Labels: the same style in all three columns (BNPL's name a little larger,
+  below), the name in 13px/700 ink and the
   amount (and share) in 12.5px/500 muted: on the next line, 17px down, or
   after the name for providers. Left of column 1, right of columns 2 and 3,
   centred on their node. Column 1 and 3 labels are pushed at least 21px
@@ -724,14 +732,19 @@ what's left, and BNPL split by provider. Plain SVG, no chart library.
   `sr-only` box, never `sr-only` themselves: a table lays out at its
   content's width whatever its own width says, and pushed a 390px page
   sideways.
-- **Loans & bills:** one neutral node (`flow-loans`) in column 2, after BNPL,
-  only when something is due in these checks. A check pays BNPL first, then
-  these, then what's kept, so BNPL's numbers never change. Column 3 has one
-  node for them ("7 loans and bills"). While the node or its ribbon is
-  hovered, focused or tapped, a 232px panel beside the label lists each one,
-  largest first, up to nine; the node's name and a hidden table say the
-  same. The phone list has a "Loans & bills" section instead. The landing
-  page's chart, the stat tiles and Can I afford it's numbers stay BNPL only.
+- **Loans & bills:** one node (`flow-loans`, a muted wine red) in column 2,
+  under BNPL, only when something is due in these checks. A check pays BNPL
+  first, then these, then what's kept, so BNPL's numbers never change. The
+  money ends there: no band and nothing in column 3, so the space beside it
+  is clear, and "Left for everything else" sits level with "Yours to keep".
+  While the node or a ribbon into it is hovered, focused or tapped, a 232px
+  panel in that space lists each one, largest first, up to nine; the node's
+  name and a hidden table say the same. The phone list has a "Loans & bills"
+  section instead. The landing page's chart stays BNPL only.
+- **BNPL leads.** It and its providers are always at the top. Its name is
+  13.5px/700 (its band has no room for more at 768px), Loans & bills is
+  13px/600, and the loans ribbon is mixed fainter (`flow-mix-loans`),
+  because it's often the bigger amount.
 - **Preview mode** (on `/check`, `previewPlanId`): the plan being tried is
   kept out of its provider and gets its own node in column 3, "This
   purchase", between the providers and "Left for everything else". Its
@@ -789,7 +802,10 @@ the database.
   check takes exactly what Add plan would save. The form is kept for the
   tab in sessionStorage (`lib/check-draft.ts`), so coming back finds it.
 - **Before and after:** the "before" for each of the next two checks is
-  `paycheckCommitment`'s, so it is the dashboard's number to the cent. Each
+  `paycheckCommitment`'s less the loans and bills due from it
+  (`dueFromCheck`), so it is the dashboard's number to the cent, and a line
+  in each panel lists what was counted. "Left for everything else, both
+  checks" under them is the chart's node of that name. Each
   check is a quiet `surface-2` panel: "Left from Dec 11 check", "$811.52 →
   $686.52" (17px bold, red with a minus sign under $0), then "Buy Now, Pay
   Later 29% → 40% of $1,150.00, plus $14.98 in subscriptions".

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { demoItems } from "@/lib/demo";
 import {
+  flowBar,
   flowCaption,
   FLOW_DESIGN_WIDTH,
   FLOW_MIN_WIDTH,
@@ -325,7 +326,7 @@ describe("flowLayout", () => {
     expect(layout.width).toBe(905);
     expect(node("paycheck-0")).toMatchObject({ x: 130, y: 0, height: 200 });
     expect(node("paycheck-1")).toMatchObject({ x: 130, y: 216, height: 200 });
-    expect(node("bnpl")).toMatchObject({ x: 348, y: 0 });
+    expect(node("bnpl")).toMatchObject({ x: 345, y: 0 });
     expect(node("bnpl").height).toBeCloseTo(92.03, 1);
     expect(node("kept").y).toBeCloseTo(108.03, 1);
     expect(node("kept").height).toBeCloseTo(307.96, 1);
@@ -348,7 +349,7 @@ describe("flowLayout", () => {
       label: "Buy Now, Pay Later",
       sublabel: "$529.22, 23%",
       anchor: "start",
-      labelX: 370,
+      labelX: 373,
     });
     expect(node("kept")).toMatchObject({
       label: "Yours to keep",
@@ -420,10 +421,10 @@ describe("flowLayout", () => {
     const wide = flowLayout(sample(), SAMPLE_DAY, 1600);
     expect(wide.width).toBe(1600);
     // Label room stays fixed; the space between the columns grows.
-    expect(flowColumns(1600)).toEqual([130, 695.5, 1398]);
+    expect(flowColumns(1600)).toEqual([130, 692, 1398]);
     const byId = (id: string) => wide.nodes.find((n) => n.id === id)!;
     expect(byId("paycheck-0")).toMatchObject({ x: 130, labelX: 118 });
-    expect(byId("bnpl").x).toBeCloseTo(695.5, 1);
+    expect(byId("bnpl").x).toBe(692);
     expect(byId("provider-zip")).toMatchObject({ x: 1398, labelX: 1428 });
     // Same height, same vertical geometry, same label positions.
     expect(wide.height).toBe(layout.height);
@@ -445,7 +446,7 @@ describe("flowLayout", () => {
   });
 
   it("is 905px by default and never goes below 670px", () => {
-    expect(flowColumns(FLOW_DESIGN_WIDTH)).toEqual([130, 348, 703]);
+    expect(flowColumns(FLOW_DESIGN_WIDTH)).toEqual([130, 345, 703]);
     expect(flowLayout(sample(), SAMPLE_DAY, 500).width).toBe(FLOW_MIN_WIDTH);
     expect(flowColumns(500)).toEqual(flowColumns(FLOW_MIN_WIDTH));
   });
@@ -542,7 +543,7 @@ describe("labels never touch a ribbon", () => {
   ];
 
   it.each(cases)("%s", (_, flow) => {
-    for (const w of [670, 686, 905, 942, 1102, 1600, flowFit(300).width]) {
+    for (const w of [670, 686, 905, 942, 1102, 1600, flowFit(540).width]) {
       const l = flowLayout(flow, TODAY, w);
       const labels = l.nodes.map(box);
       labels.forEach((b, i) => {
@@ -561,7 +562,7 @@ describe("labels never touch a ribbon", () => {
       // The hover amount: inside the chart, over ribbons, clear of labels.
       for (const k of l.links) {
         const t = flowTag(k, l.height);
-        const tag = { left: t.right - 84, right: t.right, top: t.y - 12, bottom: t.y + 12 };
+        const tag = { left: t.right - 81, right: t.right, top: t.y - 12, bottom: t.y + 12 };
         expect(tag.top).toBeGreaterThanOrEqual(0);
         expect(tag.bottom).toBeLessThanOrEqual(l.height);
         expect(tag.left).toBeGreaterThanOrEqual(k.x0);
@@ -571,7 +572,7 @@ describe("labels never touch a ribbon", () => {
   });
 
   it.each(cases)("scrolling on a small screen never stops with a label cut off: %s", (_, flow) => {
-    for (let room = 230; room < 670; room++) {
+    for (let room = 460; room < 670; room++) {
       const { width: w, stops } = flowFit(room);
       const l = flowLayout(flow, TODAY, w);
       expect(l.width).toBe(w);
@@ -591,6 +592,43 @@ describe("labels never touch a ribbon", () => {
       expect(seen.size, `${room} wide`).toBe(l.nodes.length);
     }
     expect(flowFit(670)).toEqual({ width: 670, stops: [] });
+  });
+
+  it.each(cases)("a band joins each middle node to its ribbons: %s", (_, flow) => {
+    for (const w of [670, 943, 1102]) {
+      const l = flowLayout(flow, TODAY, w);
+      for (const n of l.nodes) {
+        const out = l.links.filter((k) => k.source === n.id);
+        if (n.column !== 1) {
+          expect(n.band).toBeUndefined();
+          // No gap here either: ribbons leave column 1 at the node.
+          for (const k of out) expect(k.x0).toBe(n.x + 12);
+          continue;
+        }
+        expect(n.band!.x).toBe(n.x + 12);
+        expect(out.length).toBeGreaterThan(0);
+        for (const k of out) {
+          expect(k.x0).toBe(n.band!.x + n.band!.width);
+          expect(k.y0).toBeGreaterThanOrEqual(n.y - 1e-6);
+          expect(k.y1).toBeLessThanOrEqual(n.y + n.height + 1e-6);
+        }
+        // The label is on the band (16px in), unless the node is too short.
+        if (n.height >= 36) {
+          expect(n.labelX).toBe(n.x + 12 + 16);
+          expect(box(n).right).toBeLessThanOrEqual(n.band!.x + n.band!.width);
+          expect(box(n).top).toBeGreaterThanOrEqual(n.y);
+          expect(box(n).bottom).toBeLessThanOrEqual(n.y + n.height);
+        }
+      }
+    }
+  });
+
+  it.each(cases)("the phone's bars add up to the same money: %s", (_, flow) => {
+    const parts = flow.paychecks.map(flowBar);
+    const total = (kind: string) => parts.flat().filter((p) => p.kind === kind).reduce((s, p) => s + p.cents, 0);
+    expect(total("bnpl") + total("shortfall")).toBe(flow.bnplCents);
+    expect(total("kept")).toBe(flow.keptCents);
+    for (const bar of parts) expect(bar.reduce((s, p) => s + p.share, 0)).toBeCloseTo(100, 6);
   });
 
   it("puts a short middle node's label just above it", () => {

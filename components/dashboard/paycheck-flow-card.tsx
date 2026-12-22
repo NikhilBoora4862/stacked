@@ -3,21 +3,27 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
+import { useMediaQuery } from "@/components/use-media-query";
 import { formatCents, formatDueDate } from "@/lib/format";
 import {
   FLOW_DESIGN_WIDTH,
+  flowBar,
   flowCaption,
   flowFit,
   flowLayout,
   flowNodeLabel,
   flowPath,
+  flowPaycheckLabel,
+  flowShare,
   flowSummary,
   flowTag,
   paycheckFlow,
   PREVIEW_LABEL,
+  type FlowBarPart,
   type FlowColor,
   type FlowFocus,
   type FlowNode,
+  type PaycheckFlow,
 } from "@/lib/paycheck-flow";
 import { providerLabel } from "@/lib/plan-form";
 import type { ISODate, PaySchedule, Payment, Plan } from "@/lib/types";
@@ -79,6 +85,7 @@ function useElementWidth<T extends HTMLElement>(fallback: number) {
  * "Where your next two paychecks go": paychecks → BNPL and kept → each
  * provider and everything else, drawn as plain SVG. The SVG is labelled with
  * a one-sentence summary, and a visually hidden table repeats every number.
+ * Under 640px it's a bar for each paycheck and a list instead (FlowBars).
  */
 export function PaycheckFlowCard({
   items,
@@ -97,6 +104,7 @@ export function PaycheckFlowCard({
   previewPlanId?: string;
   className?: string;
 }) {
+  const roomy = useMediaQuery("(min-width: 40rem)");
   if (!schedule) {
     return (
       <section
@@ -119,6 +127,15 @@ export function PaycheckFlowCard({
       </section>
     );
   }
+  if (!roomy) {
+    return (
+      <FlowBars
+        flow={paycheckFlow(items, schedule, today, 2, { previewPlanId })}
+        today={today}
+        className={className}
+      />
+    );
+  }
   return (
     <FlowChart
       items={items}
@@ -127,6 +144,136 @@ export function PaycheckFlowCard({
       previewPlanId={previewPlanId}
       className={className}
     />
+  );
+}
+
+/** The bar's and the list's colours, the chart's own. */
+const PART_COLOR: Record<FlowBarPart["kind"], FlowColor> = {
+  bnpl: "bnpl",
+  kept: "income",
+  shortfall: "shortfall",
+};
+
+/** A line of the phone layout: a coloured dot, a name, an amount. */
+function FlowRow({
+  color,
+  label,
+  amount,
+  strong = false,
+}: {
+  color: FlowColor;
+  label: string;
+  amount: string;
+  strong?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-2.5 text-sm">
+      <span
+        aria-hidden
+        className={cn(
+          "size-2.5 shrink-0 rounded-full",
+          color === "preview" && "border-[1.5px] border-amber-text",
+        )}
+        style={color === "preview" ? undefined : { background: colorVar(color) }}
+      />
+      <dt className={cn("min-w-0 flex-1", strong ? "font-bold" : "font-medium")}>{label}</dt>
+      <dd className="text-muted tabular-nums">{amount}</dd>
+    </div>
+  );
+}
+
+/**
+ * The same money on a phone, where the chart doesn't fit: each paycheck as
+ * one stacked bar with its amounts, then each provider, then what's left.
+ * Everything shows at once and nothing scrolls sideways. The bars are
+ * decoration; the lists say every number.
+ */
+function FlowBars({
+  flow,
+  today,
+  className,
+}: {
+  flow: PaycheckFlow;
+  today: ISODate;
+  className?: string;
+}) {
+  return (
+    <section
+      aria-labelledby={HEADING_ID}
+      className={cn("surface px-5 pt-5 pb-[22px]", className)}
+    >
+      <h2 id={HEADING_ID} className="text-[17px] font-bold">
+        Where your next two paychecks go
+      </h2>
+      <p className="mt-[3px] text-[13px] text-muted">{flowCaption(flow, today)}</p>
+
+      {flow.paychecks.map((check) => {
+        const parts = flowBar(check);
+        return (
+          <div key={check.payDate} className="mt-5">
+            <h3 className="flex items-baseline justify-between gap-3 text-sm font-bold">
+              {flowPaycheckLabel(check)}
+              <span className="font-medium text-muted tabular-nums">
+                {formatCents(check.netPayCents)}
+              </span>
+            </h3>
+            <div aria-hidden className="mt-2 flex h-7 gap-0.5 overflow-hidden rounded-md">
+              {parts.map((p) => (
+                <span
+                  key={p.kind}
+                  data-flow-part={p.kind}
+                  className="min-w-[3px]"
+                  style={{ flex: `${p.share} 1 0%`, background: colorVar(PART_COLOR[p.kind]) }}
+                />
+              ))}
+            </div>
+            <dl className="mt-2.5 space-y-1.5">
+              {parts.map((p) => (
+                <FlowRow
+                  key={p.kind}
+                  color={PART_COLOR[p.kind]}
+                  label={p.label}
+                  amount={formatCents(p.cents)}
+                />
+              ))}
+            </dl>
+          </div>
+        );
+      })}
+
+      {flow.bnplCents > 0 && (
+        <div className="mt-5 border-t border-line pt-4">
+          <h3 className="flex items-baseline justify-between gap-3 text-sm font-bold">
+            Buy Now, Pay Later
+            <span className="font-medium text-muted tabular-nums">
+              {flowShare(flow, flow.bnplCents)}
+            </span>
+          </h3>
+          <dl className="mt-2.5 space-y-1.5">
+            {flow.byProvider.map((p) => (
+              <FlowRow
+                key={p.provider}
+                color={p.provider}
+                label={providerLabel(p.provider)}
+                amount={formatCents(p.cents)}
+              />
+            ))}
+            {flow.previewCents > 0 && (
+              <FlowRow color="preview" label={PREVIEW_LABEL} amount={formatCents(flow.previewCents)} />
+            )}
+          </dl>
+        </div>
+      )}
+
+      <dl className="mt-4 border-t border-line pt-4">
+        <FlowRow
+          color="income"
+          label="Left for everything else"
+          amount={flowShare(flow, flow.keptCents)}
+          strong
+        />
+      </dl>
+    </section>
   );
 }
 
@@ -144,8 +291,9 @@ function FlowChart({
   className?: string;
 }) {
   // The chart is drawn 1:1 at the card's width: a wider card spreads the
-  // columns out, while the height and the 13px labels stay the same. Under
-  // 670px it scrolls, with stops that never cut a label (flowFit).
+  // columns out, while the height and the 13px labels stay the same. With
+  // under 670px of room it scrolls, with stops that never cut a label
+  // (flowFit).
   const [regionRef, regionWidth] =
     useElementWidth<HTMLDivElement>(FLOW_DESIGN_WIDTH);
   const flow = paycheckFlow(items, schedule, today, 2, { previewPlanId });
@@ -183,7 +331,11 @@ function FlowChart({
   return (
     <section
       aria-labelledby={HEADING_ID}
-      className={cn("surface px-6 pt-[22px] pb-6", className)}
+      className={cn(
+        // The page column is still 448px wide until 768px: the chart steps out
+        // of it to the screen's 20px sides.
+        "sm:max-md:mx-[calc(50%-50vw+20px)]",
+        "surface px-6 pt-[22px] pb-6", className)}
     >
       <h2 id={HEADING_ID} className="text-[17px] font-bold">
         Where your next two paychecks go
@@ -192,7 +344,7 @@ function FlowChart({
         {flowCaption(flow, today)}
       </p>
 
-      {/* Scrolls sideways inside the card below 670px (phones). */}
+      {/* Scrolls sideways inside the card on screens from 640px to 768px. */}
       <div
         ref={regionRef}
         tabIndex={0}
@@ -359,6 +511,7 @@ function FlowNodeMark({
   onUnpick: () => void;
 }) {
   const hitHeight = Math.max(node.height, 24);
+  const quiet = node.band ? "fill-nav" : "fill-muted";
   return (
     <g
       data-flow-item
@@ -372,6 +525,22 @@ function FlowNodeMark({
       onBlur={onUnpick}
       className="group/node cursor-default outline-none"
     >
+      {/* The money on its way to the split, and what the label sits on. It
+          fades with the ribbons; the text on it doesn't. */}
+      {node.band && (
+        <rect
+          data-flow-band
+          x={node.band.x}
+          y={node.y}
+          width={node.band.width}
+          height={node.height}
+          className={cn(
+            "transition-opacity duration-(--motion-fast) ease-motion",
+            dimmed && "opacity-25",
+          )}
+          style={{ fill: ribbonFill(node.color) }}
+        />
+      )}
       <rect
         x={node.x - 6}
         y={node.y + node.height / 2 - hitHeight / 2}
@@ -400,7 +569,8 @@ function FlowNodeMark({
           and they already say what a tap on the bar would show. One style
           in every column: the name in ink, the amount in muted, after it or
           on the next line. Off the lit path the name goes to muted, which
-          still reads (6:1 or more); text never fades. */}
+          still reads (6:1 or more); text never fades. On a band, muted is
+          the stronger grey, for 4.5:1 on the tint in dark mode. */}
       <text
         x={node.labelX}
         y={node.labelY}
@@ -412,7 +582,7 @@ function FlowNodeMark({
           fontWeight={700}
           className={cn(
             "transition-[fill] duration-(--motion-fast) ease-motion",
-            dimmed ? "fill-muted" : "fill-ink",
+            dimmed ? quiet : "fill-ink",
           )}
         >
           {node.label}
@@ -421,7 +591,7 @@ function FlowNodeMark({
           {...(node.lines === 1 ? { dx: 8 } : { x: node.labelX, dy: 17 })}
           fontSize={12.5}
           fontWeight={500}
-          className="fill-muted"
+          className={quiet}
         >
           {node.sublabel}
         </tspan>

@@ -175,18 +175,19 @@ const LEFT_ROOM = 130;
 const RIGHT_ROOM = 202;
 export const NODE_WIDTH = 12;
 /**
- * Clear space right of column 2 for its labels. The ribbons leaving column 2
- * start after it, so a label never sits on one.
+ * The straight band right of column 2, in its node's tint, that its label
+ * sits on. The money splits into the next ribbons where the band ends, so a
+ * label never crosses a split and no ribbon starts in empty space.
  */
-export const LABEL_GUTTER = 137;
+export const LABEL_GUTTER = 143;
 const VALUE_HEIGHT = 400;
 /** Gaps between nodes: columns 1 and 2, between providers, before "everything else". */
 const GAP = 16;
 const PROVIDER_GAP = 9;
 const KEPT_OUT_GAP = 17;
 const MIN_NODE_HEIGHT = 3;
-/** Labels sit 12px left of column 1, 10px right of column 2, 18px right of column 3. */
-const LABEL_OFFSET = [12, 10, 18] as const;
+/** Labels sit 12px left of column 1, 16px right of column 2, 18px right of column 3. */
+const LABEL_OFFSET = [12, 16, 18] as const;
 /** Vertical room a label needs: one line (name and amount) or two. */
 const ONE_LINE = 21;
 const TWO_LINES = 38;
@@ -232,6 +233,8 @@ export interface FlowNode {
   labelX: number;
   /** Baseline of the first line. */
   labelY: number;
+  /** Column 2: the band its label sits on, as tall as the node. */
+  band?: { x: number; width: number };
   /** A short leader from the node to a label that had to move. */
   leader?: string;
 }
@@ -247,7 +250,7 @@ export interface FlowLink {
   cents: number;
   /** "Paycheck, Dec 4 to Buy Now, Pay Later, $123.45": the ribbon's name. */
   label: string;
-  /** Where it starts (after the label gutter, from column 2) and ends. */
+  /** Where it starts (from column 2, at the end of the band) and ends. */
   x0: number;
   x1: number;
   /** Top and bottom at the source (y0, y1) and the target (y2, y3). */
@@ -272,37 +275,64 @@ const r1 = (n: number) => String(Math.round(n * 10) / 10);
  */
 export function flowColumns(width: number): readonly [number, number, number] {
   const last = Math.max(FLOW_MIN_WIDTH, width) - RIGHT_ROOM;
-  // Both sets of ribbons get the same length.
-  const ribbon = (last - LEFT_ROOM - 2 * NODE_WIDTH - LABEL_GUTTER) / 2;
+  // Both sets of ribbons get the same length, to the pixel: a band and the
+  // ribbons it splits into meet on a whole pixel, with no seam.
+  const ribbon = Math.floor((last - LEFT_ROOM - 2 * NODE_WIDTH - LABEL_GUTTER) / 2);
   return [LEFT_ROOM, LEFT_ROOM + NODE_WIDTH + ribbon, last];
 }
 
-/** Below this much room, a phone's: the chart is read a column at a time. */
-const ONE_COLUMN_ROOM = 440;
-
 /**
  * How wide to draw the chart in a card with `room` for it, and where its
- * sideways scrolling stops (left edges), if it has to scroll. The ribbons
- * are just long enough that at every stop the card's edges cut across
- * ribbons, never through a label: on a phone each column gets its own stop;
- * with a little more room, the first two columns show together, then the
- * last two.
+ * sideways scrolling stops (left edges), if it has to scroll: only on
+ * screens from 640px (phones get flowBar's bars instead) to 768px. The
+ * ribbons are just long enough that at both stops the card's edge cuts
+ * across ribbons, never through a label: the first two columns show
+ * together, then the last two.
  */
 export function flowFit(room: number): { width: number; stops: number[] } {
   if (room >= FLOW_MIN_WIDTH) return { width: room, stops: [] };
   const fixed = LEFT_ROOM + 2 * NODE_WIDTH + LABEL_GUTTER + RIGHT_ROOM;
   const shortest = (FLOW_MIN_WIDTH - fixed) / 2;
-  if (room < ONE_COLUMN_ROOM) {
-    // Column 2 starts just past the first view's edge.
-    const ribbon = Math.max(shortest, room - LEFT_ROOM - NODE_WIDTH + 8);
-    const width = fixed + 2 * ribbon;
-    return { width, stops: [0, flowColumns(width)[1] - 8, width - room] };
-  }
   // Column 3's labels start at the first view's edge, or past it.
   const beforeLast = fixed - RIGHT_ROOM + NODE_WIDTH + LABEL_OFFSET[2];
   const ribbon = Math.max(shortest, Math.ceil((room - beforeLast) / 2));
   const width = fixed + 2 * ribbon;
   return { width, stops: [0, width - room] };
+}
+
+/** One part of a paycheck's bar on phones, `share` percent of it. */
+export interface FlowBarPart {
+  kind: "bnpl" | "kept" | "shortfall";
+  label: string;
+  cents: number;
+  share: number;
+}
+
+/**
+ * A paycheck as one stacked bar, for phones: what goes to Buy Now, Pay
+ * Later, what's yours, and anything the check can't cover, in the chart's
+ * words. The shares add up to 100; parts with nothing in them are left out.
+ */
+export function flowBar(check: FlowPaycheck): FlowBarPart[] {
+  const total = check.netPayCents + check.shortfallCents;
+  const parts = [
+    { kind: "bnpl", label: "Buy Now, Pay Later", cents: check.bnplCents },
+    { kind: "shortfall", label: "Not covered", cents: check.shortfallCents },
+    { kind: "kept", label: "Yours to keep", cents: check.keptCents },
+  ] as const;
+  return parts
+    .filter((p) => p.cents > 0)
+    .map((p) => ({ ...p, share: (p.cents * 100) / total }));
+}
+
+/** "Paycheck, Dec 25". */
+export function flowPaycheckLabel(check: Pick<FlowPaycheck, "payDate">): string {
+  return `Paycheck, ${format(toDate(check.payDate), "MMM d")}`;
+}
+
+/** "$529.22, 23%": an amount and its share of the pay. */
+export function flowShare(flow: Pick<PaycheckFlow, "payCents">, cents: number): string {
+  return `${formatCents(cents)}, ${formatPercent(flow.payCents > 0 ? (cents * 100) / flow.payCents : 0)}`;
 }
 
 /**
@@ -320,8 +350,6 @@ export function flowLayout(
   const total = flow.payCents + flow.shortfallCents;
   const scale = total > 0 ? VALUE_HEIGHT / total : 0;
   const h = (cents: number) => cents * scale;
-  const percent = (cents: number) =>
-    formatPercent(flow.payCents > 0 ? (cents * 100) / flow.payCents : 0);
 
   const nodes: FlowNode[] = [];
   const add = (
@@ -355,6 +383,10 @@ export function flowLayout(
           : above
             ? columnX[1]
             : columnX[column] + NODE_WIDTH + LABEL_OFFSET[column],
+      band:
+        column === 1
+          ? { x: columnX[1] + NODE_WIDTH, width: LABEL_GUTTER }
+          : undefined,
       labelY: 0,
     });
   };
@@ -369,7 +401,7 @@ export function flowLayout(
       kind: "paycheck",
       color: "income",
       cents: c.netPayCents,
-      label: `Paycheck, ${format(toDate(c.payDate), "MMM d")}`,
+      label: flowPaycheckLabel(c),
       sublabel: formatCents(c.netPayCents),
     }),
   );
@@ -392,7 +424,7 @@ export function flowLayout(
       color: "bnpl",
       cents: flow.bnplCents,
       label: "Buy Now, Pay Later",
-      sublabel: `${formatCents(flow.bnplCents)}, ${percent(flow.bnplCents)}`,
+      sublabel: flowShare(flow, flow.bnplCents),
     });
   }
   if (flow.keptCents > 0) {
@@ -402,7 +434,7 @@ export function flowLayout(
       color: "income",
       cents: flow.keptCents,
       label: "Yours to keep",
-      sublabel: `${formatCents(flow.keptCents)}, ${percent(flow.keptCents)}`,
+      sublabel: flowShare(flow, flow.keptCents),
     });
   }
 

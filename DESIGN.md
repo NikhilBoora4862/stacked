@@ -599,7 +599,8 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
 | 768 to 1023px (`md`) | Same phone shell | Desktop layout |
 | 1024px and up (`lg`) | 232px sidebar, 64px top bar with title and toolbar | Desktop layout |
 
-- **Sidebar** (`components/layout/sidebar.tsx`): logo, a search link to
+- **Sidebar** (`components/layout/sidebar.tsx`; its background runs the
+  whole page, behind it, for print and full-page captures): logo, a search link to
   `/plans#search`, Dashboard / Plans / Calendar / Paycheck / Subscriptions,
   then Settings (a gear), Your data and About at the foot. The red badge on
   Plans counts overdue payments.
@@ -662,7 +663,8 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
   ids like `coming-up` stay unique. Other pages use one markup for every
   width and rearrange it with grid placement; DOM order is the phone order.
 - **No sideways page scrolling.** Two things scroll inside their own box on
-  purpose: the flow chart below 670px (phones), and the phone's row of plan rings.
+  purpose: the flow chart on screens from 640px to
+  768px, and the phone's row of plan rings.
 
 ## Dashboard
 
@@ -687,13 +689,18 @@ split by provider. Plain SVG, no chart library.
   400px. Drawn 1:1 at the card's width (measured with a ResizeObserver,
   never under 670px, what a 768px screen's card has room for), so the height
   (about 440px) and the 13px labels never change. Fixed at any width: 130px
-  left of column 1, a 137px label gutter right of column 2, 202px from
+  left of column 1, a 143px band right of column 2, 202px from
   column 3 to the edge. The two sets of ribbons share what's left equally.
   Gaps: 16px in the first two columns, 9px between providers, 17px before
   "Left for everything else". Nodes are at least 3px tall.
-- Under 670px the chart scrolls inside its card and snaps (`flowFit`). The
-  ribbons are sized so that at every stop the card's edges cross ribbons,
-  never a label: a phone gets one stop per column.
+- **On phones (under 640px)** the chart is replaced by a compact list
+  (`FlowBars`): each paycheck as one 28px stacked bar in the chart's
+  colours, `flow-bnpl`, red for what isn't covered, `flow-income`, with its
+  amounts under it; then every provider with a 10px dot; then "Left for
+  everything else". Nothing scrolls sideways.
+- From 640px to 768px the card steps out of the 448px page column to the
+  screen's 20px sides, and the chart scrolls inside it and snaps
+  (`flowFit`), with ribbons sized so the card's edge never cuts a label.
 - Ribbons are cubic curves from node edge to node edge, filled solid with
   `color-mix(in srgb, <node colour> var(--flow-mix), var(--surface))`.
 - Labels: one style in all three columns, the name in 13px/700 ink and the
@@ -701,10 +708,12 @@ split by provider. Plain SVG, no chart library.
   after the name for providers. Left of column 1, right of columns 2 and 3,
   centred on their node. Column 1 and 3 labels are pushed at least 21px
   apart; a moved one gets a short leader line.
-- **Labels never sit on a ribbon.** Column 2's go in the gutter beside their
-  node, and the ribbons leaving it start after the gutter. A column 2 node
-  under 36px tall has its label just above it instead, in room made for it.
-  Tested for every width and an extreme of each amount.
+- **The middle bands.** From each column 2 node one straight band in its
+  tint runs 143px, and the money splits into the next ribbons where it ends,
+  so no ribbon starts in empty space. The node's label sits on the band,
+  16px from the node; its amount is `nav`, not `muted`, for 4.5:1 on the
+  tint in both themes. A column 2 node under 36px tall has its label just
+  above it instead, in room made for it. No other label touches a ribbon.
 - Overdue payments count against the first check, exactly as on the
   Paycheck page. If BNPL is more than a check, a red "Not covered" source
   keeps every column balanced.
@@ -941,7 +950,7 @@ first render and the highlight never slides into place on load.
 "Built by Nikhil Boora" (the name links to the GitHub profile), then
 "Published Dec 4, 2026 · Updated Dec 22, 2026", each date in a
 `<time dateTime>` (`SiteDates`), then the disclaimer (held to 65ch inside
-the full-width footer, like every paragraph). About ends with the same line.
+the full-width footer, like every paragraph).
 The middle dot is the one exception to the rule at the top, as asked for.
 Published is `PUBLISHED` in `lib/site.ts`, set by hand. Updated is `UPDATED`,
 the day of the build in New York (`next.config.ts`), so every deploy moves

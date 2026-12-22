@@ -1,16 +1,23 @@
-import { joinToPlans, type DuePayment } from "./dashboard";
+import {
+  checksLeft,
+  joinToPlans,
+  type CheckLeft,
+  type DuePayment,
+  type LoansAndBills,
+} from "./dashboard";
 import { addDaysISO } from "./dates";
 import {
   dueBeforeNextPayday,
-  paycheckCommitment,
   type PaycheckCommitment,
 } from "./schedule";
 import { PROVIDERS } from "./plan-form";
 import type { ISODate, PaySchedule, Payment, Plan, Provider } from "./types";
 
 /*
- * Paycheck view model. Pure: the numbers come from paycheckCommitment and
- * dueBeforeNextPayday in lib/schedule.ts.
+ * Paycheck view model. Pure: the numbers come from dueBeforeNextPayday in
+ * lib/schedule.ts and checksLeft, the dashboard tile's own function, so a
+ * check's "Left" is the same everywhere. The percentage and the bar are Buy
+ * Now, Pay Later only.
  */
 
 export const PAYCHECK_COUNT = 6;
@@ -26,7 +33,7 @@ export interface ProviderSegment {
   widthPercent: number;
 }
 
-export interface PaycheckRow extends PaycheckCommitment {
+export interface PaycheckRow extends CheckLeft {
   level: CommitmentLevel;
   /**
    * What's due from this check, by provider: largest first, ties in the
@@ -88,13 +95,14 @@ export function buildPaycheckView(
   items: { plan: Plan; payments: Payment[] }[],
   schedule: PaySchedule,
   today: ISODate,
+  loans: LoansAndBills = {},
 ): PaycheckView {
   const all = items.flatMap((i) => i.payments);
   const join = joinToPlans(items);
   const before = dueBeforeNextPayday(all, schedule, today);
 
   return {
-    paychecks: paycheckCommitment(all, schedule, today, PAYCHECK_COUNT).map(
+    paychecks: checksLeft(all, schedule, today, loans, PAYCHECK_COUNT).map(
       (c, i) => ({
         ...c,
         level: commitmentLevel(c.percentOfPay),

@@ -12,12 +12,15 @@ import { CommitmentBar } from "./commitment-bar";
 
 export function PaycheckCard({
   check,
+  showLoans = false,
   today,
 }: {
   check: PaycheckRow;
+  /** There are loans or bills: say what they take, and that the share is BNPL's. */
+  showLoans?: boolean;
   today: string;
 }) {
-  const over = check.level === "over";
+  const over = check.level === "over" || check.leftCents < 0;
   const warning = commitmentWarning(check.level);
 
   return (
@@ -41,7 +44,7 @@ export function PaycheckCard({
           >
             {formatPercent(check.percentOfPay)}
           </span>
-          <span className="text-xs text-muted">committed</span>
+          <span className="text-xs text-muted">{showLoans ? "to BNPL" : "committed"}</span>
           {warning.note && (
             <span className="block text-xs font-semibold text-amber-text">
               {warning.note}
@@ -73,7 +76,12 @@ export function PaycheckCard({
         </p>
       )}
 
-      <dl className="mt-auto grid grid-cols-3 gap-2 border-t border-line pt-3 text-[13px]">
+      <dl
+        className={cn(
+          "mt-auto grid gap-2 border-t border-line pt-3 text-[13px]",
+          showLoans ? "grid-cols-2" : "grid-cols-3",
+        )}
+      >
         <div>
           <dt className="text-muted">Take-home</dt>
           <dd className="text-[15px] font-semibold">
@@ -86,16 +94,24 @@ export function PaycheckCard({
             {formatCents(check.committedCents)}
           </dd>
         </div>
+        {showLoans && (
+          <div>
+            <dt className="text-muted">Loans &amp; bills</dt>
+            <dd className="text-[15px] font-semibold">
+              {formatCents(check.loansDueCents)}
+            </dd>
+          </div>
+        )}
         <div>
           <dt className="text-muted">{over ? "Short" : "Left"}</dt>
           <dd
             className={cn(
               "text-[15px] font-semibold",
-              over && check.remainingCents < 0 && "text-red",
+              check.leftCents < 0 && "text-red",
             )}
           >
             <RollingAmount
-              cents={Math.abs(check.remainingCents)}
+              cents={Math.abs(check.leftCents)}
               memoryKey={`paycheck-left-${check.payDate}`}
             />
           </dd>

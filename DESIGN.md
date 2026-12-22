@@ -230,7 +230,11 @@ Commitment bars on the Paycheck page are split by provider, in provider
 colours, each segment a share of take-home pay (an over-committed check
 fills the bar). From 50% the percentage turns amber (`amber-text`) with a
 "50% or more" note, and a thin ink line marks half of take-home on the bar;
-at 100% and over the percentage is red and "Left" becomes "Short".
+at 100% and over the percentage is red and "Left" becomes "Short". With any
+loan or bill stored, the percentage says "to BNPL", a "Loans & bills" amount
+joins the figures (two rows of two), and "Left" takes it off with the
+dashboard tile's own function (`checksLeft`). The percentage and the bar stay
+BNPL only.
 
 ## Shape
 
@@ -679,7 +683,7 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
 Due in {month} (with its share of that month's pay), Overdue (red when
 there is any), and Left from {Friday's / your Dec 18} check (red with a
 minus sign when it comes to less than $0). With any loan or bill stored,
-that tile and the phone total card's last line also take off the loans and
+that tile, the Paycheck page and the phone total card's last line also take off the loans and
 bills due from the check, and say "after BNPL, loans and bills". Grid, by the
 width it gets (a container query): 4 across from 880px, 2 from 400px,
 otherwise 1, never 3 and an orphan; 14px gap. Each tile:

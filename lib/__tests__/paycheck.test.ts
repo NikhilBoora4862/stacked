@@ -196,7 +196,7 @@ describe("buildDashboard nextPaycheck", () => {
     expect(marker).toBeUndefined();
     expect(netPayCents).toBe(100000);
     expect(windowEndDate).toBe("2026-12-17");
-    expect(d.nextPaycheck).toEqual(first);
+    expect(first).toMatchObject(d.nextPaycheck!);
     expect(d.nextPaycheck).toMatchObject({
       committedCents: 3000,
       overdueCents: 1000,

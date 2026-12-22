@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { LoadingSkeleton } from "@/components/browser-only";
+import { hasLoansOrBills } from "@/lib/dashboard";
 import { todayISO } from "@/lib/format";
-import { usePaySchedule, usePlans } from "@/lib/hooks";
+import { useBills, useDebts, usePaySchedule, usePlans } from "@/lib/hooks";
 import { buildPaycheckView, PAYCHECK_COUNT } from "@/lib/paycheck";
 import { cn } from "@/lib/utils";
 import { DueBeforePayday } from "./due-before-payday";
@@ -19,7 +20,16 @@ export function PaycheckView() {
   const [editing, setEditing] = useState(false);
   const plans = usePlans();
   const schedule = usePaySchedule();
-  if (plans === undefined || schedule === undefined) return <LoadingSkeleton />;
+  const debts = useDebts();
+  const bills = useBills();
+  if (
+    plans === undefined ||
+    schedule === undefined ||
+    debts === undefined ||
+    bills === undefined
+  ) {
+    return <LoadingSkeleton />;
+  }
 
   if (schedule === null || editing) {
     // Laptop and up: the form on the left, what you'll get on the right.
@@ -55,14 +65,18 @@ export function PaycheckView() {
               already planned for Buy Now, Pay Later.
             </li>
             <li>What&apos;s due before your next payday.</li>
-            <li>What&apos;s left of each check after your plans.</li>
+            <li>
+              What&apos;s left of each check after your plans, and after any
+              loans and bills you&apos;ve added.
+            </li>
           </ul>
         </aside>
       </div>
     );
   }
 
-  const view = buildPaycheckView(plans, schedule, today);
+  const view = buildPaycheckView(plans, schedule, today, { debts, bills });
+  const showLoans = hasLoansOrBills({ debts, bills });
   const hasDueBefore = view.dueBeforePayday.length > 0;
 
   /*
@@ -107,7 +121,12 @@ export function PaycheckView() {
         />
         <PaycheckDeck count={view.paychecks.length}>
           {view.paychecks.map((check) => (
-            <PaycheckCard key={check.payDate} check={check} today={today} />
+            <PaycheckCard
+              key={check.payDate}
+              check={check}
+              showLoans={showLoans}
+              today={today}
+            />
           ))}
         </PaycheckDeck>
       </div>

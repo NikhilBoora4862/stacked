@@ -202,21 +202,46 @@ export interface LoansAndBills {
   bills?: Bill[];
 }
 
+export interface CheckLeft extends PaycheckCommitment {
+  /** Loans and bills due from this check. */
+  loansDueCents: number;
+  /** Its pay less Buy Now, Pay Later, loans and bills. Negative when short. */
+  leftCents: number;
+}
+
 /**
- * What the next check leaves: its pay less Buy Now, Pay Later, and less the
- * loans and bills due from it once there are any. `after` says which.
+ * What each of the next `count` checks leaves: its pay less Buy Now, Pay
+ * Later, and less the loans and bills due from it. The dashboard's tile, the
+ * phone's paycheck line and the Paycheck page all read this.
  */
+export function checksLeft(
+  payments: Payment[],
+  schedule: PaySchedule,
+  today: ISODate,
+  loans: LoansAndBills = {},
+  count = 1,
+): CheckLeft[] {
+  return paycheckCommitment(payments, schedule, today, count).map((c) => {
+    const loansDueCents = dueTotal(dueFromCheck(loans, c));
+    return { ...c, loansDueCents, leftCents: c.remainingCents - loansDueCents };
+  });
+}
+
+/** Whether there's any loan, card or bill to take off a check. */
+export function hasLoansOrBills({ debts = [], bills = [] }: LoansAndBills): boolean {
+  return debts.length + bills.length > 0;
+}
+
+/** The next check, and what `leftCents` comes after, in words. */
 export function checkLeft(
   payments: Payment[],
   schedule: PaySchedule,
   today: ISODate,
-  { debts = [], bills = [] }: LoansAndBills = {},
-): { payDate: ISODate; leftCents: number; after: string } {
-  const [next] = paycheckCommitment(payments, schedule, today, 1);
+  loans: LoansAndBills = {},
+): CheckLeft & { after: string } {
   return {
-    payDate: next.payDate,
-    leftCents: next.remainingCents - dueTotal(dueFromCheck({ debts, bills }, next)),
-    after: debts.length + bills.length > 0 ? "BNPL, loans and bills" : "BNPL",
+    ...checksLeft(payments, schedule, today, loans)[0],
+    after: hasLoansOrBills(loans) ? "BNPL, loans and bills" : "BNPL",
   };
 }
 

@@ -11,12 +11,13 @@ import {
   simulatePlan,
   simulationSentence,
 } from "@/lib/simulate";
+import { buildPaycheckView } from "@/lib/paycheck";
 import type { Bill, Plan } from "@/lib/types";
 
 /*
- * What's left of a paycheck is worked out once and shown in three places:
- * the dashboard's tile, the paycheck chart and Can I afford it? They must
- * agree to the cent, with and without loans and bills.
+ * What's left of a paycheck is worked out once and shown in four places:
+ * the dashboard's tile, the paycheck chart, the Paycheck page and Can I
+ * afford it? They must agree to the cent, with and without loans and bills.
  */
 
 const TODAY = "2026-12-01";
@@ -88,6 +89,31 @@ describe.each(["none", "loans and bills", "more than the checks"] as const)("wit
       { ...loans, previewPlanId: PREVIEW_PLAN_ID },
     );
     expect(left.afterCents).toBe(leftInChart(preview, today));
+  });
+});
+
+describe.each(["none", "loans and bills", "more than the checks"] as const)("with %s", (what) => {
+  it.each(DAYS)("the Paycheck page, the tile and the chart leave the same on %s", (today) => {
+    const { items, paySchedule } = demoItems(today);
+    const loans = loansFor(what, today);
+    const page = buildPaycheckView(items, paySchedule, today, loans).paychecks;
+    const flow = paycheckFlow(items, paySchedule, today, page.length, loans);
+    const two = paycheckFlow(items, paySchedule, today, 2, loans);
+    const tile = buildStatTiles(items, today, paySchedule, loans).find((t) => t.key === "left")!;
+
+    expect(page).toHaveLength(6);
+    expect(page[0].leftCents).toBe(tile.cents);
+    page.forEach((c, i) => {
+      const drawn = flow.paychecks[i];
+      expect(c.payDate).toBe(drawn.payDate);
+      expect(c.loansDueCents).toBe(drawn.loansDueCents);
+      // The chart splits a short check into nothing kept and a shortfall.
+      expect(c.leftCents).toBe(drawn.keptCents - drawn.shortfallCents);
+      expect(c.leftCents).toBe(c.netPayCents - c.committedCents - c.loansDueCents);
+    });
+    // The two checks in the chart, against its "Left for everything else".
+    const kept = page.slice(0, 2).reduce((s, c) => s + Math.max(0, c.leftCents), 0);
+    expect(kept).toBe(leftInChart(two, today));
   });
 });
 

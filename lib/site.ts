@@ -13,10 +13,22 @@ export const AUTHOR_NAME = "Nikhil Boora";
 export const AUTHOR_URL = "https://github.com/NikhilBoora4862";
 
 /**
- * The day Stacked was published (YYYY-MM-DD): the footer, the About page
- * and the sitemap. Set by hand; there is no automatic "last updated".
+ * The day Stacked was published (YYYY-MM-DD): the footer, the About page,
+ * JSON-LD and llms.txt. Set by hand, and it doesn't change.
  */
 export const PUBLISHED = "2026-12-04";
 
+/**
+ * The day this version was built, in New York (YYYY-MM-DD), from
+ * next.config.ts: "Updated" beside Published, JSON-LD's dateModified,
+ * article:modified_time and the sitemap. Outside a build (tests) it's the
+ * publication date.
+ */
+export const UPDATED = process.env.STACKED_BUILD_DATE ?? PUBLISHED;
+
+/** The source code, and the first release. */
+export const REPO_URL = "https://github.com/NikhilBoora4862/stacked";
+export const RELEASE_URL = `${REPO_URL}/releases/tag/v1.0.0`;
+
 /** Where "Send feedback" goes: the project's GitHub issues. */
-export const FEEDBACK_URL = "https://github.com/NikhilBoora4862/stacked/issues";
+export const FEEDBACK_URL = `${REPO_URL}/issues`;

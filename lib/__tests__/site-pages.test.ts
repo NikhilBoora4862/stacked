@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import sitemap from "@/app/sitemap";
-import { SITE_URL } from "@/lib/site";
+import { PUBLISHED, SITE_URL } from "@/lib/site";
 import {
   canonicalUrl,
   homeJsonLd,
@@ -80,6 +80,39 @@ describe("public pages", () => {
     });
     // Safe inside a <script>: no raw "<".
     expect(jsonLdScript({ a: "</script>" })).not.toContain("<");
+  });
+});
+
+describe("the build date", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("dates the sitemap and JSON-LD, and leaves the publication date alone", async () => {
+    vi.stubEnv("STACKED_BUILD_DATE", "2027-02-03");
+    vi.resetModules();
+    const pages = await import("@/lib/site-pages");
+    expect(pages.homeJsonLd()["@graph"][0]).toMatchObject({ datePublished: "2026-12-04", dateModified: "2027-02-03" });
+    const map = (await import("@/app/sitemap")).default();
+    expect(new Set(map.map((e) => e.lastModified))).toEqual(new Set(["2027-02-03"]));
+  });
+
+  it("is the day in New York, whatever the server's clock says", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-23T03:30:00Z") }); // 10:30 PM on the 22nd
+    try {
+      vi.stubEnv("STACKED_BUILD_DATE", undefined);
+      vi.resetModules();
+      const config = (await import("@/next.config")).default;
+      expect(config.env?.STACKED_BUILD_DATE).toBe("2026-12-22");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("is the publication date outside a build", () => {
+    expect(PUBLISHED).toBe("2026-12-04");
+    for (const e of sitemap()) expect(e.lastModified).toBe(PUBLISHED);
   });
 });
 

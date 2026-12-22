@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BrowserOnly } from "@/components/browser-only";
 import { PageSkeleton } from "@/components/layout/page-header";
 import { Dashboard } from "@/components/dashboard/dashboard";
-import { LANDING_HEADLINE } from "@/lib/site";
+import { LANDING_HEADLINE, UPDATED } from "@/lib/site";
 import { canonical, homeJsonLd, jsonLdScript } from "@/lib/site-pages";
 
 export const metadata: Metadata = {
@@ -15,12 +15,13 @@ export default function Home() {
   return (
     <>
       {/* og:type "website" comes from the root layout's metadata. Next's
-          metadata API only writes article:published_time for og:type
-          "article", so this tag goes here; React moves it into <head>. */}
+          metadata API only writes article: dates for og:type "article", so
+          these tags go here; React moves them into <head>. */}
       <meta
         property="article:published_time"
         content="2026-12-04T08:00:00-05:00"
       />
+      <meta property="article:modified_time" content={UPDATED} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(homeJsonLd()) }}

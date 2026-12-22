@@ -10,17 +10,16 @@ import { PAGE_CONTAINER } from "@/components/layout/container";
 import { PhoneTopRow } from "@/components/layout/phone-top-row";
 import { SampleDataNote } from "@/components/layout/sample-data-note";
 import { Sidebar } from "@/components/layout/sidebar";
+import { SiteDates } from "@/components/layout/site-dates";
 import { Toaster } from "@/components/toast";
 import { CommandPalette } from "@/components/command-palette";
 import { PageTransitions } from "@/components/page-transitions";
 import { RouteMemory } from "@/components/route-memory";
 import { ServiceWorker } from "@/components/service-worker";
 import { ThemeSync } from "@/components/theme-sync";
-import { formatDateWithYear } from "@/lib/format";
 import {
   AUTHOR_NAME,
   AUTHOR_URL,
-  PUBLISHED,
   SITE_DESCRIPTION,
   SITE_URL,
 } from "@/lib/site";
@@ -169,8 +168,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               >
                 {AUTHOR_NAME}
               </a>
-              . Published{" "}
-              <time dateTime={PUBLISHED}>{formatDateWithYear(PUBLISHED)}</time>.
+              . <SiteDates />
             </p>
             {/* The container sets the width; the paragraph keeps its 65ch measure. */}
             <div className={cn(PAGE_CONTAINER, "pt-1 pb-6")}>

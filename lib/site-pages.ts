@@ -1,4 +1,4 @@
-import { AUTHOR_NAME, AUTHOR_URL, PUBLISHED, SITE_DESCRIPTION, SITE_URL } from "./site";
+import { AUTHOR_NAME, AUTHOR_URL, PUBLISHED, SITE_DESCRIPTION, SITE_URL, UPDATED } from "./site";
 
 /*
  * The public routes, in one list: the sitemap, llms.txt and each page's
@@ -137,6 +137,7 @@ export function homeJsonLd() {
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         author,
         datePublished: PUBLISHED,
+        dateModified: UPDATED,
       },
       {
         "@type": "WebSite",

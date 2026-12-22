@@ -104,7 +104,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       {/* Phones and tablets: room at the bottom so the last content scrolls
           clear of the floating nav (24px + 72px) and the + button above it. */}
-      <body className="flex min-h-full flex-col pb-[calc(184px+env(safe-area-inset-bottom))] lg:pb-0">
+      <body className="relative flex min-h-full flex-col pb-[calc(184px+env(safe-area-inset-bottom))] lg:pb-0">
         <a
           href="#main"
           className="sr-only rounded-lg bg-surface px-4 text-sm font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:flex focus:h-11 focus:items-center"

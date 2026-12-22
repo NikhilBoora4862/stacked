@@ -1,7 +1,7 @@
 import { formatDateWithYear } from "@/lib/format";
 import { PUBLISHED, UPDATED } from "@/lib/site";
 
-/** "Published Dec 4, 2026 · Updated Dec 22, 2026": the footer and About. A line breaks between the two, never inside a date. */
+/** "Published Dec 4, 2026 · Updated Dec 22, 2026": the footer. A line breaks between the two, never inside a date. */
 export function SiteDates() {
   return (
     <>

@@ -13,7 +13,7 @@ export const AUTHOR_NAME = "Nikhil Boora";
 export const AUTHOR_URL = "https://github.com/NikhilBoora4862";
 
 /**
- * The day Stacked was published (YYYY-MM-DD): the footer, the About page,
+ * The day Stacked was published (YYYY-MM-DD): the footer,
  * JSON-LD and llms.txt. Set by hand, and it doesn't change.
  */
 export const PUBLISHED = "2026-12-04";

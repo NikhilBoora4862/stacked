@@ -3,9 +3,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { FeedbackLink } from "@/components/feedback-link";
 import { PageBody, PageHeader } from "@/components/layout/page-header";
-import { SiteDates } from "@/components/layout/site-dates";
 import { Signature } from "@/components/ui/signature";
-import { AUTHOR_NAME, RELEASE_URL, REPO_URL } from "@/lib/site";
+import { RELEASE_URL, REPO_URL } from "@/lib/site";
 import { canonical } from "@/lib/site-pages";
 import { cn } from "@/lib/utils";
 
@@ -161,15 +160,14 @@ export default function AboutPage() {
                   part isn&apos;t from the paper.
                 </Feature>
                 <Feature name="Bank and card statements">
-                  If you don&apos;t remember them all,{" "}
                   <Link href="/import" className={TEXT_LINK}>
                     Import a statement
                   </Link>{" "}
-                  reads a CSV file from your bank or card and lists the
-                  subscriptions you aren&apos;t tracking, price rises, trials
-                  that turned into charges, duplicate charges, fees and Buy Now,
-                  Pay Later payments. The file is read in your browser and never
-                  uploaded. That part isn&apos;t from the paper either.
+                  reads a CSV file from your bank or card and finds
+                  subscriptions you aren&apos;t tracking, price increases,
+                  trials that turned into charges, duplicate charges and fees.
+                  The file is read in your browser and never uploaded. That part
+                  isn&apos;t from the paper either.
                 </Feature>
               </ul>
             </Section>
@@ -211,9 +209,6 @@ export default function AboutPage() {
             <div className="border-t border-line pt-6 text-sm text-muted">
               <Signature className="w-48 text-ink" />
               <p className="mt-3">
-                Built by {AUTHOR_NAME}. <SiteDates />
-              </p>
-              <p className="mt-1">
                 Built with Claude Code. The paper was written with AI
                 assistance, disclosed in the paper itself.
               </p>

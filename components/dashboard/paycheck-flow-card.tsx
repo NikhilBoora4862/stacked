@@ -7,10 +7,12 @@ import { formatCents, formatDueDate } from "@/lib/format";
 import {
   FLOW_DESIGN_WIDTH,
   flowCaption,
+  flowFit,
   flowLayout,
   flowNodeLabel,
   flowPath,
   flowSummary,
+  flowTag,
   paycheckFlow,
   PREVIEW_LABEL,
   type FlowColor,
@@ -141,21 +143,23 @@ function FlowChart({
   previewPlanId?: string;
   className?: string;
 }) {
-  // The chart is drawn 1:1 at the card's width (never narrower than 760px):
-  // a wider card spreads the columns out, while the height and the 13px
-  // labels stay the same.
+  // The chart is drawn 1:1 at the card's width: a wider card spreads the
+  // columns out, while the height and the 13px labels stay the same. Under
+  // 670px it scrolls, with stops that never cut a label (flowFit).
   const [regionRef, regionWidth] =
     useElementWidth<HTMLDivElement>(FLOW_DESIGN_WIDTH);
   const flow = paycheckFlow(items, schedule, today, 2, { previewPlanId });
-  const layout = flowLayout(flow, today, regionWidth);
+  const fit = flowFit(regionWidth);
+  const layout = flowLayout(flow, today, fit.width);
   const hasShortfall = flow.shortfallCents > 0;
   // The node or ribbon hovered, focused or tapped: its path through the
-  // chart stays lit and the rest dims to 25% (flowPath). A ribbon also shows
-  // its exact amount in the middle of it.
+  // chart stays lit and the other ribbons dim to 25% (flowPath). A ribbon
+  // also shows its exact amount at its end, beside the node it runs to.
   const [focus, setFocus] = useState<FlowFocus | null>(null);
   const path = focus ? flowPath(layout, focus) : null;
   const active =
     focus?.kind === "link" ? layout.links.find((l) => l.id === focus.id) : undefined;
+  const tag = active ? flowTag(active, layout.height) : null;
   const dim = (kind: FlowFocus["kind"], id: string) =>
     path !== null && !(kind === "node" ? path.nodes : path.links).has(id);
   const pick = (next: FlowFocus) => () => setFocus(next);
@@ -188,15 +192,26 @@ function FlowChart({
         {flowCaption(flow, today)}
       </p>
 
-      {/* Scrolls sideways inside the card below 760px, like the design. */}
+      {/* Scrolls sideways inside the card below 670px (phones). */}
       <div
         ref={regionRef}
         tabIndex={0}
         role="region"
         aria-label="Paycheck flow chart"
-        className="mt-[22px] overflow-x-auto rounded-md"
+        className={cn(
+          "mt-[22px] overflow-x-auto rounded-md",
+          fit.stops.length > 0 && "snap-x snap-mandatory",
+        )}
       >
-        <div className="relative min-w-[760px]">
+        <div className="relative" style={{ width: layout.width }}>
+          {fit.stops.map((x) => (
+            <span
+              key={x}
+              aria-hidden
+              className="pointer-events-none absolute top-0 h-px snap-start"
+              style={{ left: x, width: regionWidth }}
+            />
+          ))}
           {/* A group: each ribbon and each node is its own focusable image
               with its name and amount, so arrowing or tabbing through the
               chart reads every number. The tables below repeat them. */}
@@ -248,11 +263,13 @@ function FlowChart({
               />
             ))}
           </svg>
-          {active && (
+          {active && tag && (
             <span
+              key={active.id}
               aria-hidden
-              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 enter-pop [--enter-duration:var(--motion-fast)] rounded-md bg-hero px-2 py-1 text-xs font-bold whitespace-nowrap text-hero-ink shadow-sm"
-              style={{ left: active.midX, top: active.midY }}
+              data-flow-tag
+              className="pointer-events-none absolute -translate-y-1/2 enter-pop [--enter-duration:var(--motion-fast)] rounded-md bg-hero px-1.5 py-1 text-xs font-bold whitespace-nowrap text-hero-ink shadow-sm"
+              style={{ right: layout.width - tag.right, top: tag.y }}
             >
               {formatCents(active.cents)}
             </span>
@@ -353,10 +370,7 @@ function FlowNodeMark({
       onClick={onPick}
       onFocus={onPick}
       onBlur={onUnpick}
-      className={cn(
-        "group/node cursor-default outline-none transition-opacity duration-(--motion-fast) ease-motion",
-        dimmed && "opacity-25",
-      )}
+      className="group/node cursor-default outline-none"
     >
       <rect
         x={node.x - 6}
@@ -383,45 +397,35 @@ function FlowNodeMark({
       )}
       {/* The label is plain text, not a tap target: a tap on it does
           nothing. Labels sit about 21px apart, too close for 44px targets,
-          and they already say what a tap on the bar would show. */}
-      {node.lines === 1 ? (
-        <text
-          x={node.labelX}
-          y={node.labelY}
-          textAnchor={node.anchor}
+          and they already say what a tap on the bar would show. One style
+          in every column: the name in ink, the amount in muted, after it or
+          on the next line. Off the lit path the name goes to muted, which
+          still reads (6:1 or more); text never fades. */}
+      <text
+        x={node.labelX}
+        y={node.labelY}
+        textAnchor={node.anchor}
+        className="pointer-events-none"
+      >
+        <tspan
           fontSize={13}
           fontWeight={700}
-          className="pointer-events-none fill-ink"
+          className={cn(
+            "transition-[fill] duration-(--motion-fast) ease-motion",
+            dimmed ? "fill-muted" : "fill-ink",
+          )}
         >
           {node.label}
-          <tspan dx={8} fontWeight={500} className="fill-muted">
-            {node.sublabel}
-          </tspan>
-        </text>
-      ) : (
-        <>
-          <text
-            x={node.labelX}
-            y={node.labelY}
-            textAnchor={node.anchor}
-            fontSize={13}
-            fontWeight={700}
-            className="pointer-events-none fill-ink"
-          >
-            {node.label}
-          </text>
-          <text
-            x={node.labelX}
-            y={node.labelY + 17}
-            textAnchor={node.anchor}
-            fontSize={12.5}
-            fontWeight={500}
-            className="pointer-events-none fill-muted"
-          >
-            {node.sublabel}
-          </text>
-        </>
-      )}
+        </tspan>
+        <tspan
+          {...(node.lines === 1 ? { dx: 8 } : { x: node.labelX, dy: 17 })}
+          fontSize={12.5}
+          fontWeight={500}
+          className="fill-muted"
+        >
+          {node.sublabel}
+        </tspan>
+      </text>
     </g>
   );
 }

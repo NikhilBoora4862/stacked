@@ -5,11 +5,14 @@ import {
   FLOW_DESIGN_WIDTH,
   FLOW_MIN_WIDTH,
   flowColumns,
+  flowFit,
   flowLayout,
   flowNodeLabel,
   flowPath,
   flowSummary,
+  flowTag,
   paycheckFlow,
+  type FlowNode,
   type PaycheckFlow,
 } from "@/lib/paycheck-flow";
 import type {
@@ -320,13 +323,13 @@ describe("flowLayout", () => {
 
   it("uses the design's geometry: 400px for all pay, 16px gaps, 3 columns", () => {
     expect(layout.width).toBe(905);
-    expect(node("paycheck-0")).toMatchObject({ x: 150, y: 0, height: 200 });
-    expect(node("paycheck-1")).toMatchObject({ x: 150, y: 216, height: 200 });
-    expect(node("bnpl")).toMatchObject({ x: 430, y: 0 });
+    expect(node("paycheck-0")).toMatchObject({ x: 130, y: 0, height: 200 });
+    expect(node("paycheck-1")).toMatchObject({ x: 130, y: 216, height: 200 });
+    expect(node("bnpl")).toMatchObject({ x: 348, y: 0 });
     expect(node("bnpl").height).toBeCloseTo(92.03, 1);
     expect(node("kept").y).toBeCloseTo(108.03, 1);
     expect(node("kept").height).toBeCloseTo(307.96, 1);
-    expect(node("provider-zip")).toMatchObject({ x: 700, y: 0 });
+    expect(node("provider-zip")).toMatchObject({ x: 703, y: 0 });
     expect(node("provider-zip").height).toBeCloseTo(40, 0);
     // 9px between providers, 17px before "Left for everything else".
     expect(node("provider-affirm").y).toBeCloseTo(49, 0);
@@ -339,12 +342,13 @@ describe("flowLayout", () => {
       label: "Paycheck, Dec 4",
       sublabel: "$1,150.00",
       anchor: "end",
-      labelX: 138,
+      labelX: 118,
     });
     expect(node("bnpl")).toMatchObject({
       label: "Buy Now, Pay Later",
       sublabel: "$529.22, 23%",
-      labelX: 420,
+      anchor: "start",
+      labelX: 370,
     });
     expect(node("kept")).toMatchObject({
       label: "Yours to keep",
@@ -354,7 +358,7 @@ describe("flowLayout", () => {
       label: "PayPal Pay in 4",
       sublabel: "$32.00",
       anchor: "start",
-      labelX: 730,
+      labelX: 733,
     });
     expect(node("kept-out")).toMatchObject({
       label: "Left for everything else",
@@ -363,9 +367,12 @@ describe("flowLayout", () => {
   });
 
   it("centres labels on their nodes", () => {
-    // Two-line labels: name 2px above the centre, amount 15px below.
-    expect(node("paycheck-0").labelY).toBeCloseTo(98, 5);
-    expect(node("bnpl").labelY).toBeCloseTo(46.01 - 2, 1);
+    // Two-line labels, in every column: name 4px above the centre, amount
+    // 13px below.
+    for (const id of ["paycheck-0", "paycheck-1", "bnpl", "kept", "kept-out"]) {
+      const n = node(id);
+      expect(n.labelY, id).toBeCloseTo(n.y + n.height / 2 - 4, 5);
+    }
     // One-line labels sit 4.5px below the centre.
     expect(node("provider-zip").labelY).toBeCloseTo(20 + 4.5, 0);
   });
@@ -379,7 +386,7 @@ describe("flowLayout", () => {
     }
     // PayPal's 5.6px node sits right under Klarna's label, so it moves down.
     expect(node("provider-paypal").leader).toMatch(
-      /^M715 [\d.]+ H720 L725 [\d.]+$/,
+      /^M718 [\d.]+ H723 L728 [\d.]+$/,
     );
     expect(node("provider-zip").leader).toBeUndefined();
     expect(node("provider-paypal").labelY).toBeCloseTo(135.1, 0);
@@ -405,8 +412,6 @@ describe("flowLayout", () => {
     expect(out.reduce((s, l) => s + l.cents, 0)).toBe(flow.bnplCents);
     for (const link of layout.links) {
       expect(link.label).toMatch(/ to .*, \$[\d,]+\.\d\d$/);
-      expect(link.midY).toBeGreaterThan(Math.min(link.y0, link.y2));
-      expect(link.midY).toBeLessThan(Math.max(link.y1, link.y3));
     }
     expect(bnplIn[0].label).toMatch(/^Paycheck, \w{3} \d+ to Buy Now, Pay Later, \$/);
   });
@@ -415,11 +420,11 @@ describe("flowLayout", () => {
     const wide = flowLayout(sample(), SAMPLE_DAY, 1600);
     expect(wide.width).toBe(1600);
     // Label room stays fixed; the space between the columns grows.
-    expect(flowColumns(1600)).toEqual([150, 150 + (1245 * 280) / 550, 1395]);
+    expect(flowColumns(1600)).toEqual([130, 695.5, 1398]);
     const byId = (id: string) => wide.nodes.find((n) => n.id === id)!;
-    expect(byId("paycheck-0")).toMatchObject({ x: 150, labelX: 138 });
-    expect(byId("bnpl").x).toBeCloseTo(783.8, 1);
-    expect(byId("provider-zip")).toMatchObject({ x: 1395, labelX: 1425 });
+    expect(byId("paycheck-0")).toMatchObject({ x: 130, labelX: 118 });
+    expect(byId("bnpl").x).toBeCloseTo(695.5, 1);
+    expect(byId("provider-zip")).toMatchObject({ x: 1398, labelX: 1428 });
     // Same height, same vertical geometry, same label positions.
     expect(wide.height).toBe(layout.height);
     for (const n of layout.nodes) {
@@ -439,8 +444,8 @@ describe("flowLayout", () => {
     }
   });
 
-  it("keeps the design's columns at 905px and never goes below 760px", () => {
-    expect(flowColumns(FLOW_DESIGN_WIDTH)).toEqual([150, 430, 700]);
+  it("is 905px by default and never goes below 670px", () => {
+    expect(flowColumns(FLOW_DESIGN_WIDTH)).toEqual([130, 348, 703]);
     expect(flowLayout(sample(), SAMPLE_DAY, 500).width).toBe(FLOW_MIN_WIDTH);
     expect(flowColumns(500)).toEqual(flowColumns(FLOW_MIN_WIDTH));
   });
@@ -462,7 +467,7 @@ describe("flowLayout", () => {
     expect(tiny?.height).toBe(3);
   });
 
-  it("keeps left-column labels short enough for their 138px", () => {
+  it("keeps left-column labels short enough for their 118px", () => {
     // Late December: the second check is in the next year. The year is in
     // the caption, so the label leaves it out instead of being clipped.
     const flow = paycheckFlow(
@@ -499,6 +504,102 @@ describe("flowLayout", () => {
     expect(l.links.filter((x) => x.color === "shortfall")).toHaveLength(1);
     // No money kept, so no "kept" nodes or ribbons.
     expect(l.nodes.some((n) => n.id === "kept")).toBe(false);
+  });
+});
+
+describe("labels never touch a ribbon", () => {
+  // Label widths, measured in Chrome at 13px/700 and 12.5px/500.
+  const NAMES: Record<string, number> = {
+    "Buy Now, Pay Later": 117, "Yours to keep": 84, "Left for everything else": 146,
+    "This purchase": 88, "PayPal Pay in 4": 93, "Not covered": 78,
+  };
+  const width = (n: FlowNode) => {
+    const name = NAMES[n.label] ?? n.label.length * 7.2;
+    const amount = n.sublabel.length * 7;
+    return n.lines === 1 ? name + 8 + amount : Math.max(name, amount);
+  };
+  const box = (n: FlowNode) => {
+    const w = width(n);
+    const left = n.anchor === "end" ? n.labelX - w : n.labelX;
+    return { left, right: left + w, top: n.labelY - 11, bottom: n.labelY + (n.lines === 1 ? 4 : 21) };
+  };
+  type Box = ReturnType<typeof box>;
+  const hit = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const mk = (bnpl: number, count: number, net: number) =>
+    paycheckFlow(
+      bnpl ? [{ plan: plan("a", "paypal"), payments: [pay("a", 0, "2026-12-05", bnpl)] }] : [],
+      { ...SCHEDULE, netPayCents: net }, TODAY, count,
+    );
+  const cases: [string, PaycheckFlow][] = [
+    ["sample data", sample()],
+    ["one paycheck", mk(20000, 1, 100000)],
+    ["no BNPL", mk(0, 2, 100000)],
+    ["no BNPL, one paycheck", mk(0, 1, 100000)],
+    ["$12,345.67 owed and paid", mk(1234567, 2, 1234567)],
+    ["a sliver of BNPL", mk(500, 2, 100000)],
+    ["a sliver kept", mk(199500, 1, 200000)],
+    ["more than the check", mk(1234567, 1, 100000)],
+  ];
+
+  it.each(cases)("%s", (_, flow) => {
+    for (const w of [670, 686, 905, 942, 1102, 1600, flowFit(300).width]) {
+      const l = flowLayout(flow, TODAY, w);
+      const labels = l.nodes.map(box);
+      labels.forEach((b, i) => {
+        // Inside the chart, so never clipped.
+        expect(b.left, l.nodes[i].id).toBeGreaterThanOrEqual(0);
+        expect(b.right, l.nodes[i].id).toBeLessThanOrEqual(l.width);
+        expect(b.top, l.nodes[i].id).toBeGreaterThanOrEqual(-1);
+        expect(b.bottom, l.nodes[i].id).toBeLessThanOrEqual(l.height);
+        for (const other of labels.slice(i + 1)) expect(hit(b, other)).toBe(false);
+        // A ribbon stays between its ends, so its box is enough to check.
+        for (const k of l.links) {
+          const ribbon = { left: k.x0, right: k.x1, top: Math.min(k.y0, k.y2), bottom: Math.max(k.y1, k.y3) };
+          expect(hit(b, ribbon), `${l.nodes[i].id} / ${k.id} at ${w}`).toBe(false);
+        }
+      });
+      // The hover amount: inside the chart, over ribbons, clear of labels.
+      for (const k of l.links) {
+        const t = flowTag(k, l.height);
+        const tag = { left: t.right - 84, right: t.right, top: t.y - 12, bottom: t.y + 12 };
+        expect(tag.top).toBeGreaterThanOrEqual(0);
+        expect(tag.bottom).toBeLessThanOrEqual(l.height);
+        expect(tag.left).toBeGreaterThanOrEqual(k.x0);
+        for (const b of labels) expect(hit(tag, b)).toBe(false);
+      }
+    }
+  });
+
+  it.each(cases)("scrolling on a small screen never stops with a label cut off: %s", (_, flow) => {
+    for (let room = 230; room < 670; room++) {
+      const { width: w, stops } = flowFit(room);
+      const l = flowLayout(flow, TODAY, w);
+      expect(l.width).toBe(w);
+      expect(stops[0]).toBe(0);
+      expect(stops.at(-1)).toBeCloseTo(w - room, 5);
+      const seen = new Set<string>();
+      for (const n of l.nodes) {
+        const b = box(n);
+        for (const x of stops) {
+          const inside = b.left >= x - 0.5 && b.right <= x + room + 0.5;
+          const outside = b.right <= x + 0.5 || b.left >= x + room - 0.5;
+          expect(inside || outside, `${n.id} at ${x}, ${room} wide`).toBe(true);
+          if (inside) seen.add(n.id);
+        }
+      }
+      // And every label shows in full at one of the stops.
+      expect(seen.size, `${room} wide`).toBe(l.nodes.length);
+    }
+    expect(flowFit(670)).toEqual({ width: 670, stops: [] });
+  });
+
+  it("puts a short middle node's label just above it", () => {
+    const l = flowLayout(mk(500, 2, 100000), TODAY);
+    const bnpl = l.nodes.find((n) => n.id === "bnpl")!;
+    expect(bnpl.height).toBeLessThan(36);
+    expect(bnpl.labelX).toBe(bnpl.x);
+    expect(box(bnpl).bottom).toBeLessThan(bnpl.y);
+    expect(bnpl.y - box(bnpl).bottom).toBeLessThan(6);
   });
 });
 

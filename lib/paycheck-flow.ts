@@ -165,30 +165,36 @@ export function flowCaption(flow: PaycheckFlow, today: ISODate): string {
 // ---------------------------------------------------------------------------
 
 /**
- * Widths: the design's (columns at x 150 / 430 / 700) and the narrowest the
- * chart is drawn at (below it, the card scrolls sideways).
+ * Widths: the design's, and the narrowest the chart is drawn at (what a
+ * 768px screen's card has room for; below it, the card scrolls sideways).
  */
 export const FLOW_DESIGN_WIDTH = 905;
-export const FLOW_MIN_WIDTH = 760;
+export const FLOW_MIN_WIDTH = 670;
 /** Room left of column 1 and right of column 3 for labels: fixed at any width. */
-const LEFT_ROOM = 150;
-const RIGHT_ROOM = FLOW_DESIGN_WIDTH - 700;
-/** Column 2 sits at the same share (280 of 550) of the span between 1 and 3. */
-const MIDDLE_PART = 430 - 150;
-const DESIGN_SPAN = 700 - 150;
-const NODE_WIDTH = 12;
+const LEFT_ROOM = 130;
+const RIGHT_ROOM = 202;
+export const NODE_WIDTH = 12;
+/**
+ * Clear space right of column 2 for its labels. The ribbons leaving column 2
+ * start after it, so a label never sits on one.
+ */
+export const LABEL_GUTTER = 137;
 const VALUE_HEIGHT = 400;
 /** Gaps between nodes: columns 1 and 2, between providers, before "everything else". */
 const GAP = 16;
 const PROVIDER_GAP = 9;
 const KEPT_OUT_GAP = 17;
 const MIN_NODE_HEIGHT = 3;
-/** Labels sit 12px left of column 1, 10px left of column 2, 18px right of column 3. */
-const LEFT_LABEL_OFFSET = [12, 10] as const;
-const RIGHT_LABEL_OFFSET = 18;
+/** Labels sit 12px left of column 1, 10px right of column 2, 18px right of column 3. */
+const LABEL_OFFSET = [12, 10, 18] as const;
 /** Vertical room a label needs: one line (name and amount) or two. */
 const ONE_LINE = 21;
 const TWO_LINES = 38;
+/** A column 2 node shorter than this has its label above it, not beside it. */
+const SHORT_NODE = 36;
+/** Room for a label above its node, and the space kept clear over that. */
+const LABEL_ABOVE = 40;
+const ABOVE_GAP = 8;
 
 export type FlowNodeKind =
   | "paycheck"
@@ -241,9 +247,9 @@ export interface FlowLink {
   cents: number;
   /** "Paycheck, Dec 4 to Buy Now, Pay Later, $123.45": the ribbon's name. */
   label: string;
-  /** The middle of the ribbon, where its amount is shown on hover. */
-  midX: number;
-  midY: number;
+  /** Where it starts (after the label gutter, from column 2) and ends. */
+  x0: number;
+  x1: number;
   /** Top and bottom at the source (y0, y1) and the target (y2, y3). */
   y0: number;
   y1: number;
@@ -265,12 +271,38 @@ const r1 = (n: number) => String(Math.round(n * 10) / 10);
  * columns grows, so a wider card gets longer ribbons, never taller ones.
  */
 export function flowColumns(width: number): readonly [number, number, number] {
-  const span = Math.max(FLOW_MIN_WIDTH, width) - LEFT_ROOM - RIGHT_ROOM;
-  return [
-    LEFT_ROOM,
-    LEFT_ROOM + (span * MIDDLE_PART) / DESIGN_SPAN,
-    LEFT_ROOM + span,
-  ];
+  const last = Math.max(FLOW_MIN_WIDTH, width) - RIGHT_ROOM;
+  // Both sets of ribbons get the same length.
+  const ribbon = (last - LEFT_ROOM - 2 * NODE_WIDTH - LABEL_GUTTER) / 2;
+  return [LEFT_ROOM, LEFT_ROOM + NODE_WIDTH + ribbon, last];
+}
+
+/** Below this much room, a phone's: the chart is read a column at a time. */
+const ONE_COLUMN_ROOM = 440;
+
+/**
+ * How wide to draw the chart in a card with `room` for it, and where its
+ * sideways scrolling stops (left edges), if it has to scroll. The ribbons
+ * are just long enough that at every stop the card's edges cut across
+ * ribbons, never through a label: on a phone each column gets its own stop;
+ * with a little more room, the first two columns show together, then the
+ * last two.
+ */
+export function flowFit(room: number): { width: number; stops: number[] } {
+  if (room >= FLOW_MIN_WIDTH) return { width: room, stops: [] };
+  const fixed = LEFT_ROOM + 2 * NODE_WIDTH + LABEL_GUTTER + RIGHT_ROOM;
+  const shortest = (FLOW_MIN_WIDTH - fixed) / 2;
+  if (room < ONE_COLUMN_ROOM) {
+    // Column 2 starts just past the first view's edge.
+    const ribbon = Math.max(shortest, room - LEFT_ROOM - NODE_WIDTH + 8);
+    const width = fixed + 2 * ribbon;
+    return { width, stops: [0, flowColumns(width)[1] - 8, width - room] };
+  }
+  // Column 3's labels start at the first view's edge, or past it.
+  const beforeLast = fixed - RIGHT_ROOM + NODE_WIDTH + LABEL_OFFSET[2];
+  const ribbon = Math.max(shortest, Math.ceil((room - beforeLast) / 2));
+  const width = fixed + 2 * ribbon;
+  return { width, stops: [0, width - room] };
 }
 
 /**
@@ -302,8 +334,12 @@ export function flowLayout(
   ) => {
     const inColumn = nodes.filter((x) => x.column === column);
     const prev = inColumn[inColumn.length - 1];
-    const y = prev ? prev.y + prev.height + gapBefore : 0;
     const height = Math.max(MIN_NODE_HEIGHT, h(node.cents));
+    // Too short to have its label beside it: make room for it above.
+    const above = column === 1 && height < SHORT_NODE;
+    const y = prev
+      ? prev.y + prev.height + (above ? LABEL_ABOVE + ABOVE_GAP : gapBefore)
+      : above ? LABEL_ABOVE : 0;
     const right = column === 2;
     nodes.push({
       ...node,
@@ -312,16 +348,19 @@ export function flowLayout(
       y,
       height,
       lines: right && (node.kind === "provider" || node.kind === "preview") ? 1 : 2,
-      anchor: right ? "start" : "end",
-      labelX: right
-        ? columnX[column] + NODE_WIDTH + RIGHT_LABEL_OFFSET
-        : columnX[column] - LEFT_LABEL_OFFSET[column === 0 ? 0 : 1],
+      anchor: column === 0 ? "end" : "start",
+      labelX:
+        column === 0
+          ? columnX[0] - LABEL_OFFSET[0]
+          : above
+            ? columnX[1]
+            : columnX[column] + NODE_WIDTH + LABEL_OFFSET[column],
       labelY: 0,
     });
   };
 
   // Column 1: the paychecks, then anything they can't cover. Labels here
-  // must fit the 138px left of the column, so they stay short: no year
+  // must fit the 118px left of the column, so they stay short: no year
   // (the caption under the heading has it) and "Not covered", not
   // "Not covered by these checks".
   flow.paychecks.forEach((c, i) =>
@@ -401,11 +440,19 @@ export function flowLayout(
   }
 
   const nodeBottom = Math.max(0, ...nodes.map((x) => x.y + x.height));
-  for (const column of [0, 1, 2] as const) {
+  for (const column of [0, 2] as const) {
     placeLabels(
       nodes.filter((x) => x.column === column),
       nodeBottom,
     );
+  }
+  // Column 2's labels never need nudging: each is centred beside its node,
+  // or in the room made above a short one.
+  for (const node of nodes.filter((x) => x.column === 1)) {
+    node.labelY =
+      node.height < SHORT_NODE
+        ? node.y - 25
+        : node.y + node.height / 2 - TWO_LINE_BASELINE;
   }
 
   // Ribbons. Each source node hands out its value top-down in target order;
@@ -425,7 +472,7 @@ export function flowLayout(
     inUsed.set(to, (inUsed.get(to) ?? 0) + width);
     const y1 = y0 + width;
     const y3 = y2 + width;
-    const x0 = a.x + NODE_WIDTH;
+    const x0 = a.x + NODE_WIDTH + (a.column === 1 ? LABEL_GUTTER : 0);
     const x1 = b.x;
     const xm = (x0 + x1) / 2;
     links.push({
@@ -435,10 +482,8 @@ export function flowLayout(
       color,
       cents,
       label: `${a.label} to ${b.label}, ${formatCents(cents)}`,
-      // A ribbon's edges are symmetric cubics, so t = 0.5 lands at xm, halfway
-      // between each edge's ends.
-      midX: xm,
-      midY: (y0 + y1 + y2 + y3) / 4,
+      x0,
+      x1,
       d:
         `M${r1(x0)} ${r1(y0)} C${r1(xm)} ${r1(y0)} ${r1(xm)} ${r1(y2)} ${r1(x1)} ${r1(y2)} ` +
         `L${r1(x1)} ${r1(y3)} C${r1(xm)} ${r1(y3)} ${r1(xm)} ${r1(y1)} ${r1(x0)} ${r1(y1)} Z`,
@@ -477,9 +522,32 @@ function room(node: FlowNode): number {
   return node.lines === 1 ? ONE_LINE : TWO_LINES;
 }
 
+/** First baseline of a two-line label, above its centre (capitals to second baseline). */
+const TWO_LINE_BASELINE = 4;
+
 /** The label's vertical centre, from its first baseline. */
 function labelCenter(node: FlowNode): number {
-  return node.lines === 1 ? node.labelY - 4.5 : node.labelY + 2;
+  return node.lines === 1 ? node.labelY - 4.5 : node.labelY + TWO_LINE_BASELINE;
+}
+
+/** The hover amount's box: 24px tall, 4px clear of the node, 2px inside the chart. */
+const TAG_HEIGHT = 24;
+const TAG_GAP = 4;
+
+/**
+ * Where a hovered ribbon's amount goes: at the ribbon's end, just before the
+ * node it runs to. Its right edge is at `right`, so it stays over ribbons
+ * and never reaches a label. `y` is its centre, kept inside the chart.
+ */
+export function flowTag(
+  link: Pick<FlowLink, "x1" | "y2" | "y3">,
+  height: number,
+): { right: number; y: number } {
+  const edge = TAG_HEIGHT / 2 + 2;
+  return {
+    right: link.x1 - TAG_GAP,
+    y: Math.min(height - edge, Math.max(edge, (link.y2 + link.y3) / 2)),
+  };
 }
 
 /**
@@ -518,7 +586,7 @@ function placeLabels(column: FlowNode[], bottom: number) {
 
   column.forEach((node, i) => {
     const c = centers[i];
-    node.labelY = node.lines === 1 ? c + 4.5 : c - 2;
+    node.labelY = node.lines === 1 ? c + 4.5 : c - TWO_LINE_BASELINE;
     const nodeCenter = node.y + node.height / 2;
     if (Math.abs(c - nodeCenter) > 1) {
       node.leader =

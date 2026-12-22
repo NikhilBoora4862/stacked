@@ -16,13 +16,14 @@ import {
 } from "@/lib/dashboard";
 import { isDemoMode } from "@/lib/db";
 import { todayISO } from "@/lib/format";
-import { usePaySchedule, usePlans, useSubscriptions } from "@/lib/hooks";
+import { useBills, useDebts, usePaySchedule, usePlans, useSubscriptions } from "@/lib/hooks";
 import { upcomingPayDates } from "@/lib/schedule";
 import { CheckLink } from "./check-link";
 import { COMING_UP_ID, ComingUpCard } from "./coming-up-card";
 import { EmptyState } from "./empty-state";
 import { ImportCard } from "./import-card";
 import { DueTrendCard } from "./due-trend-card";
+import { LoansCard } from "./loans-card";
 import { PaycheckFlowCard } from "./paycheck-flow-card";
 import { PhoneDashboard } from "./phone-dashboard";
 import { PlansRingsCard } from "./plans-rings-card";
@@ -35,6 +36,8 @@ export function Dashboard() {
   const plans = usePlans();
   const schedule = usePaySchedule();
   const subs = useSubscriptions();
+  const debts = useDebts();
+  const bills = useBills();
   // Tablet and up get the desktop layout (Tailwind's md, 48rem).
   const wide = useMediaQuery("(min-width: 48rem)");
   // Plans that were active while the dashboard was showing: one paid off
@@ -50,15 +53,22 @@ export function Dashboard() {
     setHadPlansAtLoad(plans.length > 0);
   }
 
-  if (plans === undefined || schedule === undefined || subs === undefined) {
+  if (
+    plans === undefined ||
+    schedule === undefined ||
+    subs === undefined ||
+    debts === undefined ||
+    bills === undefined
+  ) {
     return <PageSkeleton />;
   }
-  if (plans.length === 0 && subs.length === 0 && !isDemoMode()) {
+  const others = subs.length + debts.length + bills.length;
+  if (plans.length === 0 && others === 0 && !isDemoMode()) {
     // A new visitor gets the landing page.
     return <Landing today={today} />;
   }
   if (plans.length === 0) {
-    // No plans (subscriptions only, or sample data with every plan
+    // No plans (subscriptions or loans only, or sample data with every plan
     // deleted): the plain empty state, with subscriptions beside it.
     return (
       <>
@@ -68,6 +78,7 @@ export function Dashboard() {
             <EmptyState reveal={hadPlansAtLoad === true} />
             <div className="flex flex-col gap-4">
               {subs.length > 0 && <SubscriptionsCard subs={subs} today={today} />}
+              {debts.length + bills.length > 0 && <LoansCard debts={debts} bills={bills} today={today} />}
               <ImportCard today={today} />
             </div>
           </div>
@@ -102,13 +113,20 @@ export function Dashboard() {
         {wide ? (
           <div className="flex flex-col gap-4">
             <StatTiles tiles={buildStatTiles(plans, today, schedule)} />
-            <PaycheckFlowCard items={plans} schedule={schedule} today={today} />
+            <PaycheckFlowCard
+              items={plans}
+              schedule={schedule}
+              debts={debts}
+              bills={bills}
+              today={today}
+            />
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(430px,100%),1fr))] items-start gap-4">
               <ComingUpCard groups={comingUp(plans, today)} today={today} />
               <div className="flex flex-col gap-4">
                 <DueTrendCard items={plans} today={today} />
                 <PlansRingsCard plans={progress} />
                 <SubscriptionsCard subs={subs} today={today} />
+                <LoansCard debts={debts} bills={bills} today={today} />
                 <ImportCard today={today} />
               </div>
             </div>
@@ -126,10 +144,23 @@ export function Dashboard() {
               from: schedule ? upcomingPayDates(schedule, today, 1)[0] : today,
             })}
             schedule={schedule}
+            flow={
+              schedule && (
+                <PaycheckFlowCard
+                  items={plans}
+                  schedule={schedule}
+                  debts={debts}
+                  bills={bills}
+                  today={today}
+                  className="mt-[18px]"
+                />
+              )
+            }
             trend={<DueTrendCard items={plans} today={today} className="mt-[18px]" />}
             subscriptions={
               <>
                 <SubscriptionsCard subs={subs} today={today} className="mt-[18px]" />
+                <LoansCard debts={debts} bills={bills} today={today} className="mt-[18px]" />
                 <ImportCard today={today} className="mt-[18px]" />
               </>
             }

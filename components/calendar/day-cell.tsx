@@ -7,7 +7,7 @@ import type { CalendarDay } from "@/lib/calendar";
 import { formatCents, formatCentsCompact, formatLongDate } from "@/lib/format";
 import { providerLabel } from "@/lib/plan-form";
 import { cn } from "@/lib/utils";
-import { ProviderDot } from "@/components/provider-colors";
+import { LoanDot, ProviderDot } from "@/components/provider-colors";
 
 const MAX_DOTS = 3;
 
@@ -27,11 +27,16 @@ export function DayCell({
   onSelect: () => void;
   onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
-  const { payments, unpaidCents } = day;
-  const hasPayments = payments.length > 0;
+  const { payments, due, unpaidCents } = day;
+  const count = payments.length + due.length;
+  const hasPayments = count > 0;
   const overdue = payments.some((p) => p.tone === "overdue");
-  const allPaid = hasPayments && payments.every((p) => p.tone === "paid");
-  const extra = payments.length - MAX_DOTS;
+  // Nothing left to pay that day. A day with only loans or bills behind it
+  // shows its amount, muted: there's no "paid" mark for those.
+  const settled = unpaidCents === 0;
+  const allPaid = settled && payments.length > 0;
+  const shownCents = settled ? due.reduce((sum, d) => sum + d.amountCents, 0) : unpaidCents;
+  const extra = count - MAX_DOTS;
   // Picked by the user (not selected on load): a ring spreads out once from
   // the day's center. The steady ring and aria-pressed carry the state.
   const justSelected = useJustBecame(selected);
@@ -86,6 +91,9 @@ export function DayCell({
               )}
             />
           ))}
+          {due.slice(0, Math.max(0, MAX_DOTS - payments.length)).map((d) => (
+            <LoanDot key={d.id} className={cn("ring-1 ring-surface md:size-2", settled && "opacity-40")} />
+          ))}
           {extra > 0 && (
             <span className="text-[11px] leading-none text-muted">
               +{extra}
@@ -99,13 +107,13 @@ export function DayCell({
           className={cn(
             "text-[11px] leading-tight font-semibold md:text-xs",
             overdue ? "text-red" : "text-ink",
-            allPaid && "text-muted",
+            settled && "text-muted",
           )}
         >
           {allPaid ? (
             <CheckIcon className="size-3" />
           ) : (
-            formatCentsCompact(unpaidCents)
+            formatCentsCompact(shownCents)
           )}
         </span>
       )}
@@ -116,7 +124,9 @@ export function DayCell({
 function dayLabel(day: CalendarDay, today: string): string {
   const date = formatLongDate(day.date, today);
   const n = day.payments.length;
-  if (n === 0) return `${date}, no payments`;
+  if (n + day.due.length === 0) return `${date}, no payments`;
+  const others = day.due.map((d) => `${d.name} ${formatCents(d.amountCents)}`);
+  if (n === 0) return `${date}, loans and bills: ${others.join(", ")}`;
   const providers = [
     ...new Set(day.payments.map((p) => providerLabel(p.provider))),
   ].join(", ");
@@ -125,5 +135,5 @@ function dayLabel(day: CalendarDay, today: string): string {
   const overdue = day.payments.some((p) => p.tone === "overdue")
     ? ", overdue"
     : "";
-  return `${date}, ${n} ${n === 1 ? "payment" : "payments"}, ${owed}${overdue}, ${providers}`;
+  return `${date}, ${n} ${n === 1 ? "payment" : "payments"}, ${owed}${overdue}, ${[providers, ...others].join(", ")}`;
 }

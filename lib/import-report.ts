@@ -1,4 +1,6 @@
+import type { DebtFormValues } from "./debt-form";
 import { formatDueDate } from "./format";
+import { loanPrefill, type LoanPayments } from "./lenders";
 import type { PlanFormValues } from "./plan-form";
 import type { SubscriptionFormValues } from "./subscription-form";
 import type { ISODate } from "./types";
@@ -26,16 +28,21 @@ export type AnyFinding =
   | Finding<PriceHike>
   | Finding<TrialConversion>
   | Finding<LookItem>
-  | Finding<BnplItem>;
+  | Finding<BnplItem>
+  | Finding<LoanPayments>;
 
 export type FindingAction =
   | { kind: "add-subscription"; values: SubscriptionFormValues }
   | { kind: "add-plan"; values: PlanFormValues }
+  | { kind: "add-loan"; values: DebtFormValues }
+  | { kind: "add-card"; values: DebtFormValues }
   | { kind: "mark-paid"; planId: string; index: number };
 
 export const ACTION_LABELS: Record<FindingAction["kind"], string> = {
   "add-subscription": "Add to Subscriptions",
   "add-plan": "Add this plan",
+  "add-loan": "Add this loan",
+  "add-card": "Add this card",
   "mark-paid": "Mark paid",
 };
 
@@ -63,6 +70,10 @@ export function findingAction(f: AnyFinding, report: Pick<WatchdogReport, "recur
       return b.kind === "matched"
         ? { kind: "mark-paid", planId: b.planId, index: b.index }
         : { kind: "add-plan", values: planPrefill(b, today) };
+    }
+    case "loans": {
+      const p = f.data as LoanPayments;
+      return { kind: p.type === "card" ? "add-card" : "add-loan", values: loanPrefill(p, today) };
     }
   }
 }

@@ -46,8 +46,8 @@ type Items = { plan: Plan; payments: Payment[] }[];
 
 /**
  * The phone dashboard (R5-Phone): the charcoal total card, a sideways row of
- * plan rings, what's due before payday, what's due by week, subscriptions,
- * and the coming payments by day.
+ * plan rings, what's due before payday, where the next two paychecks go,
+ * what's due by week, subscriptions, loans, and the coming payments by day.
  */
 export function PhoneDashboard({
   items,
@@ -58,6 +58,7 @@ export function PhoneDashboard({
   groups,
   schedule,
   subscriptions,
+  flow,
   trend,
   today,
 }: {
@@ -70,6 +71,8 @@ export function PhoneDashboard({
   schedule: PaySchedule | null;
   /** The subscriptions card, placed after what's due before payday. */
   subscriptions?: ReactNode;
+  /** The paycheck chart (bars at this width), after Before payday. */
+  flow?: ReactNode;
   /** What's due by week, placed before the subscriptions card. */
   trend?: ReactNode;
   today: ISODate;
@@ -88,6 +91,7 @@ export function PhoneDashboard({
       {schedule && (
         <BeforePaydayCard items={items} schedule={schedule} today={today} />
       )}
+      {flow}
       {trend}
       {subscriptions}
       <ComingUpList groups={groups} today={today} />

@@ -1,8 +1,11 @@
 import { addDaysISO, dayOfWeek } from "./dates";
 import type { BackupData } from "./backup";
+import { monthlyDate } from "./loans";
 import { paymentsForPlan } from "./plan-payments";
 import { generatePayments } from "./schedule";
 import type {
+  Bill,
+  Debt,
   Payment,
   PaymentStatusOverride,
   PaySchedule,
@@ -109,6 +112,91 @@ export function buildDemoData(today: string): BackupData {
       netPayCents: 115000,
     },
     subscriptions: demoSubscriptions(today),
+    ...demoLoansAndBills(today, day(daysToFriday)),
+  };
+}
+
+/**
+ * A mortgage on a small condo, a used car, a student loan, a credit card
+ * and three bills: what a young adult on this pay might have. Each is due
+ * once in the next two paychecks, placed so both checks cover them: the
+ * condo and the car insurance from the second, everything else from the
+ * first.
+ */
+export function demoLoansAndBills(today: string, payday: string): { debts: Debt[]; bills: Bill[] } {
+  const createdAt = `${addDaysISO(today, -60)}T12:00:00.000Z`;
+  const due = (offset: number) => addDaysISO(payday, offset);
+  const dayOf = (iso: string) => Number(iso.slice(8));
+  /** The start that puts a loan `made` payments in, the next on `next`. */
+  const loan = (next: string, made: number) => ({
+    startDate: monthlyDate(next, -(made + 1), 15),
+    paymentDay: dayOf(next),
+    monthlyExtras: [],
+    lumpSums: [],
+    createdAt,
+  });
+  const bill = (id: string, fields: Omit<Bill, "id" | "createdAt" | "frequency">): Bill => ({
+    id: `demo-bill-${id}`,
+    frequency: "monthly",
+    ...fields,
+    createdAt,
+  });
+  const card = due(6);
+  return {
+    debts: [
+      {
+        id: "demo-mortgage",
+        type: "mortgage",
+        name: "First condo",
+        lender: "Rocket Mortgage",
+        amountCents: 8_800_000,
+        aprPercent: 6.25,
+        termMonths: 360,
+        escrowCents: 13500,
+        pmiCents: 3800,
+        ...loan(due(17), 26),
+      },
+      {
+        id: "demo-car",
+        type: "auto",
+        name: "Honda Civic",
+        lender: "Ally Auto",
+        amountCents: 980_000,
+        aprPercent: 7.4,
+        termMonths: 60,
+        ...loan(due(2), 17),
+      },
+      {
+        id: "demo-student",
+        type: "student",
+        name: "Student loans",
+        lender: "Nelnet",
+        amountCents: 1_400_000,
+        aprPercent: 5.5,
+        termMonths: 120,
+        ...loan(due(9), 31),
+      },
+      {
+        id: "demo-card",
+        type: "card",
+        name: "Everyday card",
+        lender: "Chase",
+        amountCents: 142_000,
+        aprPercent: 23.9,
+        payment: { kind: "fixed", cents: 6000 },
+        // Entered five payments ago.
+        startDate: addDaysISO(monthlyDate(card, -6, dayOf(card)), 1),
+        paymentDay: dayOf(card),
+        monthlyExtras: [],
+        lumpSums: [],
+        createdAt,
+      },
+    ],
+    bills: [
+      bill("electric", { name: "Electric", amountCents: 6800, dueDate: due(4), category: "utilities" }),
+      bill("phone", { name: "Phone", amountCents: 5500, dueDate: due(11), category: "phone" }),
+      bill("insurance", { name: "Car insurance", amountCents: 11200, dueDate: due(20), category: "insurance" }),
+    ],
   };
 }
 

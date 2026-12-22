@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { addDaysISO, compareISO, toDate } from "./dates";
+import { dueItems, type DueItem } from "./debts";
 import {
   formatCents,
   formatDateRange,
@@ -8,14 +9,15 @@ import {
 } from "./format";
 import { PROVIDERS, providerLabel } from "./plan-form";
 import { paycheckCommitment } from "./schedule";
-import type { ISODate, PaySchedule, Payment, Plan, Provider } from "./types";
+import type { Bill, Debt, ISODate, PaySchedule, Payment, Plan, Provider } from "./types";
 
 /*
  * "Where your next paychecks go": the next `count` checks split into
  * Buy Now, Pay Later and what's left, and BNPL split by provider. Pure.
  * Each check's BNPL comes from paycheckCommitment, so overdue payments count
  * against the first check and payments due before the first payday are left
- * out, exactly as on the Paycheck page.
+ * out, exactly as on the Paycheck page. Loan payments, card payments and
+ * bills due in a check's window come after BNPL, as one amount.
  */
 
 export interface FlowPaycheck {
@@ -25,11 +27,23 @@ export interface FlowPaycheck {
   committedCents: number;
   /** The part of committedCents this check can cover. */
   bnplCents: number;
-  /** What's left of the check after BNPL. Never negative. */
+  /** Loans and bills due in this check's window. */
+  loansDueCents: number;
+  /** The part of loansDueCents this check can cover after BNPL. */
+  loansCents: number;
+  /** What's left of the check after BNPL, loans and bills. Never negative. */
   keptCents: number;
-  /** BNPL beyond this check's pay. */
+  /** BNPL, loans and bills beyond this check's pay. */
   shortfallCents: number;
   overdueCents: number;
+}
+
+/** One loan, card or bill, and what it takes from these checks. */
+export interface FlowLoan {
+  id: string;
+  name: string;
+  kind: DueItem["kind"];
+  cents: number;
 }
 
 export interface PaycheckFlow {
@@ -38,11 +52,15 @@ export interface PaycheckFlow {
   payCents: number;
   /** All BNPL due against the checks, shortfall included. */
   bnplCents: number;
+  /** All loans and bills due against the checks, shortfall included. */
+  loansCents: number;
   keptCents: number;
-  /** BNPL the checks can't cover. payCents + shortfallCents = bnplCents + keptCents. */
+  /** What the checks can't cover. payCents + shortfallCents = bnplCents + loansCents + keptCents. */
   shortfallCents: number;
   /** BNPL by provider, largest first; ties in PROVIDERS order. */
   byProvider: { provider: Provider; cents: number }[];
+  /** Loans and bills one by one, largest first. */
+  loans: FlowLoan[];
   /**
    * A plan being tried out on /check (`previewPlanId`): its share of the
    * BNPL, kept out of byProvider so the chart can draw it on its own.
@@ -60,23 +78,41 @@ export function paycheckFlow(
   schedule: PaySchedule,
   today: ISODate,
   count = 2,
-  { previewPlanId }: { previewPlanId?: string } = {},
+  {
+    previewPlanId,
+    debts = [],
+    bills = [],
+  }: { previewPlanId?: string; debts?: Debt[]; bills?: Bill[] } = {},
 ): PaycheckFlow {
   const all = items.flatMap((i) => i.payments);
   const commitments = paycheckCommitment(all, schedule, today, count);
   const first = commitments[0];
   const last = commitments[commitments.length - 1];
 
+  const due = dueItems(debts, bills, first.payDate, addDaysISO(last.nextPayDate, -1));
+  const loans = new Map<string, FlowLoan>();
+  for (const d of due) {
+    const id = `${d.kind}-${d.sourceId}`;
+    const cents = (loans.get(id)?.cents ?? 0) + d.amountCents;
+    loans.set(id, { id, name: d.name, kind: d.kind, cents });
+  }
+
   const paychecks = commitments.map((c): FlowPaycheck => {
     const net = schedule.netPayCents;
     const bnplCents = Math.min(c.committedCents, net);
+    const loansDueCents = due
+      .filter((d) => d.date >= c.payDate && d.date < c.nextPayDate)
+      .reduce((s, d) => s + d.amountCents, 0);
+    const loansCents = Math.min(loansDueCents, net - bnplCents);
     return {
       payDate: c.payDate,
       netPayCents: net,
       committedCents: c.committedCents,
       bnplCents,
-      keptCents: net - bnplCents,
-      shortfallCents: c.committedCents - bnplCents,
+      loansDueCents,
+      loansCents,
+      keptCents: net - bnplCents - loansCents,
+      shortfallCents: c.committedCents - bnplCents + loansDueCents - loansCents,
       overdueCents: c.overdueCents,
     };
   });
@@ -108,9 +144,11 @@ export function paycheckFlow(
     paychecks,
     payCents: sum("netPayCents"),
     bnplCents: sum("committedCents"),
+    loansCents: sum("loansDueCents"),
     keptCents: sum("keptCents"),
     shortfallCents: sum("shortfallCents"),
     byProvider,
+    loans: [...loans.values()].sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name)),
     previewCents: counted
       .filter((p) => previewPlanId !== undefined && p.planId === previewPlanId)
       .reduce((s, p) => s + p.amountCents, 0),
@@ -125,6 +163,11 @@ const listFormat = new Intl.ListFormat("en-US", {
   type: "conjunction",
 });
 
+/** "First condo $715.83, Honda Civic $195.90". */
+export function loanList(loans: FlowLoan[]): string {
+  return loans.map((l) => `${l.name} ${formatCents(l.cents)}`).join(", ");
+}
+
 /** One sentence with every number in the chart, for its aria-label. */
 export function flowSummary(flow: PaycheckFlow, today: ISODate): string {
   const n = flow.paychecks.length;
@@ -132,7 +175,7 @@ export function flowSummary(flow: PaycheckFlow, today: ISODate): string {
     flow.paychecks.map((c) => formatDueDate(c.payDate, today)),
   );
   const head = `Where your ${dates} ${n === 1 ? "paycheck goes" : "paychecks go"}`;
-  if (flow.bnplCents === 0) {
+  if (flow.bnplCents === 0 && flow.loansCents === 0) {
     return `${head}: nothing to Buy Now, Pay Later, so all ${formatCents(flow.payCents)} is left for you.`;
   }
   const providers = [
@@ -143,7 +186,16 @@ export function flowSummary(flow: PaycheckFlow, today: ISODate): string {
       ? [`${PREVIEW_LABEL.toLowerCase()} ${formatCents(flow.previewCents)}`]
       : []),
   ].join(", ");
-  let sentence = `${head}: ${formatCents(flow.bnplCents)} to Buy Now, Pay Later (${providers}) and ${formatCents(flow.keptCents)} left for you.`;
+  const parts = [
+    flow.bnplCents > 0
+      ? `${formatCents(flow.bnplCents)} to Buy Now, Pay Later (${providers})`
+      : "nothing to Buy Now, Pay Later",
+    ...(flow.loansCents > 0
+      ? [`${formatCents(flow.loansCents)} to loans and bills (${loanList(flow.loans)})`]
+      : []),
+    `${formatCents(flow.keptCents)} left for you`,
+  ];
+  let sentence = `${head}: ${listFormat.format(parts)}.`;
   if (flow.shortfallCents > 0) {
     sentence += ` That's ${formatCents(flow.shortfallCents)} more than ${
       n === 1 ? "this check" : "these checks"
@@ -201,6 +253,8 @@ export type FlowNodeKind =
   | "paycheck"
   | "shortfall"
   | "bnpl"
+  | "loans"
+  | "loans-out"
   | "kept"
   | "provider"
   | "preview"
@@ -211,10 +265,12 @@ export type FlowNodeKind =
  * "preview" (the plan being tried on /check) is drawn as an amber outline,
  * not filled.
  */
-export type FlowColor = "income" | "bnpl" | "shortfall" | "preview" | Provider;
+export type FlowColor = "income" | "bnpl" | "loans" | "shortfall" | "preview" | Provider;
 
 /** The /check plan's name in the chart. */
 export const PREVIEW_LABEL = "This purchase";
+/** Loan payments, card payments and bills, as one node. */
+export const LOANS_LABEL = "Loans & bills";
 
 export interface FlowNode {
   id: string;
@@ -237,6 +293,8 @@ export interface FlowNode {
   band?: { x: number; width: number };
   /** A short leader from the node to a label that had to move. */
   leader?: string;
+  /** What it's made of, for its name: "First condo $715.83, …". */
+  detail?: string;
 }
 
 export interface FlowLink {
@@ -302,7 +360,7 @@ export function flowFit(room: number): { width: number; stops: number[] } {
 
 /** One part of a paycheck's bar on phones, `share` percent of it. */
 export interface FlowBarPart {
-  kind: "bnpl" | "kept" | "shortfall";
+  kind: "bnpl" | "loans" | "kept" | "shortfall";
   label: string;
   cents: number;
   share: number;
@@ -310,13 +368,14 @@ export interface FlowBarPart {
 
 /**
  * A paycheck as one stacked bar, for phones: what goes to Buy Now, Pay
- * Later, what's yours, and anything the check can't cover, in the chart's
+ * Later, loans and bills, what's yours, and anything the check can't cover, in the chart's
  * words. The shares add up to 100; parts with nothing in them are left out.
  */
 export function flowBar(check: FlowPaycheck): FlowBarPart[] {
   const total = check.netPayCents + check.shortfallCents;
   const parts = [
     { kind: "bnpl", label: "Buy Now, Pay Later", cents: check.bnplCents },
+    { kind: "loans", label: LOANS_LABEL, cents: check.loansCents },
     { kind: "shortfall", label: "Not covered", cents: check.shortfallCents },
     { kind: "kept", label: "Yours to keep", cents: check.keptCents },
   ] as const;
@@ -416,7 +475,7 @@ export function flowLayout(
     });
   }
 
-  // Column 2: BNPL and what's kept.
+  // Column 2: BNPL, loans and bills, and what's kept.
   if (flow.bnplCents > 0) {
     add(1, GAP, {
       id: "bnpl",
@@ -425,6 +484,17 @@ export function flowLayout(
       cents: flow.bnplCents,
       label: "Buy Now, Pay Later",
       sublabel: flowShare(flow, flow.bnplCents),
+    });
+  }
+  if (flow.loansCents > 0) {
+    add(1, GAP, {
+      id: "loans",
+      kind: "loans",
+      color: "loans",
+      cents: flow.loansCents,
+      label: LOANS_LABEL,
+      sublabel: flowShare(flow, flow.loansCents),
+      detail: loanList(flow.loans),
     });
   }
   if (flow.keptCents > 0) {
@@ -459,9 +529,21 @@ export function flowLayout(
       sublabel: formatCents(flow.previewCents),
     });
   }
-  if (flow.keptCents > 0) {
-    const providersAbove = flow.byProvider.length > 0 || flow.previewCents > 0;
+  const providersAbove = flow.byProvider.length > 0 || flow.previewCents > 0;
+  if (flow.loansCents > 0) {
+    const n = flow.loans.length;
     add(2, providersAbove ? KEPT_OUT_GAP : 0, {
+      id: "loans-out",
+      kind: "loans-out",
+      color: "loans",
+      cents: flow.loansCents,
+      label: n === 1 ? flow.loans[0].name : `${n} loans and bills`,
+      sublabel: formatCents(flow.loansCents),
+      detail: loanList(flow.loans),
+    });
+  }
+  if (flow.keptCents > 0) {
+    add(2, providersAbove || flow.loansCents > 0 ? KEPT_OUT_GAP : 0, {
       id: "kept-out",
       kind: "kept-out",
       color: "income",
@@ -526,16 +608,21 @@ export function flowLayout(
     });
   };
 
-  // Paychecks into BNPL first (so BNPL fills in check order), then kept.
+  // Paychecks into BNPL first (so BNPL fills in check order), then loans
+  // and bills, then kept.
   flow.paychecks.forEach((c, i) => {
     link(`paycheck-${i}`, "bnpl", c.bnplCents, "bnpl");
+    link(`paycheck-${i}`, "loans", c.loansCents, "loans");
     link(`paycheck-${i}`, "kept", c.keptCents, "income");
   });
-  link("shortfall", "bnpl", flow.shortfallCents, "shortfall");
+  const covered = (key: "bnplCents" | "loansCents") => flow.paychecks.reduce((s, c) => s + c[key], 0);
+  link("shortfall", "bnpl", flow.bnplCents - covered("bnplCents"), "shortfall");
+  link("shortfall", "loans", flow.loansCents - covered("loansCents"), "shortfall");
   flow.byProvider.forEach((p) =>
     link("bnpl", `provider-${p.provider}`, p.cents, p.provider),
   );
   link("bnpl", "preview", flow.previewCents, "preview");
+  link("loans", "loans-out", flow.loansCents, "loans");
   link("kept", "kept-out", flow.keptCents, "income");
 
   const labelBottom = Math.max(
@@ -676,6 +763,6 @@ export function flowPath(
 }
 
 /** A node's name for screen readers, with its amount: "Afterpay, $105.00". */
-export function flowNodeLabel(node: Pick<FlowNode, "label" | "sublabel">): string {
-  return `${node.label}, ${node.sublabel}`;
+export function flowNodeLabel(node: Pick<FlowNode, "label" | "sublabel" | "detail">): string {
+  return `${node.label}, ${node.sublabel}${node.detail ? `: ${node.detail}` : ""}`;
 }

@@ -78,7 +78,8 @@ export function defaultDebtValues(today: ISODate, type: DebtType = "auto"): Debt
     amount: "",
     apr: "",
     term: USUAL_TERM[type],
-    startDate: today,
+    // Never guessed: a wrong one would give a wrong balance.
+    startDate: "",
     paymentDay: String(Number(today.slice(8))),
     escrow: "",
     pmi: "",

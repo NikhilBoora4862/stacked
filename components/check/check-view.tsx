@@ -21,7 +21,7 @@ import {
   formatSignedCents,
   todayISO,
 } from "@/lib/format";
-import { usePaySchedule, usePlans, useSubscriptions } from "@/lib/hooks";
+import { useBills, useDebts, usePaySchedule, usePlans, useSubscriptions } from "@/lib/hooks";
 import {
   MONTHLY_MAX_INSTALLMENTS,
   MONTHLY_MIN_INSTALLMENTS,
@@ -64,6 +64,8 @@ export function CheckView() {
   const plans = usePlans();
   const schedule = usePaySchedule();
   const subs = useSubscriptions();
+  const debts = useDebts();
+  const bills = useBills();
   const [values, setValues] = useState<CheckFormValues>(
     () => loadCheckDraft() ?? defaultCheckValues(today),
   );
@@ -254,6 +256,8 @@ export function CheckView() {
         schedule={schedule}
         today={today}
         previewPlanId={PREVIEW_PLAN_ID}
+        debts={debts}
+        bills={bills}
       />
 
       <WeekBars weeks={sim.weeks} today={today} />

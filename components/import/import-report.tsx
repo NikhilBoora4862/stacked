@@ -16,7 +16,7 @@ import type { ISODate } from "@/lib/types";
 import { reportSummary, SECTION_TITLES, type FindingSection, type WatchdogReport } from "@/lib/watchdog";
 
 /** The sections, in the order the report shows them. */
-const ORDER: FindingSection[] = ["untracked", "hikes", "trials", "look", "bnpl"];
+const ORDER: FindingSection[] = ["untracked", "hikes", "trials", "look", "bnpl", "loans"];
 
 /**
  * The report: a summary line, then each section in order. Each finding

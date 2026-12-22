@@ -12,6 +12,7 @@ import { SAVE_FAILED } from "@/lib/messages";
 import { providerLabel } from "@/lib/plan-form";
 import { cn } from "@/lib/utils";
 import { DrawCheck } from "@/components/draw-check";
+import { DueItemRow } from "./due-item-row";
 
 /**
  * The payments on one day, next to the day: each with its amount and Mark
@@ -65,6 +66,9 @@ function DayPayments({ day, today }: { day: CalendarDay; today: string }) {
       <ul className="divide-y divide-line">
         {day.payments.map((p) => (
           <PopoverRow key={p.payment.id} item={p} />
+        ))}
+        {day.due.map((d) => (
+          <DueItemRow key={d.id} item={d} compact />
         ))}
       </ul>
     </>

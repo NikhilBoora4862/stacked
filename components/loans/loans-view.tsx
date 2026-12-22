@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LoadingSkeleton } from "@/components/browser-only";
-import { StatTilesLoans } from "./loan-tiles";
 import { LoansIcon, PlusIcon } from "@/components/icons";
 import { PLUS } from "@/components/layout/add-plan-button";
 import { useIdleOrNow } from "@/components/lazy";
@@ -12,12 +11,14 @@ import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { sortDebts, summarizeDebt } from "@/lib/debts";
 import { todayISO } from "@/lib/format";
-import { useBills, useDebts } from "@/lib/hooks";
+import { useBills, useDebts, usePlans, type PlanWithPayments } from "@/lib/hooks";
 import type { Bill, Debt, ISODate } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BillsSection } from "./bills-section";
 import { DebtCard } from "./debt-card";
 import { EstimateNote } from "./estimate-note";
+import { StatTilesLoans } from "./loan-tiles";
+import { PayoffPlanner } from "./payoff-planner";
 
 const DebtSheet = dynamic(() => import("./loan-sheets").then((m) => m.DebtSheet), { ssr: false });
 const BillSheet = dynamic(() => import("./loan-sheets").then((m) => m.BillSheet), { ssr: false });
@@ -25,12 +26,23 @@ const BillSheet = dynamic(() => import("./loan-sheets").then((m) => m.BillSheet)
 export function LoansView() {
   const debts = useDebts();
   const bills = useBills();
+  const plans = usePlans();
   const [today] = useState(() => todayISO());
-  if (debts === undefined || bills === undefined) return <LoadingSkeleton />;
-  return <LoadedLoans debts={debts} bills={bills} today={today} />;
+  if (debts === undefined || bills === undefined || plans === undefined) return <LoadingSkeleton />;
+  return <LoadedLoans debts={debts} bills={bills} plans={plans} today={today} />;
 }
 
-function LoadedLoans({ debts, bills, today }: { debts: Debt[]; bills: Bill[]; today: ISODate }) {
+function LoadedLoans({
+  debts,
+  bills,
+  plans,
+  today,
+}: {
+  debts: Debt[];
+  bills: Bill[];
+  plans: PlanWithPayments[];
+  today: ISODate;
+}) {
   const [addingDebt, setAddingDebt] = useState(false);
   // null = closed, "new" = Add, or the one being edited.
   const [billSheet, setBillSheet] = useState<Bill | "new" | null>(null);
@@ -89,6 +101,7 @@ function LoadedLoans({ debts, bills, today }: { debts: Debt[]; bills: Bill[]; to
             </ul>
             <EstimateNote className="mt-3" />
           </section>
+          <PayoffPlanner debts={debts} plans={plans} today={today} />
         </>
       )}
 

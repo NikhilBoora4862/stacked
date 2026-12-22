@@ -263,7 +263,7 @@ export function DataView() {
           </h2>
           <p className="mt-1 text-sm text-muted">
             Downloads a calendar file (.ics) with every unpaid payment and the
-            next year of subscription renewals, each with a reminder the day
+            next year of subscription renewals, loan payments and bills, each with a reminder the day
             before. It&apos;s made on this device; nothing is sent anywhere.
           </p>
           <AddToCalendar className="pt-4" buttonClassName="w-full md:w-auto" />

@@ -18,6 +18,7 @@ import type { ISODate, Provider } from "./types";
  * - Bluewave Studio, $1.49 once: a small charge from somewhere new.
  * - A $29.00 late fee.
  * - Klarna for Zara, $24.75 every two weeks: no plan has it.
+ * - Upstart, $118.40 a month: a loan payment.
  * - When one of your plans has a payment due in the last 6 weeks that isn't
  *   marked paid, a charge for that payment: one to mark paid.
  * - Coffee, a card payment and a refund, which aren't checked but are counted.
@@ -92,6 +93,8 @@ export function sampleStatementCsv(today: ISODate, plans: WatchdogPlan[] = []): 
   rows.push({ date: day(-20), description: "LATE FEE", category: "Fees & Adjustments", type: "Fee", cents: 2900 });
 
   for (const o of [-30, -16, -2]) charge(day(o), "KLARNA* ZARA", 2475);
+
+  for (const o of [-139, -109, -78, -48, -17]) charge(day(o), "UPSTART NETWORK PAYMENT", 11840, "Bills & Utilities");
 
   const due = samplePlanPayment(plans, today);
   if (due) {

@@ -16,7 +16,7 @@ import {
 } from "@/lib/calendar";
 import { todayISO } from "@/lib/format";
 import { MOTION_EASING, motionDuration } from "@/lib/motion";
-import { usePlans } from "@/lib/hooks";
+import { useBills, useDebts, usePlans } from "@/lib/hooks";
 import type { ISODate } from "@/lib/types";
 import { DayDetail } from "./day-detail";
 import { MonthGrid } from "./month-grid";
@@ -68,9 +68,11 @@ export function CalendarView() {
   }, [anchor]);
 
   const plans = usePlans();
-  if (plans === undefined) return <LoadingSkeleton />;
+  const debts = useDebts();
+  const bills = useBills();
+  if (plans === undefined || debts === undefined || bills === undefined) return <LoadingSkeleton />;
 
-  const month = buildCalendarMonth(plans, anchor, today);
+  const month = buildCalendarMonth(plans, anchor, today, { debts, bills });
   const week = month.weeks.find((w) => w.days.some((d) => d.date === selected));
   const day = week?.days.find((d) => d.date === selected);
 
@@ -115,6 +117,7 @@ export function CalendarView() {
             <div className="px-2">
               <ProviderLegend
                 providers={[...new Set(plans.map((p) => p.plan.provider))]}
+                loans={debts.length + bills.length > 0}
               />
             </div>
           </div>

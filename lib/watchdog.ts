@@ -1,10 +1,11 @@
 import { addDaysISO, addMonthsISO, compareISO, daysBetweenISO } from "./dates";
 import { formatCents, formatDueDate } from "./format";
+import { findLoanPayments, isKnownDebt, lenderPayment, type LoanPayments } from "./lenders";
 import { bnplCharge, feeKind, FEE_LABELS, merchantKey, sameMerchant, type BnplProvider, type FeeKind } from "./merchants";
 import { applyProviderPreset, centsToDollarInput, defaultFormValues, providerLabel, type PlanFormValues } from "./plan-form";
 import type { StatementTransaction } from "./statement";
 import { defaultSubscriptionValues, type SubscriptionFormValues } from "./subscription-form";
-import type { BillingCycle, ISODate, Payment, Plan, Subscription, SubscriptionCategory } from "./types";
+import type { BillingCycle, Debt, ISODate, Payment, Plan, Subscription, SubscriptionCategory } from "./types";
 
 /*
  * Money Watchdog: what a statement says that the user may want to know.
@@ -12,7 +13,7 @@ import type { BillingCycle, ISODate, Payment, Plan, Subscription, SubscriptionCa
  * user's subscriptions and plans, and what they've dismissed. Integer
  * cents and YYYY-MM-DD dates throughout.
  *
- * Five kinds of finding, in the order the report shows them:
+ * Six kinds of finding, in the order the report shows them:
  *   1. Subscriptions you aren't tracking: a recurring charge that doesn't
  *      match any subscription in Stacked.
  *   2. Price went up: a recurring charge whose latest price is higher.
@@ -20,6 +21,8 @@ import type { BillingCycle, ISODate, Payment, Plan, Subscription, SubscriptionCa
  *   4. Worth a look: duplicates, an unusually large amount, a small charge
  *      from a merchant seen only once, and bank fees.
  *   5. Buy Now, Pay Later payments, matched to a plan's installment or not.
+ *   6. Loan and card payments, by lender, not on the Loans page yet. Their
+ *      rows are left out of everything above.
  *
  * The words are facts: what was charged, when, how often. Never a
  * judgment (tested against a list of words that aren't allowed).
@@ -89,6 +92,8 @@ export interface WatchdogInput {
   transactions: StatementTransaction[];
   subscriptions: Subscription[];
   plans: WatchdogPlan[];
+  /** Loans and cards already in Stacked. */
+  debts?: Debt[];
   /** Ids of findings the user said are normal. */
   dismissed: Iterable<string>;
   today: ISODate;
@@ -650,7 +655,7 @@ export function findBnpl(transactions: StatementTransaction[], plans: WatchdogPl
 // Findings and the report
 // ---------------------------------------------------------------------------
 
-export type FindingSection = "untracked" | "hikes" | "trials" | "look" | "bnpl";
+export type FindingSection = "untracked" | "hikes" | "trials" | "look" | "bnpl" | "loans";
 
 export interface Finding<T> {
   /** Stable across imports: what "This is normal" stores. */
@@ -673,6 +678,7 @@ export interface WatchdogReport {
   trials: Finding<TrialConversion>[];
   look: Finding<LookItem>[];
   bnpl: Finding<BnplItem>[];
+  loans: Finding<LoanPayments>[];
   /** Every recurring charge found, tracked or not. */
   recurring: RecurringCharge[];
   untrackedMonthlyCents: number;
@@ -825,11 +831,30 @@ function bnplFinding(item: BnplItem, today: ISODate): Finding<BnplItem> {
   };
 }
 
+function loanFinding(p: LoanPayments, today: ISODate): Finding<LoanPayments> {
+  const n = p.payments.length;
+  const last = p.payments.at(-1)!;
+  return {
+    id: `loan:${p.type}:${merchantKey(p.lender)}${p.type === "card" ? "" : `:${p.latestCents}`}`,
+    section: "loans",
+    title: p.type === "card" ? `${p.lender}, credit card` : p.lender,
+    detail: formatCents(p.latestCents),
+    sentence:
+      n === 1
+        ? `${formatCents(p.latestCents)} paid on ${day(last.date, today)}. It isn't on your Loans page.`
+        : `Paid ${times(n)} since ${day(p.payments[0].date, today)}, most recently ${formatCents(p.latestCents)} on ${day(last.date, today)}. It isn't on your Loans page.`,
+    date: last.date,
+    data: p,
+  };
+}
+
 const newestFirst = <T>(a: Finding<T>, b: Finding<T>) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title);
 
 /** Everything the statements say, minus what the user called normal. */
 export function buildReport(input: WatchdogInput): WatchdogReport {
-  const { transactions, subscriptions, plans, today } = input;
+  const { subscriptions, plans, today } = input;
+  // Loan and card payments are their own section, never a "subscription".
+  const transactions = input.transactions.filter((t) => !lenderPayment(t));
   const dismissed = new Set(input.dismissed);
   let dismissedCount = 0;
   const keep = <T>(f: Finding<T>) => {
@@ -875,13 +900,21 @@ export function buildReport(input: WatchdogInput): WatchdogReport {
     .filter(keep)
     .sort(newestFirst);
 
-  const dates = transactions.map((t) => t.date).sort();
+  const paid = findLoanPayments(input.transactions);
+  const loans = paid
+    .filter((p) => !isKnownDebt(p, input.debts ?? [], paid))
+    .map((p) => loanFinding(p, today))
+    .filter(keep)
+    .sort(newestFirst);
+
+  const dates = input.transactions.map((t) => t.date).sort();
   return {
     untracked,
     hikes,
     trials,
     look,
     bnpl,
+    loans,
     recurring,
     untrackedMonthlyCents: untracked.reduce((s, f) => s + monthlyEquivalent(f.data.latestCents, f.data.cadence), 0),
     hikesYearlyCents: hikes.reduce((s, f) => s + f.data.addedPerYearCents, 0),
@@ -893,7 +926,7 @@ export function buildReport(input: WatchdogInput): WatchdogReport {
 
 /** How many findings the report shows. */
 export function findingCount(r: WatchdogReport): number {
-  return r.untracked.length + r.hikes.length + r.trials.length + r.look.length + r.bnpl.length;
+  return r.untracked.length + r.hikes.length + r.trials.length + r.look.length + r.bnpl.length + r.loans.length;
 }
 
 /**
@@ -911,6 +944,9 @@ export function reportSummary(r: WatchdogReport): string {
   if (r.hikes.length > 0) {
     parts.push(`Price ${r.hikes.length === 1 ? "hike adds" : "hikes add"} ${formatCents(r.hikesYearlyCents)} a year.`);
   }
+  if (r.loans.length > 0) {
+    parts.push(`${r.loans.length} ${r.loans.length === 1 ? "loan or card isn't" : "loans or cards aren't"} on your Loans page.`);
+  }
   return parts.join(" ");
 }
 
@@ -920,6 +956,7 @@ export const SECTION_TITLES: Record<FindingSection, string> = {
   trials: "Trials that turned into charges",
   look: "Worth a look",
   bnpl: "Buy Now, Pay Later payments",
+  loans: "Loan and card payments",
 };
 
 // ---------------------------------------------------------------------------

@@ -37,10 +37,10 @@ export function StatTilesLoans({
       </Tile>
       <Tile
         href="#debts"
-        label="Payments"
+        label="Monthly"
         chip={{ className: CHIP, icon: <RepeatIcon {...ICON} /> }}
         valueClassName={VALUE}
-        context="A month, extra included"
+        context="Payments, extra included"
       >
         <Money cents={t.monthlyCents} countUp="loans-monthly" />
       </Tile>

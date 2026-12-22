@@ -16,7 +16,7 @@ const calendarTools = () =>
 
 /**
  * "Add to calendar": builds an .ics file of every unpaid payment and the
- * coming year's subscription renewals from what's stored in this browser,
+ * coming year's subscription renewals, loan payments and bills from what's stored in this browser,
  * and downloads it. Nothing is sent anywhere. On /calendar and Your data.
  */
 export function AddToCalendar({
@@ -45,6 +45,8 @@ export function AddToCalendar({
       const events = ics.calendarEvents({
         items,
         subscriptions: data.subscriptions ?? [],
+        debts: data.debts ?? [],
+        bills: data.bills ?? [],
         today,
       });
       if (reminder) events.push(ics.importReminderEvent(today));

@@ -1,13 +1,14 @@
 import { addDaysISO, addMonthsISO } from "./dates";
+import { dueItems, ESTIMATE_NOTE, yearAhead } from "./debts";
 import { formatCents } from "./format";
 import { CALENDAR_EXPORT_NOTE } from "./messages";
 import { providerLabel } from "./plan-form";
 import { formatPrice, upcomingRenewals } from "./subscriptions";
-import type { ISODate, Payment, Plan, Subscription } from "./types";
+import type { Bill, Debt, ISODate, Payment, Plan, Subscription } from "./types";
 
 /*
  * "Add to calendar": an iCalendar file (RFC 5545) of every unpaid payment
- * and the coming year's subscription renewals, built on the device and
+ * and the coming year's subscription renewals, loan payments and bills, built on the device and
  * downloaded. Pure: the caller passes `today` and the export time.
  *
  * - Lines end in CRLF and are folded at 75 octets (UTF-8 bytes, never
@@ -32,7 +33,7 @@ const ALARM_HOUR = 9;
 const EXPORT_AGAIN_NOTE = CALENDAR_EXPORT_NOTE;
 
 export const NOTHING_TO_EXPORT =
-  "Nothing to add: no unpaid payments and no renewals in the next year.";
+  "Nothing to add: no unpaid payments, and no renewals, loan payments or bills in the next year.";
 
 /** "Downloaded 14 events. Open the file to add them to your calendar." */
 export function exportedMessage(count: number): string {
@@ -160,6 +161,13 @@ export function trialEndUid(subscriptionId: string, date: ISODate): string {
   return `trial-${subscriptionId}-${icsDate(date)}@${UID_DOMAIN}`;
 }
 
+/** The UID of one loan payment, card payment or bill. */
+export function dueUid(kind: "debt" | "bill", id: string, date: ISODate): string {
+  return `${kind}-${id}-${icsDate(date)}@${UID_DOMAIN}`;
+}
+
+const DUE_LABEL = { loan: "Loan", card: "Card", bill: "Bill" } as const;
+
 /** A trial's end gets its reminder 2 days before: time to cancel. */
 export const TRIAL_ALARM_DAYS = 2;
 
@@ -167,15 +175,20 @@ export const TRIAL_ALARM_DAYS = 2;
  * One event per unpaid installment ("Klarna · Nike $35.00"), per free
  * trial ending ("Trial ends · Disney+ $13.99", reminder 2 days before) and
  * per other subscription renewal in the next year ("Subscription · Netflix
- * $15.49"), by date, then UID.
+ * $15.49"), per loan or card payment and per bill in the next year ("Loan ·
+ * Honda Civic $196.00", "Bill · Electric $68.00"), by date, then UID.
  */
 export function calendarEvents({
   items,
   subscriptions,
+  debts = [],
+  bills = [],
   today,
 }: {
   items: { plan: Plan; payments: Payment[] }[];
   subscriptions: Subscription[];
+  debts?: Debt[];
+  bills?: Bill[];
   today: ISODate;
 }): IcsEvent[] {
   const events: IcsEvent[] = [];
@@ -213,6 +226,18 @@ export function calendarEvents({
       date: r.date,
       summary: `Subscription · ${sub.name} ${formatCents(r.amountCents)}`,
       description: `${sub.name} renews, ${formatCents(r.amountCents)}.\n${EXPORT_AGAIN_NOTE}`,
+      alarmDaysBefore: 1,
+    });
+  }
+  for (const d of dueItems(debts, bills, today, yearAhead(today))) {
+    const amount = formatCents(d.amountCents);
+    events.push({
+      uid: dueUid(d.kind === "bill" ? "bill" : "debt", d.sourceId, d.date),
+      date: d.date,
+      summary: `${DUE_LABEL[d.kind]} · ${d.name} ${amount}`,
+      description: `${
+        d.kind === "bill" ? `${d.name} is due, ${amount}.` : `${d.name} payment, ${amount}, an estimate. ${ESTIMATE_NOTE}`
+      }\n${EXPORT_AGAIN_NOTE}`,
       alarmDaysBefore: 1,
     });
   }
@@ -259,6 +284,8 @@ export function serializeCalendar(events: IcsEvent[], now: Date): string {
 export function buildCalendar(input: {
   items: { plan: Plan; payments: Payment[] }[];
   subscriptions: Subscription[];
+  debts?: Debt[];
+  bills?: Bill[];
   today: ISODate;
   now: Date;
   /** Add the monthly "Import your statement" reminder. */

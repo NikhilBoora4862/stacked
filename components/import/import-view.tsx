@@ -14,7 +14,8 @@ import { showToast, showUndoToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { isDemoMode } from "@/lib/db";
 import { todayISO } from "@/lib/format";
-import { useDismissedIds, usePlans, useSubscriptions, useTransactions } from "@/lib/hooks";
+import { useDebts, useDismissedIds, usePlans, useSubscriptions, useTransactions } from "@/lib/hooks";
+import type { DebtFormValues } from "@/lib/debt-form";
 import { saveImportPlan } from "@/lib/import-draft";
 import type { AnyFinding, FindingAction } from "@/lib/import-report";
 import { saveLastImport } from "@/lib/last-import";
@@ -36,6 +37,9 @@ const SubscriptionSheet = dynamic(
   () => import("@/components/subscriptions/subscription-sheets").then((m) => m.SubscriptionSheet),
   { ssr: false },
 );
+const DebtSheet = dynamic(() => import("@/components/loans/loan-sheets").then((m) => m.DebtSheet), {
+  ssr: false,
+});
 
 const BANKS = "Chase, Bank of America, Capital One, Amex, Discover, Wells Fargo, Citi and Apple Card";
 
@@ -57,6 +61,7 @@ export function ImportView() {
   const transactions = useTransactions();
   const subs = useSubscriptions();
   const plans = usePlans();
+  const debts = useDebts();
   const dismissed = useDismissedIds();
 
   const [busy, setBusy] = useState(false);
@@ -67,6 +72,8 @@ export function ImportView() {
   const [sample, setSample] = useState<Sample | null>(null);
   const [adding, setAdding] = useState<SubscriptionFormValues | null>(null);
   const loadSheet = useIdleOrNow(adding !== null);
+  const [addingDebt, setAddingDebt] = useState<DebtFormValues | null>(null);
+  const loadDebtSheet = useIdleOrNow(addingDebt !== null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   // The reader's code loads while the page is idle, so reading a
@@ -74,7 +81,7 @@ export function ImportView() {
   useEffect(() => whenIdle(warmStatementReader), []);
 
   const report = useMemo(() => {
-    if (!subs || !plans || !dismissed) return undefined;
+    if (!subs || !plans || !debts || !dismissed) return undefined;
     const source = sample ? sample.transactions : transactions;
     if (!source || source.length === 0) return null;
     return buildReport({
@@ -82,10 +89,11 @@ export function ImportView() {
       subscriptions: subs,
       // The made-up statement isn't checked against real plans.
       plans: sample && !demo ? [] : plans,
+      debts,
       dismissed: sample ? sample.dismissed : dismissed,
       today,
     });
-  }, [sample, transactions, subs, plans, dismissed, demo, today]);
+  }, [sample, transactions, subs, plans, debts, dismissed, demo, today]);
 
   /** Stores what was read and says so. */
   async function store(read: StatementTransaction[], lines: string[]) {
@@ -171,6 +179,7 @@ export function ImportView() {
   async function onAction(action: FindingAction) {
     try {
       if (action.kind === "add-subscription") setAdding(action.values);
+      else if (action.kind === "add-loan" || action.kind === "add-card") setAddingDebt(action.values);
       else if (action.kind === "add-plan") {
         saveImportPlan(action.values);
         navigateWithTransition("/plans/new?from=import", router);
@@ -202,7 +211,8 @@ export function ImportView() {
       <p className="max-w-2xl text-sm text-muted">
         Import a CSV statement from your bank or card to find subscriptions
         you aren&apos;t tracking, price rises, free trials that turned into
-        charges, fees and Buy Now, Pay Later payments.
+        charges, fees, Buy Now, Pay Later payments, and loans and cards you
+        pay.
       </p>
 
       <section aria-labelledby="drop-title" className="surface p-5 lg:p-[22px]">
@@ -309,6 +319,15 @@ export function ImportView() {
         </p>
       )}
 
+      {loadDebtSheet && (
+        <DebtSheet
+          open={addingDebt !== null}
+          onOpenChange={(open) => !open && setAddingDebt(null)}
+          editing={null}
+          initialValues={addingDebt ?? undefined}
+          today={today}
+        />
+      )}
       {loadSheet && (
         <SubscriptionSheet
           open={adding !== null}

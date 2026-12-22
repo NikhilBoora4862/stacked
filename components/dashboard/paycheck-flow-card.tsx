@@ -17,16 +17,19 @@ import {
   flowShare,
   flowSummary,
   flowTag,
+  LOANS_LABEL,
   paycheckFlow,
   PREVIEW_LABEL,
   type FlowBarPart,
   type FlowColor,
   type FlowFocus,
   type FlowNode,
+  type FlowLayout,
+  type FlowLoan,
   type PaycheckFlow,
 } from "@/lib/paycheck-flow";
 import { providerLabel } from "@/lib/plan-form";
-import type { ISODate, PaySchedule, Payment, Plan } from "@/lib/types";
+import type { Bill, Debt, ISODate, PaySchedule, Payment, Plan } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** The CSS variable behind each colour key (see globals.css). */
@@ -36,6 +39,8 @@ function colorVar(color: FlowColor): string {
       return "var(--flow-income)";
     case "bnpl":
       return "var(--flow-bnpl)";
+    case "loans":
+      return "var(--flow-loans)";
     case "shortfall":
       return "var(--red)";
     case "preview":
@@ -82,8 +87,8 @@ function useElementWidth<T extends HTMLElement>(fallback: number) {
 }
 
 /**
- * "Where your next two paychecks go": paychecks → BNPL and kept → each
- * provider and everything else, drawn as plain SVG. The SVG is labelled with
+ * "Where your next two paychecks go": paychecks → BNPL, loans and bills,
+ * and kept → each provider and everything else, drawn as plain SVG. The SVG is labelled with
  * a one-sentence summary, and a visually hidden table repeats every number.
  * Under 640px it's a bar for each paycheck and a list instead (FlowBars).
  */
@@ -92,10 +97,15 @@ export function PaycheckFlowCard({
   schedule,
   today,
   previewPlanId,
+  debts,
+  bills,
   className,
 }: {
   items: { plan: Plan; payments: Payment[] }[];
   schedule: PaySchedule | null;
+  /** Loans, cards and bills: one node, "Loans & bills", when any is due. */
+  debts?: Debt[];
+  bills?: Bill[];
   today: ISODate;
   /**
    * Preview mode (/check): `items` includes a plan that isn't saved, with
@@ -127,10 +137,11 @@ export function PaycheckFlowCard({
       </section>
     );
   }
+  const flow = paycheckFlow(items, schedule, today, 2, { previewPlanId, debts, bills });
   if (!roomy) {
     return (
       <FlowBars
-        flow={paycheckFlow(items, schedule, today, 2, { previewPlanId })}
+        flow={flow}
         today={today}
         className={className}
       />
@@ -138,10 +149,8 @@ export function PaycheckFlowCard({
   }
   return (
     <FlowChart
-      items={items}
-      schedule={schedule}
+      flow={flow}
       today={today}
-      previewPlanId={previewPlanId}
       className={className}
     />
   );
@@ -150,6 +159,7 @@ export function PaycheckFlowCard({
 /** The bar's and the list's colours, the chart's own. */
 const PART_COLOR: Record<FlowBarPart["kind"], FlowColor> = {
   bnpl: "bnpl",
+  loans: "loans",
   kept: "income",
   shortfall: "shortfall",
 };
@@ -184,7 +194,8 @@ function FlowRow({
 
 /**
  * The same money on a phone, where the chart doesn't fit: each paycheck as
- * one stacked bar with its amounts, then each provider, then what's left.
+ * one stacked bar with its amounts, then each provider, each loan and
+ * bill, then what's left.
  * Everything shows at once and nothing scrolls sideways. The bars are
  * decoration; the lists say every number.
  */
@@ -265,6 +276,22 @@ function FlowBars({
         </div>
       )}
 
+      {flow.loansCents > 0 && (
+        <div className="mt-5 border-t border-line pt-4">
+          <h3 className="flex items-baseline justify-between gap-3 text-sm font-bold">
+            {LOANS_LABEL}
+            <span className="font-medium text-muted tabular-nums">
+              {flowShare(flow, flow.loansCents)}
+            </span>
+          </h3>
+          <dl className="mt-2.5 space-y-1.5">
+            {flow.loans.map((l) => (
+              <FlowRow key={l.id} color="loans" label={l.name} amount={formatCents(l.cents)} />
+            ))}
+          </dl>
+        </div>
+      )}
+
       <dl className="mt-4 border-t border-line pt-4">
         <FlowRow
           color="income"
@@ -278,16 +305,12 @@ function FlowBars({
 }
 
 function FlowChart({
-  items,
-  schedule,
+  flow,
   today,
-  previewPlanId,
   className,
 }: {
-  items: { plan: Plan; payments: Payment[] }[];
-  schedule: PaySchedule;
+  flow: PaycheckFlow;
   today: ISODate;
-  previewPlanId?: string;
   className?: string;
 }) {
   // The chart is drawn 1:1 at the card's width: a wider card spreads the
@@ -296,7 +319,6 @@ function FlowChart({
   // (flowFit).
   const [regionRef, regionWidth] =
     useElementWidth<HTMLDivElement>(FLOW_DESIGN_WIDTH);
-  const flow = paycheckFlow(items, schedule, today, 2, { previewPlanId });
   const fit = flowFit(regionWidth);
   const layout = flowLayout(flow, today, fit.width);
   const hasShortfall = flow.shortfallCents > 0;
@@ -426,6 +448,9 @@ function FlowChart({
               {formatCents(active.cents)}
             </span>
           )}
+          {focus && LOAN_ITEMS.has(focus.id) && (
+            <LoanBreakdown loans={flow.loans} layout={layout} />
+          )}
         </div>
       </div>
 
@@ -440,6 +465,7 @@ function FlowChart({
               <th scope="col">Paycheck</th>
               <th scope="col">Take-home pay</th>
               <th scope="col">Buy Now, Pay Later</th>
+              {flow.loansCents > 0 && <th scope="col">Loans and bills</th>}
               <th scope="col">Left for you</th>
               {hasShortfall && <th scope="col">More than the check</th>}
             </tr>
@@ -450,6 +476,7 @@ function FlowChart({
                 <th scope="row">{formatDueDate(c.payDate, today)}</th>
                 <td>{formatCents(c.netPayCents)}</td>
                 <td>{formatCents(c.committedCents)}</td>
+                {flow.loansCents > 0 && <td>{formatCents(c.loansDueCents)}</td>}
                 <td>{formatCents(c.keptCents)}</td>
                 {hasShortfall && <td>{formatCents(c.shortfallCents)}</td>}
               </tr>
@@ -460,6 +487,7 @@ function FlowChart({
               <th scope="row">Total</th>
               <td>{formatCents(flow.payCents)}</td>
               <td>{formatCents(flow.bnplCents)}</td>
+              {flow.loansCents > 0 && <td>{formatCents(flow.loansCents)}</td>}
               <td>{formatCents(flow.keptCents)}</td>
               {hasShortfall && <td>{formatCents(flow.shortfallCents)}</td>}
             </tr>
@@ -490,8 +518,64 @@ function FlowChart({
             </tbody>
           </table>
         )}
+        {flow.loansCents > 0 && (
+          <table>
+            <caption>Loans and bills from these checks</caption>
+            <thead>
+              <tr>
+                <th scope="col">Loan or bill</th>
+                <th scope="col">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {flow.loans.map((l) => (
+                <tr key={l.id}>
+                  <th scope="row">{l.name}</th>
+                  <td>{formatCents(l.cents)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </section>
+  );
+}
+
+/** Picking any of these opens the breakdown. */
+const LOAN_ITEMS = new Set(["loans", "loans-out", "loans-loans-out"]);
+/** Rows in the breakdown before "and 3 more", so it fits the chart. */
+const BREAKDOWN_ROWS = 9;
+
+/**
+ * What "Loans & bills" is made of, shown while its node or ribbon is
+ * hovered, focused or tapped. It sits just right of the node's label,
+ * inside the chart. Hidden from screen readers: the node's name and the
+ * table below say the same.
+ */
+function LoanBreakdown({ loans, layout }: { loans: FlowLoan[]; layout: FlowLayout }) {
+  const node = layout.nodes.find((n) => n.id === "loans");
+  if (!node?.band) return null;
+  const shown = loans.slice(0, BREAKDOWN_ROWS);
+  const more = loans.length - shown.length;
+  // 24px a row and 18px of padding, centred on the node, inside the chart.
+  const height = (shown.length + (more > 0 ? 1 : 0)) * 24 + 18;
+  const top = Math.max(0, Math.min(layout.height - height, node.y + node.height / 2 - height / 2));
+  return (
+    <div
+      aria-hidden
+      data-flow-breakdown
+      className="pointer-events-none absolute w-[232px] enter-pop [--enter-duration:var(--motion-fast)] rounded-lg border border-line bg-surface px-3 py-2 text-[13px] shadow-pop"
+      style={{ left: node.band.x + node.band.width + 8, top }}
+    >
+      {shown.map((l) => (
+        <p key={l.id} className="flex h-6 items-center justify-between gap-3">
+          <span className="truncate font-medium">{l.name}</span>
+          <span className="font-semibold tabular-nums">{formatCents(l.cents)}</span>
+        </p>
+      ))}
+      {more > 0 && <p className="flex h-6 items-center text-muted">and {more} more</p>}
+    </div>
   );
 }
 

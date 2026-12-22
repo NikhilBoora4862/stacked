@@ -1,3 +1,4 @@
+import { DueItemRow } from "./due-item-row";
 import { PaymentListRow } from "@/components/payment-list-row";
 import type { CalendarDay, CalendarWeek } from "@/lib/calendar";
 import { formatLongDate } from "@/lib/format";
@@ -22,7 +23,7 @@ export function DayDetail({
           {week.stacked.label}
         </p>
       )}
-      {day.payments.length === 0 ? (
+      {day.payments.length + day.due.length === 0 ? (
         <p className="surface px-5 py-4 text-sm text-muted">
           No payments due.
         </p>
@@ -42,6 +43,9 @@ export function DayDetail({
               }
               showDate={false}
             />
+          ))}
+          {day.due.map((d) => (
+            <DueItemRow key={d.id} item={d} />
           ))}
         </ul>
       )}

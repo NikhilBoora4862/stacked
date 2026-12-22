@@ -37,10 +37,26 @@ export function ProviderDot({
   );
 }
 
-/** Legend for the providers that appear in the user's plans. */
-export function ProviderLegend({ providers }: { providers: Provider[] }) {
+/** A loan payment, card payment or bill: a neutral square, not a provider. */
+export function LoanDot({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn("inline-block size-1.5 shrink-0 bg-flow-loans", className)}
+    />
+  );
+}
+
+/** Legend for the providers in the user's plans, and loans and bills. */
+export function ProviderLegend({
+  providers,
+  loans = false,
+}: {
+  providers: Provider[];
+  loans?: boolean;
+}) {
   const shown = PROVIDERS.filter((p) => providers.includes(p.value));
-  if (shown.length === 0) return null;
+  if (shown.length === 0 && !loans) return null;
   return (
     <ul
       aria-label="Provider colors"
@@ -52,6 +68,12 @@ export function ProviderLegend({ providers }: { providers: Provider[] }) {
           {p.label}
         </li>
       ))}
+      {loans && (
+        <li className="flex items-center gap-1.5">
+          <LoanDot className="size-2" />
+          Loans and bills
+        </li>
+      )}
     </ul>
   );
 }

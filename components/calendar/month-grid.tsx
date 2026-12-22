@@ -135,7 +135,7 @@ export function MonthGrid({
                     expanded={day.date === openDate}
                     onSelect={() => {
                       onSelect(day.date);
-                      if (day.payments.length > 0) setOpenDate(day.date);
+                      if (day.payments.length + day.due.length > 0) setOpenDate(day.date);
                     }}
                     onKeyDown={(e) => handleKeyDown(e, day.date, i)}
                   />

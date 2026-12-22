@@ -13,9 +13,10 @@ import {
   type DuePayment,
   type StackedWeekSummary,
 } from "./dashboard";
+import { dueItems, type DueItem } from "./debts";
 import { isOverdue } from "./plan-payments";
 import { stackedWeeks } from "./schedule";
-import type { ISODate, Payment, Plan } from "./types";
+import type { Bill, Debt, ISODate, Payment, Plan } from "./types";
 
 /*
  * Calendar view model. Pure: builds a Sunday-start month grid and drops each
@@ -39,7 +40,13 @@ export interface CalendarDay {
   isToday: boolean;
   /** Sorted by merchant. */
   payments: CalendarPayment[];
-  /** Sum of the day's unpaid (upcoming or missed) payments. */
+  /** Loan payments, card payments and bills that day. */
+  due: DueItem[];
+  /**
+   * Still to pay: the day's unpaid (upcoming or missed) plan payments, and
+   * loans and bills due today or later. Those have no "paid" mark; a day
+   * that's gone by is taken as paid.
+   */
   unpaidCents: number;
 }
 
@@ -161,6 +168,7 @@ export function buildCalendarMonth(
   items: { plan: Plan; payments: Payment[] }[],
   anchor: ISODate,
   today: ISODate,
+  { debts = [], bills = [] }: { debts?: Debt[]; bills?: Bill[] } = {},
 ): CalendarMonth {
   const first = startOfMonthISO(anchor);
   const month = first.slice(0, 7);
@@ -191,18 +199,28 @@ export function buildCalendarMonth(
     ]),
   );
 
-  const weeks = monthGrid(first).map((dates): CalendarWeek => {
+  const grid = monthGrid(first);
+  const dueByDate = new Map<ISODate, DueItem[]>();
+  for (const d of dueItems(debts, bills, grid[0][0], grid.at(-1)![6])) {
+    dueByDate.set(d.date, [...(dueByDate.get(d.date) ?? []), d]);
+  }
+
+  const weeks = grid.map((dates): CalendarWeek => {
     const weekStart = dates[0];
     const days = dates.map((date): CalendarDay => {
       const payments = byDate.get(date) ?? [];
+      const due = dueByDate.get(date) ?? [];
       return {
         date,
         inMonth: date.startsWith(month),
         isToday: date === today,
         payments,
-        unpaidCents: payments
-          .filter((p) => p.tone !== "paid")
-          .reduce((sum, p) => sum + p.payment.amountCents, 0),
+        due,
+        unpaidCents:
+          payments
+            .filter((p) => p.tone !== "paid")
+            .reduce((sum, p) => sum + p.payment.amountCents, 0) +
+          (date >= today ? due.reduce((sum, d) => sum + d.amountCents, 0) : 0),
       };
     });
     const week = stacked.get(weekStart);

@@ -53,7 +53,7 @@ describe("what each finding offers", () => {
   });
 
   it("labels say what they do, with no judgment words", () => {
-    expect(Object.values(ACTION_LABELS)).toEqual(["Add to Subscriptions", "Add this plan", "Mark paid"]);
+    expect(Object.values(ACTION_LABELS)).toEqual(["Add to Subscriptions", "Add this plan", "Add this loan", "Add this card", "Mark paid"]);
     expect(all.length).toBe(11);
   });
 });

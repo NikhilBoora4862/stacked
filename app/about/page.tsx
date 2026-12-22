@@ -169,6 +169,17 @@ export default function AboutPage() {
                   The file is read in your browser and never uploaded. That part
                   isn&apos;t from the paper either.
                 </Feature>
+                <Feature name="Loans and bills">
+                  Buy Now, Pay Later comes out of the same paycheck as everything
+                  else, so{" "}
+                  <Link href="/loans" className={TEXT_LINK}>
+                    Loans
+                  </Link>{" "}
+                  has room for a mortgage, a car or student loan, a credit card
+                  and regular bills. It works out when each is paid off, what
+                  paying extra would change, and which to pay first. These are
+                  estimates for fixed rates, and your plans stay the main part.
+                </Feature>
               </ul>
             </Section>
 

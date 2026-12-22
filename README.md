@@ -26,11 +26,12 @@ The paper argues that splitting a purchase into small payments makes it feel che
 - **Can I afford it?** (`/check`): type a price, a provider and a split (Pay in 4 every two weeks, or monthly with months and APR) to see what the plan would leave from your next two paychecks, before and after, with the flow chart and the next six weeks. Nothing is saved until you tap Add this plan, which opens Add plan filled in.
 - **Install it, use it offline:** add Stacked to your home screen and it opens like an app, with or without a connection. A hand-written service worker keeps the app's own files (never your data, which is already in your browser); when a new version is ready, a small "Update available · Reload" note waits for your tap.
 - **Free-trial countdown:** mark a subscription as a free trial with its end date and the price after. It shows "Trial ends in 3 days" (or "Trial ends today") in amber, sorts to the top in its last 3 days, and appears in Renewing soon, the bell and the calendar file (with a reminder 2 days before). Once it ends, Stacked asks once: "Did you cancel?" Kept it turns it into a regular subscription; Cancelled marks it cancelled.
-- **Add to calendar:** download a calendar file (.ics) of every unpaid payment and the next year of subscription renewals, each with a reminder the day before, from the Calendar page or Your data. It's built on your device and nothing is sent anywhere. Events keep the same IDs, so exporting again updates them instead of adding copies.
+- **Add to calendar:** download a calendar file (.ics) of every unpaid payment and the next year of subscription renewals, loan payments and bills, each with a reminder the day before, from the Calendar page or Your data. It's built on your device and nothing is sent anywhere. Events keep the same IDs, so exporting again updates them instead of adding copies.
 - **Plans:** add and edit plans with provider presets, preview the full schedule before saving, and mark payments paid or missed.
 - **Extra payments:** see how paying more shortens a plan, with undo.
 - **Subscriptions:** a side feature, not from the paper: type in your subscriptions to see their monthly cost, what renews next, which free trials are about to start charging, and price rises. Nothing is linked to a bank.
-- **Import a statement** (`/import`): read a CSV statement from your bank or card to find subscriptions you aren't tracking, price rises, free trials that turned into charges, duplicate or unusual charges, fees, and Buy Now, Pay Later payments, including ones that match a plan and can be marked paid. Chase, Bank of America, Capital One, American Express, Discover, Wells Fargo, Citi and Apple Card files are recognized; for any other bank you pick the columns. The file is read in your browser and never uploaded, importing it twice adds nothing, and you can delete what was imported in Your data. "Try with a sample statement" shows it with made-up charges.
+- **Import a statement** (`/import`): read a CSV statement from your bank or card to find subscriptions you aren't tracking, price rises, free trials that turned into charges, duplicate or unusual charges, fees, and Buy Now, Pay Later payments, including ones that match a plan and can be marked paid, and loan and card payments you can add to Loans. Chase, Bank of America, Capital One, American Express, Discover, Wells Fargo, Citi and Apple Card files are recognized; for any other bank you pick the columns. The file is read in your browser and never uploaded, importing it twice adds nothing, and you can delete what was imported in Your data. "Try with a sample statement" shows it with made-up charges.
+- **Loans and bills** (`/loans`): a secondary section, not from the paper. Type in a mortgage, a car, student or personal loan, a credit card, or a regular bill. Each loan shows its balance today, payoff date and interest still to pay, with the full schedule and an extra-payment simulator on its own page. The payoff planner compares highest interest first with smallest balance first across every debt, BNPL plans included. Loan payments and bills also show on the paycheck chart, the calendar and the calendar file. Fixed rates only, and every result is an estimate.
 - **Supported plan types:** Pay in 4, pay in 30 days, and monthly installments with APR, using standard amortization.
 - **Sample data:** "Try with sample data" loads realistic example plans without touching your own data.
 - **Export and import:** back up or restore everything as a JSON file.
@@ -63,7 +64,7 @@ All screenshots use the built-in sample data.
 
 ## How it's tested
 
-The test suite has **1,980 tests across 63 files**, run with Vitest.
+The test suite has **2,178 tests across 71 files**, run with Vitest.
 
 - All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
 - The UI never does its own date or money math.
@@ -82,6 +83,7 @@ The test suite has **1,980 tests across 63 files**, run with Vitest.
   - date and money formatting
   - form validation
   - storage, which runs against an in-memory IndexedDB
+  - loans and cards: known payments ($300,000 at 6.5% for 30 years is $1,896.20 a month), rounding, extra payments, a card that never pays off, and the payoff planner
   - backup import and export
   - statement import: every bank layout, merchant names, each kind of finding, and the database upgrade
 - Money is always stored as integer cents, and dates as `YYYY-MM-DD` calendar dates, which avoids floating-point and timezone bugs.
@@ -99,7 +101,7 @@ npm run check:layout -- --base http://localhost:3100
 
 ## Privacy: local-first by design
 
-- **No backend:** plans, payments, your pay schedule, and any imported statements are stored only in your browser's IndexedDB. Nothing is uploaded, and there's no account to create.
+- **No backend:** plans, payments, your pay schedule, loans, bills, and any imported statements are stored only in your browser's IndexedDB. Nothing is uploaded, and there's no account to create.
 - **Your data, your file:** export your data as JSON at any time. Clearing your browser data removes it completely.
 - **Analytics:** the hosted site uses Vercel Web Analytics for anonymous page-view counts only. It sets no cookies, sends no custom events, and strips query strings from URLs before sending, so no plan or payment data is ever included.
 

@@ -211,6 +211,7 @@ were not in the mockups; they follow the same pattern.
 |---|---|---|
 | `flow-income` (paychecks, kept) | #12A372 | #34C38F |
 | `flow-bnpl` (Buy Now, Pay Later) | #E08A00 | #F5A524 |
+| `flow-loans` (Loans & bills, loan rings and calendar squares) | #6F6B64 | #A1A1A8 |
 | `flow-mix` (ribbon strength) | 26% | 32% |
 
 Ribbons and nodes are parts of a figure, not controls: each is focusable
@@ -570,7 +571,7 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
 - **Canonical URLs** on every page (`alternates: canonical(path)`), always
   on https://stackedtracker.vercel.app, previews included.
 - **One list of public routes** (`lib/site-pages.ts`): the sitemap (/, plans, check,
-  calendar, paycheck, subscriptions, settings, data, about), `/llms.txt` (a
+  calendar, paycheck, subscriptions, loans, settings, data, about), `/llms.txt` (a
   paragraph on what Stacked is and that data stays in the browser, then the
   routes) and the canonicals all come from it.
 - **JSON-LD** on the home page: a SoftwareApplication (FinanceApplication,
@@ -601,12 +602,13 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
 
 - **Sidebar** (`components/layout/sidebar.tsx`; its background runs the
   whole page, behind it, for print and full-page captures): logo, a search link to
-  `/plans#search`, Dashboard / Plans / Calendar / Paycheck / Subscriptions,
+  `/plans#search`, Dashboard / Plans / Calendar / Paycheck / Subscriptions / Loans,
   then Settings (a gear), Your data and About at the foot. The red badge on
   Plans counts overdue payments.
-- **Bottom nav** (phones and tablets): five items, Home / Plans / Calendar
-  / Paychecks / Subs. "Subs" is the visible word and its accessible name
-  is "Subs, Subscriptions": the visible word comes first (WCAG label in
+- **Bottom nav** (phones and tablets): six items, Home / Plans / Calendar
+  / Pay / Subs / Loans, 11px labels under 360px. "Subs" and "Pay" are the
+  visible words and their accessible names are "Subs, Subscriptions" and
+  "Pay, Paychecks": the visible word comes first (WCAG label in
   name), so "click Subs" in voice control matches and a screen reader still
   hears the full word.
 - **Top bar** (`PageHeader`): the page title and the toolbar (the bell;
@@ -682,8 +684,8 @@ kept. At the top of the right-hand column on a wide screen; on a phone,
 after Before payday.
 
 **Paycheck flow chart** (`lib/paycheck-flow.ts`, `PaycheckFlowCard`): the
-next two paychecks, split into Buy Now, Pay Later and what's left, and BNPL
-split by provider. Plain SVG, no chart library.
+next two paychecks, split into Buy Now, Pay Later, loans and bills, and
+what's left, and BNPL split by provider. Plain SVG, no chart library.
 
 - Geometry: designed 905 wide, nodes 12px wide with 2px corners, all pay =
   400px. Drawn 1:1 at the card's width (measured with a ResizeObserver,
@@ -722,6 +724,14 @@ split by provider. Plain SVG, no chart library.
   `sr-only` box, never `sr-only` themselves: a table lays out at its
   content's width whatever its own width says, and pushed a 390px page
   sideways.
+- **Loans & bills:** one neutral node (`flow-loans`) in column 2, after BNPL,
+  only when something is due in these checks. A check pays BNPL first, then
+  these, then what's kept, so BNPL's numbers never change. Column 3 has one
+  node for them ("7 loans and bills"). While the node or its ribbon is
+  hovered, focused or tapped, a 232px panel beside the label lists each one,
+  largest first, up to nine; the node's name and a hidden table say the
+  same. The phone list has a "Loans & bills" section instead. The landing
+  page's chart, the stat tiles and Can I afford it's numbers stay BNPL only.
 - **Preview mode** (on `/check`, `previewPlanId`): the plan being tried is
   kept out of its provider and gets its own node in column 3, "This
   purchase", between the providers and "Left for everything else". Its
@@ -755,9 +765,13 @@ subscription" link. With subscriptions but no plans, the dashboard shows
 the plans empty state with this card beside it (the landing page is only
 for a visitor with neither).
 
+**Loans** (`LoansCard`): after Subscriptions, and smaller: a 22px total owed
+on loans, "Owed on loans, apart from your plans", then the next payment.
+Beside the plans empty state it shows only once there's a loan or a bill.
+
 **Phone**: the charcoal total card (total, plan count, a line per provider,
 what's left of the next check), the sideways ring row, Before payday,
-Subscriptions, then Coming up grouped by day, starting at the first payday.
+the paycheck chart as bars, Due by week, Subscriptions, Loans, then Coming up grouped by day, starting at the first payday.
 
 ## Can I afford it?
 
@@ -820,6 +834,9 @@ downloaded. The builder loads on the first tap, not with the page.
   the day before (`TRIGGER:-PT15H`). A free trial's last day is its own
   event ("Trial ends · Disney+ $13.99", in place of that day's renewal)
   with the alarm 2 days before (`TRIGGER:-P1DT15H`).
+- **Loans and bills:** each loan payment, card payment and bill in the next
+  year ("Loan · Honda Civic $195.91", "Card · …", "Bill · Electric $68.00"),
+  alarm the day before. UIDs `debt-<id>-<date>@…` and `bill-<id>-<date>@…`.
 - **Stable UIDs:** `plan-<plan id>-<installment index>@stackedtracker.vercel.app`
   and `sub-<subscription id>-<date>@…`, the same on every export, so
   importing again updates events instead of adding copies.
@@ -930,6 +947,38 @@ words come from `lib/subscriptions.ts`; the page only lays them out.
   "Add subscription").
 - Copy states facts: what it costs, when it charges. It never says to
   cancel anything.
+
+## Loans
+
+`/loans` and `/loans/view?id=…`. A secondary section: Buy Now, Pay Later
+stays first on the dashboard, the landing page and the phone's nav.
+
+- **The page:** four stat tiles (Owed, Monthly, Next due, Bills), the loan
+  and card grid, the payoff planner, then Bills. The top bar keeps Add
+  plan; "Add a loan or card" is on the page. `?add=1` and `?add=bill` open
+  the forms.
+- **Debt card:** a ring like the plan rings, in `flow-loans`, never a
+  provider colour; balance today, monthly payment, payoff date, interest
+  still to pay, percent paid.
+- **The form** shows only the fields the type needs. Mortgages have escrow
+  and PMI; cards have a fixed payment or the minimum. It says loans are
+  fixed-rate only. The start date is never guessed.
+- **Extra-payment simulator:** one sentence that updates as you type ("Pay
+  $100 more a month: done Jan 2046 instead of Oct 2054, saves $34,143 in
+  interest"). Nothing is saved until "Save this extra payment".
+- **Payoff planner** (`lib/payoff.ts`): from two debts up. An extra monthly
+  amount, then two equal panels, "Highest interest first" (saves the most)
+  and "Smallest balance first" (quick wins), each with a debt-free month,
+  total interest and the order. A paid-off debt's payment moves to the next
+  one. Neither is marked as the right one, and nothing is saved.
+- **Calendar:** loans and bills are neutral squares, providers are dots.
+  They have no "paid" mark, so past days show the amount, muted. They don't
+  count toward busy weeks.
+- **Statement import** (`lib/lenders.ts`): payments found by lender name get
+  their own section, "Loan and card payments", with "Add this loan".
+- Under every result: "Estimates. Your lender's statement is the final
+  word." A payment that doesn't cover the interest "never pays it off". No
+  word judges a debt or a choice.
 
 ## Settings
 

@@ -9,6 +9,8 @@ const STORAGE = "Your browser may be blocking storage (private browsing?).";
 export const SAVE_FAILED = `Couldn't save. ${STORAGE}`;
 export const DELETE_FAILED = `Couldn't delete this plan. ${STORAGE}`;
 export const DELETE_SUBSCRIPTION_FAILED = `Couldn't delete this subscription. ${STORAGE}`;
+export const DELETE_LOAN_FAILED = `Couldn't delete this loan. ${STORAGE}`;
+export const DELETE_BILL_FAILED = `Couldn't delete this bill. ${STORAGE}`;
 export const EXPORT_FAILED = `Couldn't export. ${STORAGE}`;
 export const CALENDAR_EXPORT_FAILED = `Couldn't make the calendar file. ${STORAGE}`;
 /** Under "Add to calendar", and in every event's notes. */

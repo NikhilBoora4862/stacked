@@ -68,6 +68,7 @@
   /* Paycheck flow chart nodes. */
   --color-flow-income: var(--flow-income);
   --color-flow-bnpl: var(--flow-bnpl);
+  --color-flow-loans: var(--flow-loans);
 
   /* Providers: swatches, rings, flow nodes. */
   --color-provider-afterpay: var(--provider-afterpay);
@@ -208,6 +209,8 @@
 
   --flow-income: #12a372;
   --flow-bnpl: #e08a00;
+  /* Loans, cards and bills: a neutral, so BNPL keeps the accent. */
+  --flow-loans: #6f6b64;
   /* How much of a node's colour goes into its ribbon (the rest is the card). */
   --flow-mix: 26%;
 
@@ -280,6 +283,7 @@
 
   --flow-income: #34c38f;
   --flow-bnpl: #f5a524;
+  --flow-loans: #a1a1a8;
   --flow-mix: 32%;
 
   --provider-affirm: #5b8def;

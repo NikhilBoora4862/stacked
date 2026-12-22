@@ -50,13 +50,15 @@ export const PAGE_ORDER = [
   "/plans",
   "/calendar",
   "/paycheck",
+  "/subscriptions",
+  "/loans",
   "/settings",
   "/data",
   "/about",
 ] as const;
 
-/** Pages below a section: a plan, a new plan, an edit. */
-const SUB_PAGES = ["/plans/new", "/plans/view", "/plans/edit"];
+/** Pages below a section: a plan, a new plan, an edit, a loan. */
+const SUB_PAGES = ["/plans/new", "/plans/view", "/plans/edit", "/loans/view"];
 
 /** True for a page of this app (not a file such as the paper's PDF). */
 export function isAppPage(pathname: string): boolean {

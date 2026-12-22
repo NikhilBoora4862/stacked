@@ -96,6 +96,16 @@ export function RepeatIcon(props: IconProps) {
   );
 }
 
+/** A bank's front: loans, cards and bills. */
+export function LoansIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 9.5 12 4l8 5.5z" />
+      <path d="M6.5 13v4M12 13v4M17.5 13v4M4 20.5h16" />
+    </Icon>
+  );
+}
+
 export function DataIcon(props: IconProps) {
   return (
     <Icon {...props}>

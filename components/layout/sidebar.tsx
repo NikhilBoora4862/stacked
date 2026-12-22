@@ -6,6 +6,7 @@ import {
   DataIcon,
   FlowIcon,
   HomeIcon,
+  LoansIcon,
   PlansIcon,
   RepeatIcon,
   SearchIcon,
@@ -17,7 +18,7 @@ import { SettingsGear } from "./settings-gear";
 import { SidebarIndicator } from "./nav-indicator";
 import { SidebarLink } from "./sidebar-link";
 
-const MAIN_HREFS = ["/", "/plans", "/calendar", "/paycheck", "/subscriptions"];
+const MAIN_HREFS = ["/", "/plans", "/calendar", "/paycheck", "/subscriptions", "/loans"];
 const MORE_HREFS = ["/settings", "/data", "/about"];
 
 /**
@@ -90,6 +91,11 @@ export function Sidebar() {
             <li>
               <SidebarLink href="/subscriptions" icon={<RepeatIcon />}>
                 Subscriptions
+              </SidebarLink>
+            </li>
+            <li>
+              <SidebarLink href="/loans" icon={<LoansIcon />}>
+                Loans
               </SidebarLink>
             </li>
           </ul>

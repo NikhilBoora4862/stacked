@@ -13,7 +13,7 @@ import { useMediaQuery } from "@/components/use-media-query";
 // the first tap, so they aren't in every page's first-load JavaScript.
 const AddPlanSheet = dynamic(() => import("./add-plan-sheet"), { ssr: false });
 
-/** The floating + itself; the Subscriptions page reuses it for Add subscription. */
+/** The floating + itself; Subscriptions and Loans reuse it for their own Add. */
 export const PLUS =
   "fixed right-[max(20px,calc(50%-204px))] bottom-[calc(max(24px,env(safe-area-inset-bottom))+88px)] z-30 grid size-[60px] place-items-center rounded-full bg-amber text-on-amber shadow-float press tip-host turn-host lg:hidden";
 
@@ -21,8 +21,8 @@ export const PLUS =
  * The round amber + on phones and tablets, floating above the bottom nav.
  * Phones (under 768px) open Add plan as a bottom sheet over the current
  * page; tablets go to the full Add plan page. Hidden on the plan forms,
- * where it would only lead back to itself, and on Subscriptions, which has
- * its own + for Add subscription.
+ * where it would only lead back to itself, and on Subscriptions and Loans,
+ * which have their own + for what they list.
  */
 export function AddPlanButton() {
   const pathname = usePathname();
@@ -30,7 +30,8 @@ export function AddPlanButton() {
   if (
     pathname === "/plans/new" ||
     pathname === "/plans/edit" ||
-    pathname === "/subscriptions"
+    pathname === "/subscriptions" ||
+    pathname === "/loans"
   ) {
     return null;
   }

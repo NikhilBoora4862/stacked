@@ -136,6 +136,7 @@ export function Tile({
   tone = "default",
   animateTone = true,
   context,
+  valueClassName,
   children,
 }: {
   href: string;
@@ -144,6 +145,8 @@ export function Tile({
   tone?: "default" | "danger";
   animateTone?: boolean;
   context: ReactNode;
+  /** A smaller size where long amounts have to fit (Loans on a phone). */
+  valueClassName?: string;
   children: ReactNode;
 }) {
   return (
@@ -173,6 +176,7 @@ export function Tile({
           "mt-1.5 text-[27px] leading-tight font-extrabold tracking-[-0.02em]",
           animateTone && "transition-colors duration-(--motion-slow) ease-motion",
           tone === "danger" ? "text-red" : "text-ink",
+          valueClassName,
         )}
       >
         {children}

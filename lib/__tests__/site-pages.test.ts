@@ -19,6 +19,7 @@ const ROUTES = [
   "/paycheck",
   "/check",
   "/subscriptions",
+  "/loans",
   "/import",
   "/settings",
   "/data",

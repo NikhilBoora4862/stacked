@@ -70,6 +70,7 @@ const GRAPHIC: [fg: string, bg: string][] = [
   ["green", "surface"],
   ["green", "page"],
   ["badge", "surface"],
+  ["flow-loans", "surface"],
   ...PROVIDERS.map((p): [string, string] => [`provider-${p}`, "surface"]),
 ];
 

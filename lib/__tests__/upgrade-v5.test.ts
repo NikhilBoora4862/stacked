@@ -165,12 +165,13 @@ describe("opening a v4 database with the v5 schema", () => {
     // Today's StackedDB is v6, which only added two empty tables after v5.
     const db = new StackedDB(name);
     await db.open();
-    expect(db.verno).toBe(6);
+    expect(db.verno).toBe(7);
     db.close();
 
     const after = await rawDump(name);
-    expect(after.verno).toBe(6);
-    const { transactions, watchdogDismissals, ...oldTables } = after.tables;
+    expect(after.verno).toBe(7);
+    const { transactions, watchdogDismissals, debts, bills, ...oldTables } = after.tables;
+    expect([debts, bills]).toEqual([[], []]); // v7
     expect(oldTables).toEqual(before.tables);
     expect(transactions).toEqual([]);
     expect(watchdogDismissals).toEqual([]);
@@ -273,7 +274,7 @@ describe("opening a v4 database with the v5 schema", () => {
     first.close();
     const second = new StackedDB(name);
     await second.open();
-    expect(second.verno).toBe(6);
+    expect(second.verno).toBe(7);
 
     // Answering "Did you cancel Max?" with Kept it writes Max the new way;
     // nothing else is touched.

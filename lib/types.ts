@@ -204,3 +204,74 @@ export interface WatchdogDismissal {
   /** ISO timestamp. */
   dismissedAt: string;
 }
+
+export type LoanType = "mortgage" | "auto" | "personal" | "student";
+export type DebtType = LoanType | "card";
+
+interface DebtBase {
+  id: string;
+  /** "Honda Civic", "Everyday card". */
+  name: string;
+  /** Who it's owed to, as text. Never a logo. */
+  lender?: string;
+  aprPercent: number;
+  /** Day of the month payments are due, 1–31 (the last day of shorter months). */
+  paymentDay: number;
+  /**
+   * What's paid each month on top of the payment, as a list of changes: the
+   * latest one on or before a payment's date counts (lib/loans.ts).
+   */
+  monthlyExtras: { from: ISODate; cents: number }[];
+  /** One-time extra payments. */
+  lumpSums: { date: ISODate; cents: number }[];
+  /** ISO timestamp. */
+  createdAt: string;
+}
+
+/** A fixed-rate loan. Its payments are worked out, never stored. */
+export interface LoanDebt extends DebtBase {
+  type: LoanType;
+  /** The original amount borrowed. */
+  amountCents: number;
+  termMonths: number;
+  /** The day the loan started; the first payment is the month after. */
+  startDate: ISODate;
+  /** Mortgages: property taxes and insurance collected with each payment. */
+  escrowCents?: number;
+  /** Mortgages: mortgage insurance collected with each payment. */
+  pmiCents?: number;
+}
+
+export interface CardDebt extends DebtBase {
+  type: "card";
+  /** The balance on `startDate`. */
+  amountCents: number;
+  /** The day the balance was entered or last changed. */
+  startDate: ISODate;
+  payment: { kind: "fixed"; cents: number } | { kind: "minimum" };
+}
+
+export type Debt = LoanDebt | CardDebt;
+
+export type BillCategory =
+  | "housing"
+  | "utilities"
+  | "phone"
+  | "insurance"
+  | "transport"
+  | "health"
+  | "education"
+  | "other";
+
+/** Something paid on a schedule that isn't a loan: rent, power, insurance. */
+export interface Bill {
+  id: string;
+  name: string;
+  amountCents: number;
+  frequency: BillingCycle;
+  /** One day it's due; every other due date is counted from it. */
+  dueDate: ISODate;
+  category: BillCategory;
+  /** ISO timestamp. */
+  createdAt: string;
+}

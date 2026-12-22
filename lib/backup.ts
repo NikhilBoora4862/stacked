@@ -1,5 +1,7 @@
-import { keepsDismissals, keepsSubscriptions, keepsTransactions } from "./backup-keep";
+import { keepsBills, keepsDebts, keepsDismissals, keepsSubscriptions, keepsTransactions } from "./backup-keep";
+import { BILL_CATEGORIES } from "./bills";
 import { isDateInRange, isISODate } from "./dates";
+import { DEBT_TYPES, debtSchedule } from "./debts";
 import { formatDueDate } from "./format";
 import { PAY_FREQUENCIES } from "./pay-schedule-form";
 import { PLAN_TYPES, PROVIDERS } from "./plan-form";
@@ -12,7 +14,12 @@ import {
   sortedHistory,
 } from "./subscriptions";
 import type {
+  Bill,
+  BillCategory,
   BillingCycle,
+  CardDebt,
+  Debt,
+  LoanType,
   ExtraAllocation,
   ExtraPayment,
   PaymentStatusOverride,
@@ -42,6 +49,8 @@ const MAX_PLANS = 1000;
 const MAX_TRANSACTIONS = 100_000;
 const MAX_DISMISSALS = 10_000;
 const MAX_SUBSCRIPTIONS = 1000;
+const MAX_DEBTS = 500;
+const MAX_BILLS = 1000;
 const MAX_PRICE_POINTS = 500;
 const MAX_TEXT = 500;
 
@@ -57,6 +66,10 @@ export interface BackupData {
   transactions?: StoredTransaction[];
   /** Findings marked "This is normal". Absent in files made before Import a statement. */
   watchdogDismissals?: WatchdogDismissal[];
+  /** Loans and cards. Absent in files made before Loans. */
+  debts?: Debt[];
+  /** Absent in files made before Loans. */
+  bills?: Bill[];
 }
 
 export interface BackupFile extends BackupData {
@@ -104,6 +117,10 @@ export function summarize(data: BackupData): string {
   const parts = [`${n} ${n === 1 ? "plan" : "plans"}`];
   const s = data.subscriptions?.length ?? 0;
   if (s > 0) parts.push(`${s} ${s === 1 ? "subscription" : "subscriptions"}`);
+  const d = data.debts?.length ?? 0;
+  if (d > 0) parts.push(`${d} ${d === 1 ? "debt" : "debts"}`);
+  const b = data.bills?.length ?? 0;
+  if (b > 0) parts.push(`${b} ${b === 1 ? "bill" : "bills"}`);
   const t = data.transactions?.length ?? 0;
   if (t > 0) parts.push(`${t.toLocaleString("en-US")} imported ${t === 1 ? "transaction" : "transactions"}`);
   if (data.paySchedule) parts.push("a pay schedule");
@@ -112,10 +129,13 @@ export function summarize(data: BackupData): string {
     : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 }
 
-export { keepsDismissals, keepsSubscriptions, keepsTransactions };
+export { keepsBills, keepsDebts, keepsDismissals, keepsSubscriptions, keepsTransactions };
 
 export const KEEPS_SUBSCRIPTIONS_NOTE =
   "This backup doesn't include subscriptions. Yours will stay as they are.";
+
+export const KEEPS_LOANS_NOTE =
+  "This backup doesn't include loans or bills. Yours will stay as they are.";
 
 /** The part of `current` an import of `incoming` replaces. */
 export function replacedByImport(
@@ -127,6 +147,8 @@ export function replacedByImport(
     subscriptions: keepsSubscriptions(incoming) ? undefined : current.subscriptions,
     transactions: keepsTransactions(incoming) ? undefined : current.transactions,
     watchdogDismissals: keepsDismissals(incoming) ? undefined : current.watchdogDismissals,
+    debts: keepsDebts(incoming) ? undefined : current.debts,
+    bills: keepsBills(incoming) ? undefined : current.bills,
   };
 }
 
@@ -135,13 +157,16 @@ function hasAnything(data: BackupData): boolean {
     data.plans.length > 0 ||
     (data.subscriptions?.length ?? 0) > 0 ||
     (data.transactions?.length ?? 0) > 0 ||
+    (data.debts?.length ?? 0) > 0 ||
+    (data.bills?.length ?? 0) > 0 ||
     data.paySchedule !== null
   );
 }
 
 /**
  * The import confirmation: what gets replaced with what, and, only for a
- * backup with no subscriptions section, the note that they stay.
+ * backup with no subscriptions section, or none for the loans and bills
+ * stored here, the note that they stay.
  */
 export function importConfirmation(
   current: BackupData,
@@ -153,13 +178,20 @@ export function importConfirmation(
   const from = exportedOn
     ? `a backup made ${formatDueDate(exportedOn, today)}`
     : "this backup";
+  const keepsLoans =
+    (keepsDebts(incoming) && (current.debts?.length ?? 0) > 0) ||
+    (keepsBills(incoming) && (current.bills?.length ?? 0) > 0);
+  const notes = [
+    keepsSubscriptions(incoming) ? KEEPS_SUBSCRIPTIONS_NOTE : null,
+    keepsLoans ? KEEPS_LOANS_NOTE : null,
+  ].filter((n) => n !== null);
   return {
     text: `${
       hasAnything(replaced)
         ? `Your ${summarize(replaced)} will be replaced with`
         : "This will load"
     } ${summarize(incoming)} from ${from}. You can undo it for a few seconds afterwards; export first if you want to keep a copy.`,
-    note: keepsSubscriptions(incoming) ? KEEPS_SUBSCRIPTIONS_NOTE : null,
+    note: notes.length > 0 ? notes.join(" ") : null,
   };
 }
 
@@ -455,6 +487,94 @@ function parseDismissal(v: unknown, i: number): WatchdogDismissal {
   };
 }
 
+const DEBT_TYPE_VALUES = new Set<string>(DEBT_TYPES.map((t) => t.value));
+const BILL_CATEGORY_VALUES = new Set<string>(BILL_CATEGORIES.map((c) => c.value));
+const MAX_EXTRAS = 500;
+
+/** A list of { cents, <dateField> }: extra payments. 0 is allowed (it stops one). */
+function parseExtras<K extends "from" | "date">(v: unknown, dateField: K, where: string) {
+  if (!Array.isArray(v) || v.length > MAX_EXTRAS) fail(`${where} has invalid extra payments.`);
+  return v.map((x) => {
+    if (!isObject(x) || typeof x.cents !== "number" || !Number.isSafeInteger(x.cents) || x.cents < 0) {
+      fail(`${where} has an invalid extra payment.`);
+    }
+    const date = isoDate(x[dateField], "extra payment date", where);
+    return { [dateField]: date, cents: x.cents } as Record<K, string> & { cents: number };
+  });
+}
+
+function parseDebt(v: unknown, i: number): Debt {
+  const where = `Debt ${i + 1}`;
+  if (!isObject(v)) fail(`${where} isn't valid.`);
+  if (typeof v.type !== "string" || !DEBT_TYPE_VALUES.has(v.type)) fail(`${where} has an unknown type.`);
+  if (typeof v.aprPercent !== "number" || !Number.isFinite(v.aprPercent) || v.aprPercent < 0 || v.aprPercent > 100) {
+    fail(`${where} has an invalid APR.`);
+  }
+  const paymentDay = positiveInt(v.paymentDay, "payment day", where);
+  if (paymentDay > 31) fail(`${where} has an invalid payment day.`);
+  const base = {
+    id: text(v.id, "id", where, 100),
+    name: text(v.name, "name", where, 100),
+    ...(v.lender !== undefined && v.lender !== "" && { lender: text(v.lender, "lender", where, 100) }),
+    aprPercent: v.aprPercent,
+    paymentDay,
+    amountCents: positiveInt(v.amountCents, "amount", where),
+    startDate: isoDate(v.startDate, "start date", where),
+    monthlyExtras: parseExtras(v.monthlyExtras ?? [], "from", where),
+    lumpSums: parseExtras(v.lumpSums ?? [], "date", where),
+    createdAt: text(v.createdAt, "createdAt", where, 100),
+  };
+  let debt: Debt;
+  if (v.type === "card") {
+    const p = v.payment;
+    let payment: CardDebt["payment"];
+    if (isObject(p) && p.kind === "minimum") payment = { kind: "minimum" };
+    else if (isObject(p) && p.kind === "fixed") {
+      payment = { kind: "fixed", cents: positiveInt(p.cents, "monthly payment", where) };
+    } else fail(`${where} has an invalid monthly payment.`);
+    debt = { type: "card", ...base, payment };
+  } else {
+    debt = {
+      type: v.type as LoanType,
+      ...base,
+      termMonths: positiveInt(v.termMonths, "term", where),
+    };
+    for (const key of ["escrowCents", "pmiCents"] as const) {
+      if (v.type === "mortgage" && v[key] !== undefined && v[key] !== 0) {
+        debt[key] = positiveInt(v[key], key === "pmiCents" ? "PMI" : "escrow", where);
+      }
+    }
+  }
+  // The math's own checks (a term over 50 years, for one).
+  try {
+    debtSchedule(debt);
+  } catch {
+    fail(`${where} (${debt.name}) can't produce a payment schedule.`);
+  }
+  return debt;
+}
+
+function parseBill(v: unknown, i: number): Bill {
+  const where = `Bill ${i + 1}`;
+  if (!isObject(v)) fail(`${where} isn't valid.`);
+  if (typeof v.frequency !== "string" || !CYCLE_VALUES.has(v.frequency)) {
+    fail(`${where} has an unknown frequency.`);
+  }
+  return {
+    id: text(v.id, "id", where, 100),
+    name: text(v.name, "name", where, 100),
+    amountCents: positiveInt(v.amountCents, "amount", where),
+    frequency: v.frequency as BillingCycle,
+    dueDate: isoDate(v.dueDate, "due date", where),
+    // An unknown category (from a newer version) becomes Other.
+    category:
+      typeof v.category === "string" && BILL_CATEGORY_VALUES.has(v.category)
+        ? (v.category as BillCategory)
+        : "other",
+    createdAt: text(v.createdAt, "createdAt", where, 100),
+  };
+}
+
 /**
  * An optional list section: absent stays absent (the import keeps what's
  * stored); present has to be a list of at most `max` items with no id twice.
@@ -564,6 +684,9 @@ export function parseBackup(raw: string): ParseBackupResult {
       parseDismissal,
     );
 
+    const debts = parseSection(json.debts, "debts", MAX_DEBTS, parseDebt);
+    const bills = parseSection(json.bills, "bills", MAX_BILLS, parseBill);
+
     const paySchedule = parsePaySchedule(json.paySchedule);
     const exportedOn =
       typeof json.exportedAt === "string" &&
@@ -581,6 +704,8 @@ export function parseBackup(raw: string): ParseBackupResult {
         ...(subscriptions && { subscriptions }),
         ...(transactions && { transactions }),
         ...(watchdogDismissals && { watchdogDismissals }),
+        ...(debts && { debts }),
+        ...(bills && { bills }),
       },
       summary: {
         planCount: plans.length,

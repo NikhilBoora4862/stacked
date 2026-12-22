@@ -25,3 +25,12 @@ export function keepsTransactions(data: { transactions?: unknown }): boolean {
 export function keepsDismissals(data: { watchdogDismissals?: unknown }): boolean {
   return data.watchdogDismissals === undefined;
 }
+
+/** And for loans and bills: a backup made before them leaves yours alone. */
+export function keepsDebts(data: { debts?: unknown }): boolean {
+  return data.debts === undefined;
+}
+
+export function keepsBills(data: { bills?: unknown }): boolean {
+  return data.bills === undefined;
+}

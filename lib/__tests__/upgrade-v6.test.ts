@@ -120,12 +120,13 @@ describe("opening a v5 database with the v6 schema", () => {
 
     const db = new StackedDB(name);
     await db.open();
-    expect(db.verno).toBe(6);
+    expect(db.verno).toBe(7);
     db.close();
 
     const after = await rawDump(name);
-    expect(after.verno).toBe(6);
-    const { transactions, watchdogDismissals, ...old } = after.tables;
+    expect(after.verno).toBe(7);
+    const { transactions, watchdogDismissals, debts, bills, ...old } = after.tables;
+    expect([debts, bills]).toEqual([[], []]); // v7
     expect(old).toEqual(before.tables);
     expect(transactions).toEqual([]);
     expect(watchdogDismissals).toEqual([]);
@@ -163,7 +164,7 @@ describe("opening a v5 database with the v6 schema", () => {
     for (let i = 0; i < 3; i++) {
       const db = new StackedDB(name);
       await db.open();
-      expect(db.verno).toBe(6);
+      expect(db.verno).toBe(7);
       db.close();
     }
     const after = await rawDump(name);

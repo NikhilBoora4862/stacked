@@ -1,9 +1,11 @@
 import type { BackupData } from "./backup";
-import { keepsDismissals, keepsSubscriptions, keepsTransactions } from "./backup-keep";
+import { keepsBills, keepsDebts, keepsDismissals, keepsSubscriptions, keepsTransactions } from "./backup-keep";
 import { normalizeSubscription } from "./stored-subscription";
 import { getDb, PAY_SCHEDULE_ID, type StackedDB } from "./db";
 import { todayISO } from "./format";
 import type {
+  Bill,
+  Debt,
   ExtraPayment,
   ImportedTransaction,
   PaymentStatus,
@@ -194,11 +196,36 @@ export async function deleteSubscription(id: string, db: StackedDB = getDb()) {
   await db.subscriptions.delete(id);
 }
 
+/** Adds a loan or card, or replaces it (an edit, an extra payment, Undo). */
+export async function putDebt(debt: Debt, db: StackedDB = getDb()) {
+  await db.debts.put(debt);
+}
+
+export async function getDebt(id: string, db: StackedDB = getDb()): Promise<Debt | undefined> {
+  return db.debts.get(id);
+}
+
+export async function deleteDebt(id: string, db: StackedDB = getDb()) {
+  await db.debts.delete(id);
+}
+
+export async function putBill(bill: Bill, db: StackedDB = getDb()) {
+  await db.bills.put(bill);
+}
+
+export async function getBill(id: string, db: StackedDB = getDb()): Promise<Bill | undefined> {
+  return db.bills.get(id);
+}
+
+export async function deleteBill(id: string, db: StackedDB = getDb()) {
+  await db.bills.delete(id);
+}
+
 /** Everything the user has stored, for export. */
 export async function readAllData(
   db: StackedDB = getDb(),
 ): Promise<BackupData> {
-  const [plans, paymentStatuses, extraPayments, stored, storedSubscriptions, transactions, watchdogDismissals] =
+  const [plans, paymentStatuses, extraPayments, stored, storedSubscriptions, transactions, watchdogDismissals, debts, bills] =
     await Promise.all([
       db.plans.orderBy("createdAt").toArray(),
       db.paymentStatuses.toArray(),
@@ -207,6 +234,8 @@ export async function readAllData(
       db.subscriptions.orderBy("createdAt").toArray(),
       db.transactions.orderBy("date").toArray(),
       db.watchdogDismissals.orderBy("id").toArray(),
+      db.debts.orderBy("createdAt").toArray(),
+      db.bills.orderBy("createdAt").toArray(),
     ]);
   const paySchedule = stored
     ? {
@@ -224,15 +253,17 @@ export async function readAllData(
     subscriptions,
     transactions,
     watchdogDismissals,
+    debts,
+    bills,
   };
 }
 
 /**
  * Replaces all plans, statuses, extra payments, the pay schedule,
- * subscriptions, imported transactions and dismissed findings in one
- * transaction: on any failure nothing changes. A backup made before
- * subscriptions or statement imports existed (no such section at all)
- * leaves those stored here as they are; an empty list clears them.
+ * subscriptions, imported transactions, dismissed findings, loans and
+ * bills in one transaction: on any failure nothing changes. A backup made
+ * before one of these existed (no such section at all) leaves those
+ * stored here as they are; an empty list clears them.
  */
 export async function replaceAllData(
   data: BackupData,
@@ -248,6 +279,8 @@ export async function replaceAllData(
       db.subscriptions,
       db.transactions,
       db.watchdogDismissals,
+      db.debts,
+      db.bills,
     ],
     async () => {
       await Promise.all([
@@ -258,6 +291,8 @@ export async function replaceAllData(
         keepsSubscriptions(data) ? undefined : db.subscriptions.clear(),
         keepsTransactions(data) ? undefined : db.transactions.clear(),
         keepsDismissals(data) ? undefined : db.watchdogDismissals.clear(),
+        keepsDebts(data) ? undefined : db.debts.clear(),
+        keepsBills(data) ? undefined : db.bills.clear(),
       ]);
       await db.plans.bulkAdd(data.plans);
       await db.paymentStatuses.bulkAdd(data.paymentStatuses);
@@ -266,6 +301,8 @@ export async function replaceAllData(
       if (data.subscriptions) await db.subscriptions.bulkAdd(data.subscriptions);
       if (data.transactions) await db.transactions.bulkAdd(data.transactions);
       if (data.watchdogDismissals) await db.watchdogDismissals.bulkAdd(data.watchdogDismissals);
+      if (data.debts) await db.debts.bulkAdd(data.debts);
+      if (data.bills) await db.bills.bulkAdd(data.bills);
     },
   );
 }

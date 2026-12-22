@@ -246,7 +246,7 @@ describe("replaceAllData", () => {
     );
 
     await replaceAllData(incoming, db);
-    expect(await readAllData(db)).toEqual({ ...incoming, subscriptions: [], transactions: [], watchdogDismissals: [] });
+    expect(await readAllData(db)).toEqual({ ...incoming, subscriptions: [], transactions: [], watchdogDismissals: [], debts: [], bills: [] });
   });
 
   it("clears the pay schedule when the import has none", async () => {

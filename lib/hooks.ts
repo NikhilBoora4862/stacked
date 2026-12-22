@@ -8,6 +8,8 @@ import { pendingChanges, prunePending, subscribePending } from "./optimistic-sto
 import { paymentsForPlan } from "./plan-payments";
 import { normalizeSubscription } from "./stored-subscription";
 import type {
+  Bill,
+  Debt,
   ExtraPayment,
   Payment,
   PaymentStatusOverride,
@@ -100,6 +102,21 @@ export function useSubscriptions(): Subscription[] | undefined {
   return useLiveQuery(async () =>
     (await getDb().subscriptions.orderBy("createdAt").toArray()).map(normalizeSubscription),
   );
+}
+
+/** Every loan and card, oldest first; `undefined` = loading. */
+export function useDebts(): Debt[] | undefined {
+  return useLiveQuery(() => getDb().debts.orderBy("createdAt").toArray());
+}
+
+/** `null` = no loan or card with that id; `undefined` = loading. */
+export function useDebt(id: string | null): Debt | null | undefined {
+  return useLiveQuery(async () => (id ? ((await getDb().debts.get(id)) ?? null) : null), [id]);
+}
+
+/** Every bill, oldest first; `undefined` = loading. */
+export function useBills(): Bill[] | undefined {
+  return useLiveQuery(() => getDb().bills.orderBy("createdAt").toArray());
 }
 
 /** How many statement rows are stored; `undefined` = loading. */

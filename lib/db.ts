@@ -1,5 +1,7 @@
 import Dexie, { type EntityTable } from "dexie";
 import type {
+  Bill,
+  Debt,
   ExtraPayment,
   PaymentStatusOverride,
   PaySchedule,
@@ -15,8 +17,8 @@ import type {
  * IndexedDB; the first query opens it.
  *
  * Stored: plans, paid/missed overrides, extra payments, the single pay
- * schedule, subscriptions, transactions imported from statements, and the
- * statement findings the user called normal.
+ * schedule, subscriptions, transactions imported from statements, the
+ * statement findings the user called normal, loans and cards, and bills.
  * Payments are never stored; they're regenerated from the plan (see
  * lib/plan-payments.ts).
  *
@@ -48,6 +50,9 @@ export class StackedDB extends Dexie {
   transactions!: EntityTable<StoredTransaction, "id">;
   /** Statement findings marked "This is normal": never shown again. */
   watchdogDismissals!: EntityTable<WatchdogDismissal, "id">;
+  /** Loans and credit cards; their schedules are worked out (lib/debts.ts). */
+  debts!: Dexie.Table<Debt, string>;
+  bills!: EntityTable<Bill, "id">;
 
   constructor(name = REAL_DB_NAME) {
     super(name);
@@ -77,6 +82,9 @@ export class StackedDB extends Dexie {
       transactions: "id, date, merchantKey, importedAt",
       watchdogDismissals: "id",
     });
+    // v7: two new, empty tables for Loans. No upgrade function: every
+    // table above keeps its rows and indexes as they are.
+    this.version(7).stores({ debts: "id, createdAt", bills: "id, createdAt" });
   }
 }
 

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { todayISO } from "@/lib/format";
 import { persistIfFirstPlan } from "@/lib/persist";
 import { clearCheckDraft, loadCheckDraft } from "@/lib/check-draft";
+import { clearImportPlan, loadImportPlan } from "@/lib/import-draft";
 import { defaultFormValues, type PlanFormValues } from "@/lib/plan-form";
 import { addPlanValues, parseCheckForm } from "@/lib/simulate";
 import { addPlanOptimistic } from "@/components/plan-actions";
@@ -15,17 +16,22 @@ import { PlanForm } from "./plan-form";
 
 /**
  * What Add plan opens with: the plan from "Can I afford it?" when it was
- * opened from there (/plans/new?from=check), otherwise the usual defaults.
+ * opened from there (/plans/new?from=check), the one Import a statement
+ * found (?from=import), otherwise the usual defaults.
  */
 function startingValues(
   today: string,
-  fromCheck: boolean,
-): { values: PlanFormValues; fromCheck: boolean } {
-  const draft = fromCheck ? loadCheckDraft() : null;
+  from: string | null,
+): { values: PlanFormValues; from: "check" | "import" | null } {
+  if (from === "import") {
+    const values = loadImportPlan();
+    if (values) return { values, from: "import" };
+  }
+  const draft = from === "check" ? loadCheckDraft() : null;
   const parsed = draft ? parseCheckForm(draft, today) : null;
   return parsed?.ok
-    ? { values: addPlanValues(parsed.plan), fromCheck: true }
-    : { values: defaultFormValues(today), fromCheck: false };
+    ? { values: addPlanValues(parsed.plan), from: "check" }
+    : { values: defaultFormValues(today), from: null };
 }
 
 /** The Add plan page (and, from 768px up, where the + goes). */
@@ -33,12 +39,14 @@ export function NewPlan() {
   const router = useRouter();
   // From the router, not window.location: on a client navigation the
   // address bar changes after this first renders.
-  const fromCheck = useSearchParams().get("from") === "check";
-  const [start] = useState(() => startingValues(todayISO(), fromCheck));
+  const from = useSearchParams().get("from");
+  const [start] = useState(() => startingValues(todayISO(), from));
   return (
     <>
-      {start.fromCheck ? (
+      {start.from === "check" ? (
         <BackLink href="/check" label="Can I afford it?" className="mb-3" />
+      ) : start.from === "import" ? (
+        <BackLink href="/import" label="Import a statement" className="mb-3" />
       ) : (
         <BackLink href="/plans" label="All plans" className="mb-3" />
       )}
@@ -46,7 +54,8 @@ export function NewPlan() {
         initialValues={start.values}
         onSaved={(plan) => {
           // The check's plan is now a real one: /check starts fresh.
-          if (start.fromCheck) clearCheckDraft();
+          if (start.from === "check") clearCheckDraft();
+          if (start.from === "import") clearImportPlan();
           navigateWithTransition(
             `/plans/view?id=${encodeURIComponent(plan.id)}`,
             router,

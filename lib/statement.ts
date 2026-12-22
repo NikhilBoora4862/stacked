@@ -1,6 +1,10 @@
 import { parseCsv } from "./csv";
 import { isDateInRange } from "./dates";
 import { bnplCharge, normalizeMerchant } from "./merchants";
+import { mappingError } from "./statement-text";
+
+// Kept importable from here too; the page imports them from statement-text.
+export { fileResultText, importedText, mappingError, summaryText } from "./statement-text";
 import type { ImportedTransaction, ISODate } from "./types";
 
 /*
@@ -429,16 +433,6 @@ function guessMapping(headerRow: number, headers: string[], body: string[][]): C
   };
 }
 
-/** Why a mapping can't be used, or null. */
-export function mappingError(m: ColumnMapping): string | null {
-  const split = m.debit !== undefined || m.credit !== undefined;
-  if (split && (m.debit === undefined || m.credit === undefined)) return "Choose both a Debit and a Credit column.";
-  if (!split && m.amount === undefined) return "Choose the Amount column.";
-  const used = [m.date, m.description, ...(split ? [m.debit!, m.credit!] : [m.amount!])];
-  if (new Set(used).size !== used.length) return "Choose a different column for each.";
-  return null;
-}
-
 // ---------------------------------------------------------------------------
 // Rows to transactions
 // ---------------------------------------------------------------------------
@@ -684,28 +678,3 @@ export const EMPTY_SUMMARY: StatementSummary = {
   pending: 0,
   skipped: 0,
 };
-
-function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
-/**
- * "412 charges read. Set aside: 3 card payments, 2 transfers, 5 refunds
- * and credits, 1 pending." Only the kinds the file has are named.
- */
-export function summaryText(s: StatementSummary): string {
-  const aside = [
-    s.payments && plural(s.payments, "card payment", "card payments"),
-    s.transfers && plural(s.transfers, "transfer", "transfers"),
-    s.refunds && plural(s.refunds, "refund or credit", "refunds and credits"),
-    s.pending && `${s.pending} pending`,
-  ].filter(Boolean) as string[];
-  const parts = [`${plural(s.charges, "charge", "charges")} read.`];
-  if (aside.length) {
-    parts.push(
-      `Set aside: ${aside.length === 1 ? aside[0] : `${aside.slice(0, -1).join(", ")} and ${aside.at(-1)}`}.`,
-    );
-  }
-  if (s.skipped) parts.push(`${plural(s.skipped, "row", "rows")} had no date or amount and ${s.skipped === 1 ? "was" : "were"} skipped.`);
-  return parts.join(" ");
-}

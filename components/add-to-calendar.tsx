@@ -1,8 +1,10 @@
 "use client";
 
 import { CalendarPlusIcon } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { todayISO } from "@/lib/format";
 import { CALENDAR_EXPORT_FAILED, CALENDAR_EXPORT_NOTE } from "@/lib/messages";
 import { readAllData } from "@/lib/repo";
@@ -25,6 +27,8 @@ export function AddToCalendar({
   buttonClassName?: string;
 }) {
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [reminder, setReminder] = useState(false);
+  const reminderId = useId();
 
   async function handleClick() {
     setMessage(null);
@@ -43,6 +47,7 @@ export function AddToCalendar({
         subscriptions: data.subscriptions ?? [],
         today,
       });
+      if (reminder) events.push(ics.importReminderEvent(today));
       if (events.length === 0) {
         setMessage({ tone: "ok", text: ics.NOTHING_TO_EXPORT });
         return;
@@ -65,6 +70,19 @@ export function AddToCalendar({
 
   return (
     <div className={className}>
+      {/* Off by default: a monthly "Import your statement" event in the file. */}
+      <div className="mb-2 flex min-h-11 items-center gap-3">
+        <Switch
+          id={reminderId}
+          // A 46px-tall hit area on phones (the switch is 18px).
+          className="after:-inset-y-3.5"
+          checked={reminder}
+          onCheckedChange={setReminder}
+        />
+        <Label htmlFor={reminderId} className="text-sm font-medium">
+          Monthly reminder to import your statement
+        </Label>
+      </div>
       <Button
         variant="outline"
         size="lg"

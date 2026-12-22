@@ -1,4 +1,4 @@
-import { readStatementFile, type FileJob, type FileResult } from "./statement-jobs";
+import type { FileJob, FileResult } from "./statement-jobs";
 import type { WorkerRequest, WorkerResponse } from "./statement.worker";
 
 /*
@@ -12,11 +12,16 @@ let worker: Worker | null | undefined;
 let nextId = 1;
 const waiting = new Map<number, { resolve: (r: WorkerResponse) => void; reject: (e: Error) => void }>();
 
+/** In its own function, in the form the bundler looks for, so it bundles the worker. */
+function createWorker(): Worker {
+  return new Worker(new URL("./statement.worker.ts", import.meta.url));
+}
+
 function startWorker(): Worker | null {
   if (worker !== undefined) return worker;
   if (typeof Worker === "undefined") return (worker = null);
   try {
-    worker = new Worker(new URL("./statement.worker.ts", import.meta.url), { type: "module", name: "statement" });
+    worker = createWorker();
   } catch {
     return (worker = null);
   }
@@ -48,6 +53,11 @@ function ask(request: Omit<WorkerRequest, "id">): Promise<WorkerResponse> | null
   });
 }
 
+/** Starts the worker ahead of time (the import page does, when idle), so reading a file loads nothing. */
+export function warmStatementReader(): void {
+  startWorker();
+}
+
 const pause = () => new Promise((r) => setTimeout(r, 0));
 
 /** Reads each file, in order. Files over 10 MB come back as errors. */
@@ -62,6 +72,8 @@ export async function readStatements(jobs: FileJob[]): Promise<FileResult[]> {
       // Fall through to reading here.
     }
   }
+  // The reader loads here only when there's no worker to run it.
+  const { readStatementFile } = await import("./statement-jobs");
   const results: FileResult[] = [];
   for (const job of jobs) {
     results.push(await readStatementFile(job));

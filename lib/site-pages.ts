@@ -62,6 +62,14 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     priority: 0.6,
   },
   {
+    path: "/import",
+    name: "Import a statement",
+    summary:
+      "Read a CSV statement from a bank or card in the browser (nothing is uploaded) to find recurring charges that aren't in Subscriptions, price rises, free trials that turned into charges, fees, duplicate charges and Buy Now, Pay Later payments.",
+    changeFrequency: "monthly",
+    priority: 0.6,
+  },
+  {
     path: "/settings",
     name: "Settings",
     summary: "Light or dark mode, and leaving the sample data.",
@@ -71,7 +79,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   {
     path: "/data",
     name: "Your data",
-    summary: "Export or import everything as a JSON backup file.",
+    summary: "Export or import everything as a JSON backup file, and delete imported statements.",
     changeFrequency: "yearly",
     priority: 0.4,
   },
@@ -104,7 +112,7 @@ export function llmsTxt(): string {
 
 > ${SITE_DESCRIPTION}
 
-Stacked is a free web app that puts every Buy Now, Pay Later plan (Afterpay, Klarna, Affirm, PayPal Pay in 4, Sezzle, Zip) in one place. You type in a plan and it works out every payment: the total you owe across providers, a calendar of due dates, the weeks where payments stack up, and how much of your next paycheck is already spoken for. It can also keep a list of subscriptions. There are no accounts and no server: everything you enter is stored only in your own browser (IndexedDB) and never leaves the device; a JSON backup is the only way to move it. It isn't financial advice and isn't affiliated with any provider. Built by ${AUTHOR_NAME} (${AUTHOR_URL}) as the companion to a research paper on Buy Now, Pay Later use among Gen Z. Published ${PUBLISHED}.
+Stacked is a free web app that puts every Buy Now, Pay Later plan (Afterpay, Klarna, Affirm, PayPal Pay in 4, Sezzle, Zip) in one place. You type in a plan and it works out every payment: the total you owe across providers, a calendar of due dates, the weeks where payments stack up, and how much of your next paycheck is already spoken for. It can also keep a list of subscriptions, and read a CSV statement from your bank or card in the browser to find recurring charges you aren't tracking. There are no accounts and no server: everything you enter is stored only in your own browser (IndexedDB) and never leaves the device; a JSON backup is the only way to move it. It isn't financial advice and isn't affiliated with any provider. Built by ${AUTHOR_NAME} (${AUTHOR_URL}) as the companion to a research paper on Buy Now, Pay Later use among Gen Z. Published ${PUBLISHED}.
 
 ## Pages
 

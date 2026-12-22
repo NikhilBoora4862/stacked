@@ -1,12 +1,13 @@
 "use client";
 
 import { DownloadIcon, Trash2Icon, UploadIcon } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { FeedbackLink } from "@/components/feedback-link";
 import { importWithUndo } from "@/components/plan-actions";
 import { ConfirmDialog } from "@/components/plans/confirm-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { MorphingText } from "@/components/ui/text-morph";
 import type { BackupData } from "@/lib/backup";
 import { lastBackupText, readLastBackup, saveLastBackup } from "@/lib/last-backup";
@@ -19,6 +20,7 @@ import {
   IMPORT_READ_FAILED,
 } from "@/lib/messages";
 import { readAllData } from "@/lib/repo";
+import { cn } from "@/lib/utils";
 import { useTransactionCount } from "@/lib/hooks";
 import { deleteTransactionsWithUndo } from "@/components/statement-actions";
 
@@ -234,6 +236,12 @@ export function DataView() {
               : "Import a CSV statement from your bank or card to find subscriptions you aren't tracking. It's read in this browser; nothing is uploaded."}
           </p>
           <div className="mt-auto flex flex-col gap-3 pt-4 md:flex-row">
+            <Link
+              href="/import"
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full md:w-auto")}
+            >
+              <UploadIcon strokeWidth={1.8} /> Import a statement
+            </Link>
             <Button
               size="lg"
               variant="outline"

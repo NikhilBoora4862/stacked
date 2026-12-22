@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ChargesTrendCard } from "./charges-trend-card";
 import { TrendingUpIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -46,6 +47,10 @@ const PriceChangeSheet = dynamic(
   () => import("./subscription-sheets").then((m) => m.PriceChangeSheet),
   { ssr: false },
 );
+
+/** "Import a statement": a text link, 44px tall to the touch. */
+const IMPORT_LINK =
+  "link-draw-host inline-flex min-h-11 items-center rounded-sm font-semibold text-ink hover:text-amber-text pointer-fine:min-h-0";
 
 /** How far ahead "Renewing soon" looks. */
 const RENEWAL_DAYS = 30;
@@ -152,6 +157,9 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
           <p className="mt-3 text-[13px] text-muted">
             You type them in. Nothing is linked to your bank.
           </p>
+          <Link href="/import" className={cn(IMPORT_LINK, "mt-1")}>
+            <span className="link-draw">Import a statement</span>
+          </Link>
         </div>
         {sheets}
       </>
@@ -168,7 +176,12 @@ function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISO
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted">
-          Typed in by you and kept on this device. Nothing is linked to your bank.
+          Typed in by you and kept on this device. Nothing is linked to your
+          bank.{" "}
+          <Link href="/import" className={IMPORT_LINK}>
+            <span className="link-draw">Import a statement</span>
+          </Link>{" "}
+          to find ones you aren&apos;t tracking.
         </p>
         <Button
           className="turn-host hidden shrink-0 gap-1.5 px-[15px] md:inline-flex"

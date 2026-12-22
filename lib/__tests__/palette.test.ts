@@ -28,6 +28,11 @@ describe("paletteItems", () => {
     ]);
   });
 
+  it("imports a statement", () => {
+    expect(items.find((i) => i.id === "import-statement")).toMatchObject({ group: "Actions", label: "Import a statement", href: "/import" });
+    expect(filterPalette(items, "bank statement")[0].label).toBe("Import a statement");
+  });
+
   it("offers Exit sample data only while sample data is on", () => {
     expect(items.some((i) => i.action === "exit-sample-data")).toBe(false);
     const demo = paletteItems([], { sampleData: true });

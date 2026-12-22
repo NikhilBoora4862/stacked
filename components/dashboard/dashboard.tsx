@@ -21,6 +21,7 @@ import { upcomingPayDates } from "@/lib/schedule";
 import { CheckLink } from "./check-link";
 import { COMING_UP_ID, ComingUpCard } from "./coming-up-card";
 import { EmptyState } from "./empty-state";
+import { ImportCard } from "./import-card";
 import { DueTrendCard } from "./due-trend-card";
 import { PaycheckFlowCard } from "./paycheck-flow-card";
 import { PhoneDashboard } from "./phone-dashboard";
@@ -65,7 +66,10 @@ export function Dashboard() {
         <PageBody>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(430px,100%),1fr))] items-start gap-4">
             <EmptyState reveal={hadPlansAtLoad === true} />
-            {subs.length > 0 && <SubscriptionsCard subs={subs} today={today} />}
+            <div className="flex flex-col gap-4">
+              {subs.length > 0 && <SubscriptionsCard subs={subs} today={today} />}
+              <ImportCard today={today} />
+            </div>
           </div>
         </PageBody>
       </>
@@ -105,6 +109,7 @@ export function Dashboard() {
                 <DueTrendCard items={plans} today={today} />
                 <PlansRingsCard plans={progress} />
                 <SubscriptionsCard subs={subs} today={today} />
+                <ImportCard today={today} />
               </div>
             </div>
           </div>
@@ -123,7 +128,10 @@ export function Dashboard() {
             schedule={schedule}
             trend={<DueTrendCard items={plans} today={today} className="mt-[18px]" />}
             subscriptions={
-              <SubscriptionsCard subs={subs} today={today} className="mt-[18px]" />
+              <>
+                <SubscriptionsCard subs={subs} today={today} className="mt-[18px]" />
+                <ImportCard today={today} className="mt-[18px]" />
+              </>
             }
             today={today}
           />

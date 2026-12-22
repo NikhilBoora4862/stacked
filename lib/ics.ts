@@ -1,4 +1,4 @@
-import { addDaysISO } from "./dates";
+import { addDaysISO, addMonthsISO } from "./dates";
 import { formatCents } from "./format";
 import { CALENDAR_EXPORT_NOTE } from "./messages";
 import { providerLabel } from "./plan-form";
@@ -22,6 +22,8 @@ import type { ISODate, Payment, Plan, Subscription } from "./types";
 export const ICS_PRODID = "-//Stacked//EN";
 /** The domain in every UID, so they're unique to this app. */
 const UID_DOMAIN = "stackedtracker.vercel.app";
+/** Where the import reminder points. */
+const IMPORT_URL = `https://${UID_DOMAIN}/import`;
 /** Subscription renewals are listed this far ahead. */
 export const RENEWAL_DAYS = 365;
 /** Reminders go off at 9 AM. */
@@ -43,8 +45,30 @@ export interface IcsEvent {
   date: ISODate;
   summary: string;
   description: string;
-  /** The reminder: this many days before, at 9 AM. */
+  /** The reminder: this many days before, at 9 AM (0: 9 AM that day). */
   alarmDaysBefore: number;
+  /** Repeats: an RRULE value ("FREQ=MONTHLY"). One-off when absent. */
+  rrule?: string;
+}
+
+/** The monthly "Import your statement" reminder's UID: one event, the same on every export. */
+export const IMPORT_REMINDER_UID = `import-reminder@${UID_DOMAIN}`;
+
+/**
+ * The optional monthly reminder to import a statement: an all-day event
+ * on the 1st of next month that repeats every month, with a reminder at
+ * 9 AM that day. Off unless asked for (a checkbox in the export).
+ */
+export function importReminderEvent(today: ISODate): IcsEvent {
+  const first = addMonthsISO(`${today.slice(0, 7)}-01`, 1);
+  return {
+    uid: IMPORT_REMINDER_UID,
+    date: first,
+    summary: "Import your statement",
+    description: `Download last month's statement as CSV from your bank or card and import it in Stacked: ${IMPORT_URL}. It's read in your browser; nothing is uploaded.`,
+    alarmDaysBefore: 0,
+    rrule: "FREQ=MONTHLY",
+  };
 }
 
 /** "stacked-payments-2026-12-05.ics". */
@@ -215,6 +239,7 @@ export function serializeCalendar(events: IcsEvent[], now: Date): string {
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${icsDate(e.date)}`,
       `DTEND;VALUE=DATE:${icsDate(addDaysISO(e.date, 1))}`,
+      ...(e.rrule ? [`RRULE:${e.rrule}`] : []),
       `SUMMARY:${escapeText(e.summary)}`,
       `DESCRIPTION:${escapeText(e.description)}`,
       "TRANSP:TRANSPARENT",
@@ -236,6 +261,10 @@ export function buildCalendar(input: {
   subscriptions: Subscription[];
   today: ISODate;
   now: Date;
+  /** Add the monthly "Import your statement" reminder. */
+  importReminder?: boolean;
 }): string {
-  return serializeCalendar(calendarEvents(input), input.now);
+  const events = calendarEvents(input);
+  if (input.importReminder) events.push(importReminderEvent(input.today));
+  return serializeCalendar(events, input.now);
 }

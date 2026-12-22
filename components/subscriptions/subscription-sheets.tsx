@@ -20,6 +20,7 @@ import {
   defaultSubscriptionValues,
   subscriptionToFormValues,
   validatePriceChange,
+  type SubscriptionFormValues,
 } from "@/lib/subscription-form";
 import { cyclePhrase, describePriceChange } from "@/lib/subscriptions";
 import type { ISODate, Subscription } from "@/lib/types";
@@ -35,6 +36,8 @@ import { SubscriptionForm } from "./subscription-form";
  * Add a subscription, or edit one: the plan form's pattern (a card of
  * fields, a full-width save) in the same bottom sheet as Add plan.
  * `editing` null means Add. `trigger` (optional) makes its own open button.
+ * `initialValues` fills in Add (Import a statement's Add to Subscriptions);
+ * `onAdded` hears about the subscription once it's saved.
  */
 export function SubscriptionSheet({
   open,
@@ -42,22 +45,26 @@ export function SubscriptionSheet({
   editing,
   today,
   trigger,
+  initialValues,
+  onAdded,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editing: Subscription | null;
   today: ISODate;
   trigger?: { className: string; "aria-label": string; children: ReactNode };
+  initialValues?: SubscriptionFormValues;
+  onAdded?: (sub: Subscription) => void;
 }) {
   // A fresh form each time it opens (so it starts from the record), and the
   // same one kept while the sheet slides closed. The sheet loads on demand,
   // so it can mount already open (/subscriptions?add=1, or a tap before the
   // browser was idle): that's an opening too.
-  const [session, setSession] = useState({ open, count: open ? 1 : 0, editing });
+  const [session, setSession] = useState({ open, count: open ? 1 : 0, editing, initialValues });
   if (open !== session.open) {
     setSession(
       open
-        ? { open, count: session.count + 1, editing }
+        ? { open, count: session.count + 1, editing, initialValues }
         : { ...session, open },
     );
   }
@@ -73,8 +80,10 @@ export function SubscriptionSheet({
         <SheetForm
           key={session.count}
           editing={shown}
+          initialValues={session.initialValues}
           today={today}
           close={() => onOpenChange(false)}
+          onAdded={onAdded}
         />
       )}
     </BottomSheet>
@@ -83,12 +92,16 @@ export function SubscriptionSheet({
 
 function SheetForm({
   editing,
+  initialValues,
   today,
   close,
+  onAdded,
 }: {
   editing: Subscription | null;
+  initialValues?: SubscriptionFormValues;
   today: ISODate;
   close: () => void;
+  onAdded?: (sub: Subscription) => void;
 }) {
   const [meta] = useState(() =>
     editing
@@ -100,7 +113,7 @@ function SheetForm({
       initialValues={
         editing
           ? subscriptionToFormValues(editing, today)
-          : defaultSubscriptionValues(today)
+          : (initialValues ?? defaultSubscriptionValues(today))
       }
       meta={meta}
       existing={editing ?? undefined}
@@ -111,7 +124,10 @@ function SheetForm({
         else await putSubscription(sub);
         await saved();
         close();
-        if (!editing) showToast(`${sub.name} added`);
+        if (!editing) {
+          showToast(`${sub.name} added`);
+          onAdded?.(sub);
+        }
       }}
       onDelete={
         editing

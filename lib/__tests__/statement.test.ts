@@ -431,3 +431,17 @@ describe("a 10,000-row statement", () => {
     expect(ms).toBeLessThan(1500);
   });
 });
+
+describe("what an import says", () => {
+  it("counts what was added and what was already there", async () => {
+    const { importedText, fileResultText, EMPTY_SUMMARY } = await import("@/lib/statement");
+    expect(importedText({ added: 120, alreadyHad: 22 })).toBe("Added 120 transactions. 22 were already imported.");
+    expect(importedText({ added: 1, alreadyHad: 1 })).toBe("Added 1 transaction. 1 was already imported.");
+    expect(importedText({ added: 1200, alreadyHad: 0 })).toBe("Added 1,200 transactions.");
+    expect(importedText({ added: 0, alreadyHad: 142 })).toBe("Nothing new: all 142 were already imported.");
+    expect(importedText({ added: 0, alreadyHad: 1 })).toBe("Nothing new: that transaction was already imported.");
+    expect(importedText({ added: 0, alreadyHad: 0 })).toBe("No transactions to add.");
+    expect(fileResultText("x.csv", "Chase", { ...EMPTY_SUMMARY, charges: 3, payments: 1 })).toBe("Chase: 3 charges read. Set aside: 1 card payment.");
+    expect(fileResultText("x.csv", null, { ...EMPTY_SUMMARY, charges: 1 })).toBe("x.csv: 1 charge read.");
+  });
+});

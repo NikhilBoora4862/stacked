@@ -10,6 +10,8 @@ import {
   icsFileName,
   icsTimestamp,
   ICS_PRODID,
+  IMPORT_REMINDER_UID,
+  importReminderEvent,
   paymentUid,
   renewalUid,
   serializeCalendar,
@@ -364,5 +366,33 @@ describe("messages", () => {
   it("counts what was downloaded", () => {
     expect(exportedMessage(1)).toBe("Downloaded 1 event. Open the file to add it to your calendar.");
     expect(exportedMessage(14)).toBe("Downloaded 14 events. Open the file to add them to your calendar.");
+  });
+});
+
+describe("the monthly Import your statement reminder", () => {
+  it("is off unless asked for", () => {
+    const text = buildCalendar({ items: [], subscriptions: [], today: "2026-12-15", now: new Date("2026-12-15T12:00:00Z") });
+    expect(text).not.toContain("Import your statement");
+    expect(text).not.toContain("RRULE");
+  });
+
+  it("repeats every month from the 1st of next month, with a reminder at 9 AM that day", () => {
+    const event = importReminderEvent("2026-12-15");
+    expect(event).toMatchObject({ uid: IMPORT_REMINDER_UID, date: "2027-01-01", summary: "Import your statement", rrule: "FREQ=MONTHLY" });
+    expect(importReminderEvent("2027-01-31").date).toBe("2027-02-01");
+    const text = buildCalendar({
+      items: [],
+      subscriptions: [],
+      today: "2026-12-15",
+      now: new Date("2026-12-15T12:00:00Z"),
+      importReminder: true,
+    });
+    const lines = text.split("\r\n");
+    expect(lines).toContain("SUMMARY:Import your statement");
+    expect(lines).toContain("DTSTART;VALUE=DATE:20270101");
+    expect(lines).toContain("RRULE:FREQ=MONTHLY");
+    expect(lines).toContain("TRIGGER:PT9H");
+    expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+    expect(text).toMatch(/nothing is uploaded/);
   });
 });

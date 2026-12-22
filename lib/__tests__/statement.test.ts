@@ -408,6 +408,7 @@ describe("files that can't be read", () => {
 describe("summaryText", () => {
   it("names only what the file had", () => {
     expect(summaryText({ rows: 3, charges: 3, payments: 0, transfers: 0, refunds: 0, pending: 0, skipped: 0 })).toBe("3 charges read.");
+    expect(summaryText({ rows: 11200, charges: 10000, payments: 0, transfers: 0, refunds: 1200, pending: 0, skipped: 0 })).toBe("10,000 charges read. Set aside: 1,200 refunds and credits.");
     expect(summaryText({ rows: 9, charges: 1, payments: 2, transfers: 1, refunds: 3, pending: 1, skipped: 1 })).toBe(
       "1 charge read. Set aside: 2 card payments, 1 transfer, 3 refunds and credits and 1 pending. 1 row had no date or amount and was skipped.",
     );

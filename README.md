@@ -30,6 +30,7 @@ The paper argues that splitting a purchase into small payments makes it feel che
 - **Plans:** add and edit plans with provider presets, preview the full schedule before saving, and mark payments paid or missed.
 - **Extra payments:** see how paying more shortens a plan, with undo.
 - **Subscriptions:** a side feature, not from the paper: type in your subscriptions to see their monthly cost, what renews next, which free trials are about to start charging, and price rises. Nothing is linked to a bank.
+- **Import a statement** (`/import`): read a CSV statement from your bank or card to find subscriptions you aren't tracking, price rises, free trials that turned into charges, duplicate or unusual charges, fees, and Buy Now, Pay Later payments, including ones that match a plan and can be marked paid. Chase, Bank of America, Capital One, American Express, Discover, Wells Fargo, Citi and Apple Card files are recognized; for any other bank you pick the columns. The file is read in your browser and never uploaded, importing it twice adds nothing, and you can delete what was imported in Your data. "Try with a sample statement" shows it with made-up charges.
 - **Supported plan types:** Pay in 4, pay in 30 days, and monthly installments with APR, using standard amortization.
 - **Sample data:** "Try with sample data" loads realistic example plans without touching your own data.
 - **Export and import:** back up or restore everything as a JSON file.
@@ -62,7 +63,7 @@ All screenshots use the built-in sample data.
 
 ## How it's tested
 
-The test suite has **1,755 tests across 54 files**, run with Vitest.
+The test suite has **1,944 tests across 63 files**, run with Vitest.
 
 - All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
 - The UI never does its own date or money math.
@@ -82,6 +83,7 @@ The test suite has **1,755 tests across 54 files**, run with Vitest.
   - form validation
   - storage, which runs against an in-memory IndexedDB
   - backup import and export
+  - statement import: every bank layout, merchant names, each kind of finding, and the database upgrade
 - Money is always stored as integer cents, and dates as `YYYY-MM-DD` calendar dates, which avoids floating-point and timezone bugs.
 
 ```bash
@@ -97,7 +99,7 @@ npm run check:layout -- --base http://localhost:3100
 
 ## Privacy: local-first by design
 
-- **No backend:** plans, payments, and your pay schedule are stored only in your browser's IndexedDB. Nothing is uploaded, and there's no account to create.
+- **No backend:** plans, payments, your pay schedule, and any imported statements are stored only in your browser's IndexedDB. Nothing is uploaded, and there's no account to create.
 - **Your data, your file:** export your data as JSON at any time. Clearing your browser data removes it completely.
 - **Analytics:** the hosted site uses Vercel Web Analytics for anonymous page-view counts only. It sets no cookies, sends no custom events, and strips query strings from URLs before sending, so no plan or payment data is ever included.
 

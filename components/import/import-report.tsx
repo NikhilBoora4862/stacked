@@ -74,14 +74,16 @@ export function ImportReport({
             <ul>
               <PresenceList items={findings} keyOf={(f) => f.id}>
                 {(f, leaving) => (
-                  <Collapse open={!leaving} speed="medium">
-                    <FindingRow
-                      finding={f}
-                      action={findingAction(f, report, today)}
-                      onAction={onAction}
-                      onNormal={onNormal}
-                    />
-                  </Collapse>
+                  <li className="border-t border-line first:border-t-0">
+                    <Collapse open={!leaving} speed="medium">
+                      <FindingRow
+                        finding={f}
+                        action={findingAction(f, report, today)}
+                        onAction={onAction}
+                        onNormal={onNormal}
+                      />
+                    </Collapse>
+                  </li>
                 )}
               </PresenceList>
             </ul>
@@ -104,7 +106,7 @@ function FindingRow({
   onNormal: (finding: AnyFinding) => void;
 }) {
   return (
-    <li className="flex items-start gap-3 border-t border-line py-3.5 first:border-t-0">
+    <div className="flex items-start gap-3 py-3.5">
       <SubscriptionAvatar name={f.title} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -129,6 +131,6 @@ function FindingRow({
           </RowButton>
         </div>
       </div>
-    </li>
+    </div>
   );
 }

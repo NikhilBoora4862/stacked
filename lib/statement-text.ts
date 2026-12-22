@@ -17,7 +17,7 @@ export function mappingError(m: ColumnMapping): string | null {
 }
 
 function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
+  return `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 }
 
 /**
@@ -29,7 +29,7 @@ export function summaryText(s: StatementSummary): string {
     s.payments && plural(s.payments, "card payment", "card payments"),
     s.transfers && plural(s.transfers, "transfer", "transfers"),
     s.refunds && plural(s.refunds, "refund or credit", "refunds and credits"),
-    s.pending && `${s.pending} pending`,
+    s.pending && `${s.pending.toLocaleString("en-US")} pending`,
   ].filter(Boolean) as string[];
   const parts = [`${plural(s.charges, "charge", "charges")} read.`];
   if (aside.length) {
@@ -49,7 +49,7 @@ export function importedText({ added, alreadyHad }: { added: number; alreadyHad:
   const n = (x: number) => x.toLocaleString("en-US");
   if (added === 0 && alreadyHad === 0) return "No transactions to add.";
   if (added === 0) return `Nothing new: ${alreadyHad === 1 ? "that transaction was" : `all ${n(alreadyHad)} were`} already imported.`;
-  const first = `Added ${plural(added, "transaction", "transactions").replace(String(added), n(added))}.`;
+  const first = `Added ${plural(added, "transaction", "transactions")}.`;
   if (alreadyHad === 0) return first;
   return `${first} ${n(alreadyHad)} ${alreadyHad === 1 ? "was" : "were"} already imported.`;
 }

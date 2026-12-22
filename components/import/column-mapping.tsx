@@ -88,7 +88,13 @@ export function ColumnMappingStep({
         using the first rows below.
       </p>
 
-      <div className="mt-4 overflow-x-auto rounded-lg border border-line">
+      {/* Focusable, so a wide file's columns can be scrolled with the keyboard. */}
+      <div
+        role="region"
+        aria-label={`First rows of ${name}`}
+        tabIndex={0}
+        className="mt-4 overflow-x-auto rounded-lg border border-line"
+      >
         <table className="w-full text-left text-[13px]">
           <caption className="sr-only">The first {preview.rows.length} rows of {name}</caption>
           <thead>
@@ -99,7 +105,7 @@ export function ColumnMappingStep({
                   scope="col"
                   className={cn(
                     "px-3 py-2 font-semibold whitespace-nowrap",
-                    chosen.has(i) ? "bg-amber-bg text-amber-text" : "bg-surface-2",
+                    chosen.has(i) ? "bg-amber-bg text-amber-text-strong" : "bg-surface-2",
                   )}
                 >
                   {h}

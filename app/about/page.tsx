@@ -132,6 +132,20 @@ export default function AboutPage() {
           paper.
         </p>
         <p className="text-[15px] leading-relaxed">
+          If you don&apos;t remember them all,{" "}
+          <Link
+            href="/import"
+            className="link-draw link-draw-rest font-semibold text-ink hover:text-amber-text"
+          >
+            Import a statement
+          </Link>{" "}
+          reads a CSV file from your bank or card and lists the subscriptions
+          you aren&apos;t tracking, price rises, trials that turned into
+          charges, duplicate charges, fees and Buy Now, Pay Later payments.
+          The file is read in your browser and never uploaded. That part
+          isn&apos;t from the paper either.
+        </p>
+        <p className="text-[15px] leading-relaxed">
           Everything stays in your browser. There&apos;s no account and no
           server, and your financial data never leaves your device.
         </p>

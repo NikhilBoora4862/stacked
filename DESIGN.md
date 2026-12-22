@@ -21,7 +21,8 @@ These are the brief's words, kept as written:
   strings, no monospace text, no arrows appended to link text."
 
 Lists of facts are joined with commas ("Afterpay, payment 2 of 4"), never a
-middle dot. The one exception is outside the app: an exported calendar
+middle dot. Two exceptions, both asked for: the footer's "Published … ·
+Updated …" line, and one outside the app: an exported calendar
 event's title is "Klarna · Nike $35.00", as asked for, because a calendar
 row is short and has no other way to separate the provider from the store. Links say where they go in words ("See all", "Manage"), with no
 trailing arrow.
@@ -652,13 +653,16 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
   1fr))`. Coming up beside Your plans and Subscriptions, and Renewing soon
   beside Free trials: side by side at 430px each or more. Stat tiles and the calendar's
   day panel use container queries (see below).
+- **About** is one column of text, 65ch wide, with 17px section headings and
+  a plain list of features (a name, then a paragraph, hairlines between).
+  From 1280px the key findings sit beside it and stay in view.
 - **Reading width.** About, Your data, the plan and pay-schedule forms are
   centred at up to 1024px (`max-w-5xl`), the landing page at up to 1152px.
 - **The dashboard renders one layout at a time** (a media-query hook), so
   ids like `coming-up` stay unique. Other pages use one markup for every
   width and rearrange it with grid placement; DOM order is the phone order.
 - **No sideways page scrolling.** Two things scroll inside their own box on
-  purpose: the flow chart below 760px, and the phone's row of plan rings.
+  purpose: the flow chart below 670px (phones), and the phone's row of plan rings.
 
 ## Dashboard
 
@@ -679,20 +683,28 @@ after Before payday.
 next two paychecks, split into Buy Now, Pay Later and what's left, and BNPL
 split by provider. Plain SVG, no chart library.
 
-- Geometry: designed 905 wide, columns at x 150 / 430 / 700, nodes 12px
-  wide with 2px corners, all pay = 400px. Drawn 1:1 at the card's width
-  (measured with a ResizeObserver, never under 760px), so the height (about
-  440px) and the 13px labels never change: on a wider card the 150px left of
-  column 1 and 205px right of column 3 stay put, and the columns spread out
-  so the ribbons get longer. Gaps: 16px in the first two columns,
-  9px between providers, 17px before "Left for everything else". Nodes are
-  at least 3px tall.
+- Geometry: designed 905 wide, nodes 12px wide with 2px corners, all pay =
+  400px. Drawn 1:1 at the card's width (measured with a ResizeObserver,
+  never under 670px, what a 768px screen's card has room for), so the height
+  (about 440px) and the 13px labels never change. Fixed at any width: 130px
+  left of column 1, a 137px label gutter right of column 2, 202px from
+  column 3 to the edge. The two sets of ribbons share what's left equally.
+  Gaps: 16px in the first two columns, 9px between providers, 17px before
+  "Left for everything else". Nodes are at least 3px tall.
+- Under 670px the chart scrolls inside its card and snaps (`flowFit`). The
+  ribbons are sized so that at every stop the card's edges cross ribbons,
+  never a label: a phone gets one stop per column.
 - Ribbons are cubic curves from node edge to node edge, filled solid with
   `color-mix(in srgb, <node colour> var(--flow-mix), var(--surface))`.
-- Labels: two lines (name 13px/700, amount 12.5px/500) right of the first
-  two columns' nodes, one line (name, then the amount in muted) for
-  providers. Labels sit centred on their node and are pushed at least 21px
-  apart; a moved label gets a short leader line.
+- Labels: one style in all three columns, the name in 13px/700 ink and the
+  amount (and share) in 12.5px/500 muted: on the next line, 17px down, or
+  after the name for providers. Left of column 1, right of columns 2 and 3,
+  centred on their node. Column 1 and 3 labels are pushed at least 21px
+  apart; a moved one gets a short leader line.
+- **Labels never sit on a ribbon.** Column 2's go in the gutter beside their
+  node, and the ribbons leaving it start after the gutter. A column 2 node
+  under 36px tall has its label just above it instead, in room made for it.
+  Tested for every width and an extreme of each amount.
 - Overdue payments count against the first check, exactly as on the
   Paycheck page. If BNPL is more than a check, a red "Not covered" source
   keeps every column balanced.
@@ -710,7 +722,10 @@ split by provider. Plain SVG, no chart library.
 - **Highlighting a path:** hovering, focusing or tapping a node (a
   provider, a paycheck...) or a ribbon keeps its path lit (`flowPath`:
   where the money comes from and where it goes, never sideways) and dims
-  the rest to 25%, at `--motion-fast`. Every node and ribbon is focusable
+  the other ribbons to 25%, at `--motion-fast`. Only ribbons fade: bars stay
+  as they are, and labels off the path go from ink to muted (6:1 or more).
+  A ribbon's amount shows at its end, beside the node it runs to (`flowTag`),
+  inside the chart and clear of every label. Every node and ribbon is focusable
   and announced with its amount ("Afterpay, $105.00"). A mouse leaving the
   chart, a tap or click anywhere else, or moving focus away clears it.
 
@@ -924,12 +939,15 @@ first render and the highlight never slides into place on load.
 ## Footer and credits
 
 "Built by Nikhil Boora" (the name links to the GitHub profile), then
-"Published Dec 4, 2026" in a `<time dateTime>`, then the disclaimer (held
-to 65ch inside the full-width footer, like every paragraph). The
-About page says the same in plain text under the link to the paper. The
-date is `PUBLISHED` in `lib/site.ts`, formatted with `formatDateWithYear`
-(always with the year); the sitemap's lastModified uses it. Nothing updates
-it automatically. `<meta name="author">` comes from the metadata export.
+"Published Dec 4, 2026 · Updated Dec 22, 2026", each date in a
+`<time dateTime>` (`SiteDates`), then the disclaimer (held to 65ch inside
+the full-width footer, like every paragraph). About ends with the same line.
+The middle dot is the one exception to the rule at the top, as asked for.
+Published is `PUBLISHED` in `lib/site.ts`, set by hand. Updated is `UPDATED`,
+the day of the build in New York (`next.config.ts`), so every deploy moves
+it; the sitemap's lastModified, JSON-LD's dateModified and
+article:modified_time use it too. Both are formatted with
+`formatDateWithYear` (always with the year). `<meta name="author">` comes from the metadata export.
 
 "Send feedback" (About and Your data) is a 44px-tall text link with a faint
 resting underline; the full underline draws left to right on hover or

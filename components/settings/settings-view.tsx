@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { useAccount } from "@/components/account/use-account";
 import { Collapse } from "@/components/collapse";
 import { pageTransitionRunning } from "@/components/page-transitions";
 import { arrivedByNavigation } from "@/components/route-memory";
@@ -9,6 +10,7 @@ import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
 import { exitSampleData, useSampleData } from "@/components/use-sample-data";
 import { setThemePreference, useThemePreference } from "@/components/use-theme";
+import { ACCOUNTS_ON } from "@/lib/supabase";
 import type { ThemePreference } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -24,14 +26,16 @@ const LINK =
 function Section({
   id,
   title,
+  className,
   children,
 }: {
   id: string;
   title: string;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="surface p-5 lg:p-[22px]">
+    <section aria-labelledby={id} className={cn("surface p-5 lg:p-[22px]", className)}>
       <h2 id={id} className="text-[17px] font-bold">
         {title}
       </h2>
@@ -49,6 +53,7 @@ function Section({
 export function SettingsView() {
   const theme = useThemePreference();
   const sample = useSampleData();
+  const account = useAccount();
   // Fades up when opened from another page, unless the page transition
   // is already sliding it in (browsers without View Transitions).
   const [arrived] = useState(
@@ -97,6 +102,22 @@ export function SettingsView() {
           </Collapse>
         )}
       </Section>
+
+      {/* Two columns wide, so the four around it keep their pairs. */}
+      {ACCOUNTS_ON && (
+        <Section id="account" title="Account" className="md:col-span-2">
+          <p className="mt-1 text-sm wrap-anywhere text-muted">
+            {account
+              ? `Signed in as ${account.email}.`
+              : "Optional. Everything in Stacked works without one."}
+          </p>
+          <Link href="/account" className={`${LINK} mt-2`}>
+            <span className="link-draw link-draw-rest">
+              {account ? "Manage your account" : "Sign in or create an account"}
+            </span>
+          </Link>
+        </Section>
+      )}
 
       <Section id="your-data" title="Your data">
         <p className="mt-1 text-sm text-muted">

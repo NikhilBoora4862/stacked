@@ -85,6 +85,13 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     priority: 0.3,
   },
   {
+    path: "/account",
+    name: "Account",
+    summary: "Sign in to or create an optional account. Everything works without one.",
+    changeFrequency: "yearly",
+    priority: 0.3,
+  },
+  {
     path: "/data",
     name: "Your data",
     summary: "Export or import everything as a JSON backup file, and delete imported statements.",

@@ -38,6 +38,7 @@ const PAGES: PaletteItem[] = [
   { id: "page-subscriptions", group: "Go to", label: "Subscriptions", keywords: "recurring trials renewals streaming", href: "/subscriptions" },
   { id: "page-loans", group: "Go to", label: "Loans", keywords: "mortgage car student credit card bills debt payoff rent", href: "/loans" },
   { id: "page-settings", group: "Go to", label: "Settings", keywords: "preferences appearance theme", href: "/settings" },
+  { id: "page-account", group: "Go to", label: "Account", keywords: "sign in log in login sign up sign out password email", href: "/account" },
   { id: "page-data", group: "Go to", label: "Your data", keywords: "backup", href: "/data" },
   { id: "page-about", group: "Go to", label: "About", keywords: "research why", href: "/about" },
 ];

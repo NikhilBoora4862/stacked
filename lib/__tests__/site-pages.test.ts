@@ -22,6 +22,7 @@ const ROUTES = [
   "/loans",
   "/import",
   "/settings",
+  "/account",
   "/data",
   "/about",
 ];

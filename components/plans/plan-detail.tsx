@@ -13,6 +13,7 @@ import { showToast } from "@/components/toast";
 import { useJustBecame } from "@/components/use-just-became";
 import { PageBody, PageHeader, PageSkeleton } from "@/components/layout/page-header";
 import { buttonVariants } from "@/components/ui/button";
+import { useSyncsHere } from "@/components/sync/sync-store";
 import { extraPaidCents } from "@/lib/extra-payment";
 import { usePlan, type PlanWithPayments } from "@/lib/hooks";
 import { formatCents, formatDueDate, todayISO } from "@/lib/format";
@@ -23,7 +24,7 @@ import {
   payoffTimeliness,
   summarizePlan,
 } from "@/lib/plan-payments";
-import { DELETE_FAILED, SAVE_FAILED } from "@/lib/messages";
+import { DELETE_FAILED, removedFrom, SAVE_FAILED } from "@/lib/messages";
 import { generateSchedule } from "@/lib/schedule";
 import type { Payment, PaymentStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -34,6 +35,7 @@ import { ExtraPayment } from "./extra-payment";
 import { PaymentRow } from "./payment-row";
 
 export function PlanDetail() {
+  const synced = useSyncsHere();
   const id = useSearchParams().get("id");
   const live = usePlan(id);
   // Deleting leaves at once (the delete is optimistic): keep showing the
@@ -209,7 +211,7 @@ export function PlanDetail() {
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title={`Delete ${plan.merchant}?`}
-        description="This removes the plan and its payment history from this device. You can undo it for a few seconds afterwards."
+        description={`This removes the plan and its payment history from ${removedFrom(synced)}. You can undo it for a few seconds afterwards.`}
         confirmLabel="Delete plan"
         onConfirm={handleDelete}
       />

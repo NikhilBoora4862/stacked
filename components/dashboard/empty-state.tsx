@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PlusIcon } from "@/components/icons";
+import { KeptWhere } from "@/components/sync/kept-where";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +27,7 @@ export function EmptyState({ reveal = false }: { reveal?: boolean }) {
         <PlusIcon size={16} /> Add your first plan
       </Link>
       <p className="mt-3 text-[13px] text-muted">
-        Your data stays on this device.
+        <KeptWhere what="Your data" />
       </p>
     </div>
   );

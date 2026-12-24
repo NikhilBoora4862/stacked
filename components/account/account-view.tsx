@@ -119,6 +119,12 @@ function SignedInCard({ account }: { account: Account }) {
           {failed}
         </p>
       )}
+      <Link
+        href="/account/delete"
+        className="link-draw-host mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-red"
+      >
+        <span className="link-draw link-draw-rest">Delete your account</span>
+      </Link>
     </section>
   );
 }
@@ -130,8 +136,8 @@ function NoAccountCard() {
         You don&apos;t need an account
       </h2>
       <p className="mt-1 text-sm text-muted">
-        Everything in Stacked works without one. Your plans, loans and subscriptions stay in this
-        browser whether or not you sign in.
+        Everything in Stacked works without one. What you add stays in this browser, and an account
+        is only for keeping more than one device the same.
       </p>
       <Link
         href="/"

@@ -7,7 +7,7 @@ import { AddToCalendar } from "@/components/add-to-calendar";
 import { FeedbackLink } from "@/components/feedback-link";
 import { importWithUndo } from "@/components/plan-actions";
 import { ConfirmDialog } from "@/components/plans/confirm-dialog";
-import { syncsHere } from "@/components/sync/sync-store";
+import { useSyncsHere } from "@/components/sync/sync-store";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { MorphingText } from "@/components/ui/text-morph";
 import type { BackupData } from "@/lib/backup";
@@ -43,6 +43,7 @@ export function DataView() {
   // The one place this page reads the clock; everything below gets it as a prop.
   const [today] = useState(() => todayISO());
   const [demo] = useState(() => isDemoMode());
+  const synced = useSyncsHere();
   const [message, setMessage] = useState<{
     tone: "ok" | "error";
     text: string;
@@ -152,8 +153,9 @@ export function DataView() {
     <div className="mx-auto max-w-5xl space-y-6 lg:space-y-8">
       <div className="max-w-2xl">
         <p className="text-sm text-muted">
-          Everything is stored only in this browser. Export a backup to move it
-          to another device or keep a copy.
+          {synced
+            ? "Everything is stored in this browser. Your account has an encrypted copy of all but your imported statements. Export a backup to keep a copy of your own."
+            : "Everything is stored only in this browser. Export a backup to move it to another device or keep a copy."}
         </p>
       </div>
 
@@ -296,7 +298,7 @@ export function DataView() {
         title="Replace your data?"
         description={confirmation?.text ?? ""}
         note={
-          [confirmation?.note, pending && syncsHere() && IMPORT_SYNCS].filter(Boolean).join(" ") || null
+          [confirmation?.note, synced && IMPORT_SYNCS].filter(Boolean).join(" ") || null
         }
         confirmLabel="Replace my data"
         onConfirm={confirmImport}

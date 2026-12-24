@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
@@ -209,6 +210,16 @@ export function SignInCard() {
           <span className="link-draw link-draw-rest">Forgot your password?</span>
         </button>
       )}
+
+      <p className="mt-3 border-t border-line pt-4 text-[13px] text-muted">
+        An account stores your email. What you sync is encrypted on your device first.{" "}
+        <Link
+          href="/privacy"
+          className="font-semibold text-amber-text underline decoration-amber-text/40 underline-offset-4 hover:decoration-current"
+        >
+          Privacy
+        </Link>
+      </p>
     </div>
   );
 }

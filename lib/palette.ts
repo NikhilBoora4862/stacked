@@ -41,6 +41,7 @@ const PAGES: PaletteItem[] = [
   { id: "page-account", group: "Go to", label: "Account", keywords: "sign in log in login sign up sign out password email", href: "/account" },
   { id: "page-data", group: "Go to", label: "Your data", keywords: "backup", href: "/data" },
   { id: "page-about", group: "Go to", label: "About", keywords: "research why", href: "/about" },
+  { id: "page-privacy", group: "Go to", label: "Privacy", keywords: "policy server encryption", href: "/privacy" },
 ];
 
 const ACTIONS: PaletteItem[] = [

@@ -2,13 +2,13 @@
 
 # Stacked
 
-**Live: [stackedtracker.vercel.app](https://stackedtracker.vercel.app)** · no sign-up. Tap "Try with sample data" to look around first.
+**Live: [stackedtracker.vercel.app](https://stackedtracker.vercel.app)** · no sign-up needed. Tap "Try with sample data" to look around first.
 
 Built by [Nikhil Boora](https://github.com/NikhilBoora4862). Published Dec 4, 2026.
 
 Stacked is a free web app that shows all of your Buy Now, Pay Later (BNPL) plans in one place. You add your plans from Afterpay, Klarna, Affirm, PayPal Pay in 4, Sezzle, Zip, or any other provider. Stacked then works out every upcoming payment and shows what you owe in total, when each payment is due, and how much of your next paycheck is already committed.
 
-Everything runs in your browser. There's no account and no server, and your financial data never leaves your device.
+Everything runs in your browser. You don't need an account, and without one your financial data never leaves your device. An optional account keeps more than one device the same, with your data encrypted before it's sent.
 
 ## Why I built it
 
@@ -34,6 +34,7 @@ The paper argues that splitting a purchase into small payments makes it feel che
 - **Loans and bills** (`/loans`): a secondary section, not from the paper. Type in a mortgage, a car, student or personal loan, a credit card, or a regular bill. Each loan shows its balance today, payoff date and interest still to pay, with the full schedule and an extra-payment simulator on its own page. The payoff planner compares highest interest first with smallest balance first across every debt, BNPL plans included. Loan payments and bills also show on the paycheck chart, the calendar and the calendar file. Fixed rates only, and every result is an estimate.
 - **Supported plan types:** Pay in 4, pay in 30 days, and monthly installments with APR, using standard amortization.
 - **Sample data:** "Try with sample data" loads realistic example plans without touching your own data.
+- **Optional accounts and sync:** sign in with Google, an email and password, or an email link, then turn on sync to keep your devices the same. Your data is encrypted on your device with a passphrase only you know. It works offline and catches up later, asks before anything is replaced, and shows where it stands in Settings. Nothing in Stacked needs an account.
 - **Export and import:** back up or restore everything as a JSON file.
 - **Light and dark mode:** follows your device by default; pick System, Light, or Dark in Settings and it's remembered in this browser, with no flash of the other theme on load.
 - **Layouts for phone, tablet, and desktop.**
@@ -58,13 +59,14 @@ All screenshots use the built-in sample data.
 - [Next.js](https://nextjs.org) (App Router) and TypeScript in strict mode
 - [Tailwind CSS](https://tailwindcss.com) and [shadcn/ui](https://ui.shadcn.com)
 - [Dexie](https://dexie.org), a wrapper around the browser's built-in IndexedDB storage, for local data
+- [Supabase](https://supabase.com) for optional accounts and storing what they sync, and the browser's own [Web Crypto](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API) for encrypting it first
 - [date-fns](https://date-fns.org) for date math
 - [Vitest](https://vitest.dev) for tests
 - Hosted on [Vercel](https://vercel.com), with Vercel Web Analytics for page views
 
 ## How it's tested
 
-The test suite has **2,239 tests across 72 files**, run with Vitest.
+The test suite has **2,527 tests across 85 files**, run with Vitest.
 
 - All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
 - The UI never does its own date or money math.
@@ -86,6 +88,8 @@ The test suite has **2,239 tests across 72 files**, run with Vitest.
   - loans and cards: known payments ($300,000 at 6.5% for 30 years is $1,896.20 a month), rounding, extra payments, a card that never pays off, and the payoff planner
   - backup import and export
   - statement import: every bank layout, merchant names, each kind of finding, and the database upgrade
+  - encryption: wrong passphrases, tampered and swapped records, and a second implementation that has to open what the app wrote
+  - sync: whole devices going offline, conflicting and losing their connection halfway, against the real SQL in a real Postgres ([PGlite](https://pglite.dev)), including that one person can't reach another's rows
 - Money is always stored as integer cents, and dates as `YYYY-MM-DD` calendar dates, which avoids floating-point and timezone bugs.
 
 ```bash
@@ -101,9 +105,14 @@ npm run check:layout -- --base http://localhost:3100
 
 ## Privacy: local-first by design
 
-- **No backend:** plans, payments, your pay schedule, loans, bills, and any imported statements are stored only in your browser's IndexedDB. Nothing is uploaded, and there's no account to create.
-- **Your data, your file:** export your data as JSON at any time. Clearing your browser data removes it completely.
+- **Without an account:** plans, payments, your pay schedule, loans, bills, and any imported statements are stored only in your browser's IndexedDB. Nothing is uploaded.
+- **With an account and sync:** plans, payments, subscriptions, loans, bills and your pay schedule are encrypted on your device (AES-GCM, with a key locked by your passphrase and by a recovery key) before they're sent. The server stores your email and sign-in, the encrypted records, and, unencrypted, each record's type, rough size, and when it changed or was deleted. It can't read what's in them, and neither can I. If you lose both the passphrase and the recovery key, the synced copy can't be recovered; what's on your devices is unaffected.
+- **Imported statements never sync.** They stay on the device you imported them on.
+- **What it doesn't protect against:** someone who can open your browser, or a change to the code the site serves. The code is all here.
+- **Your data, your file:** export your data as JSON at any time. Clearing your browser data removes it from that device, and deleting your account (`/account/delete`) removes everything on the server.
 - **Analytics:** the hosted site uses Vercel Web Analytics for anonymous page-view counts only. It sets no cookies, sends no custom events, and strips query strings from URLs before sending, so no plan or payment data is ever included.
+
+The [privacy page](https://stackedtracker.vercel.app/privacy) says the same in plain language.
 
 ## Running locally
 
@@ -114,6 +123,13 @@ git clone https://github.com/NikhilBoora4862/stacked.git
 cd stacked
 npm install
 npm run dev     # http://localhost:3000
+```
+
+Accounts are off until you add a [Supabase](https://supabase.com) project, and everything else works without one. To turn them on, put its URL and publishable key in `.env.local` (never a secret or `service_role` key: the app refuses one), and run the file in `supabase/migrations` once in its SQL editor:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
 Other scripts:

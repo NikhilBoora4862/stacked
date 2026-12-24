@@ -7,7 +7,7 @@ import { canonical } from "@/lib/site-pages";
 export const metadata: Metadata = {
   title: "Your data",
   description:
-    "Export or import your Stacked data as a JSON backup. Everything stays in your browser.",
+    "Export or import your Stacked data as a JSON backup. The file is made in your browser.",
   alternates: canonical("/data"),
 };
 

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { momentText, problemText, problemTitle, STATEMENTS_STAY, syncLines, UNREADABLE } from "@/lib/sync-text";
+import { IMPORT_SYNCS, keptWhere, removedFrom } from "@/lib/messages";
+import {
+  deletionRefusal,
+  momentText,
+  problemText,
+  problemTitle,
+  refusalText,
+  STATEMENTS_STAY,
+  syncLines,
+  UNREADABLE,
+} from "@/lib/sync-text";
 import type { ProblemKind } from "@/lib/sync-engine";
 
 const at = (text: string) => new Date(text).getTime();
@@ -14,6 +24,28 @@ describe("when it last synced", () => {
     expect(momentText(at("2025-12-24T12:30:00"), NOW)).toBe("Dec 24, 2025 at 12:30 PM");
     // Yesterday was last year.
     expect(momentText(at("2026-12-31T08:00:00"), at("2027-01-01T08:00:00"))).toBe("yesterday at 8:00 AM");
+  });
+});
+
+describe("deleting an account that didn't work", () => {
+  it("only says nothing was deleted when that's certain", () => {
+    expect(deletionRefusal("unavailable")).toMatch(/Nothing was deleted/);
+    // The answer can get lost after the account is gone.
+    for (const kind of KINDS.filter((k) => k !== "unavailable")) {
+      expect(deletionRefusal(kind), kind).not.toMatch(/nothing was deleted/i);
+    }
+    expect(deletionRefusal("offline")).toMatch(/may still be there/);
+  });
+});
+
+describe("where things are kept", () => {
+  it("follows whether this device syncs", () => {
+    expect(keptWhere("Your pay info", false)).toBe("Your pay info stays on this device.");
+    expect(keptWhere("Your pay info", true)).toBe("Your pay info is encrypted before it leaves this device.");
+    expect(`This removes it from ${removedFrom(false)}.`).toBe("This removes it from this device.");
+    expect(`This removes it from ${removedFrom(true)}.`).toBe(
+      "This removes it from this device and every other one you sync.",
+    );
   });
 });
 
@@ -39,7 +71,8 @@ describe("what a device that syncs says", () => {
   });
 
   it("every problem has words, in full sentences and the site's style", () => {
-    for (const text of [...KINDS.map(problemText), STATEMENTS_STAY, UNREADABLE]) {
+    const texts = [problemText, refusalText, deletionRefusal].flatMap((say) => KINDS.map(say));
+    for (const text of [...texts, STATEMENTS_STAY, UNREADABLE, IMPORT_SYNCS]) {
       expect(text).toMatch(/^[A-Z].*\.$/);
       expect(text).not.toMatch(/·|→|undefined|error code/i);
     }

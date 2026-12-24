@@ -28,7 +28,7 @@ export function Tick({
   id: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
-  hint?: string;
+  hint?: ReactNode;
   error?: string;
   children: ReactNode;
 }) {
@@ -41,7 +41,7 @@ export function Tick({
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
           aria-invalid={!!error}
-          aria-describedby={cn(hint && `${id}-hint`, error && `${id}-error`) || undefined}
+          aria-describedby={cn(!!hint && `${id}-hint`, error && `${id}-error`) || undefined}
           className="size-5 shrink-0 cursor-pointer accent-amber-text"
         />
         {children}

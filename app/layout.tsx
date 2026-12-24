@@ -152,6 +152,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               >
                 <span className="link-draw">Your data</span>
               </Link>
+              <Link
+                href="/privacy"
+                className="link-draw-host flex h-11 items-center rounded-md px-2 font-medium text-nav transition-colors duration-(--motion-fast) ease-motion hover:text-ink"
+              >
+                <span className="link-draw">Privacy</span>
+              </Link>
             </nav>
             <p
               className={cn(
@@ -175,9 +181,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className={cn(PAGE_CONTAINER, "pt-1 pb-6")}>
               <p className="max-w-[65ch] text-xs leading-relaxed text-muted">
                 Not financial advice. Stacked is not affiliated with any Buy
-                Now, Pay Later provider. Your data is stored only in this
-                browser. Anonymous page-view counts via Vercel Analytics; no
-                plan data is ever sent.
+                Now, Pay Later provider. Your data stays in this browser unless
+                you turn on sync, which encrypts it first. Anonymous page-view
+                counts via Vercel Analytics, never with plan data.{" "}
+                <Link
+                  href="/privacy"
+                  className="link-draw link-draw-rest relative hidden font-semibold text-ink after:absolute after:-inset-x-1 after:-inset-y-3.5 hover:text-amber-text lg:inline"
+                >
+                  Privacy
+                </Link>
               </p>
             </div>
           </footer>

@@ -169,6 +169,14 @@ begin
   end if;
   delete from public.sync_keys where user_id = me;
   delete from auth.users where id = me;
+  -- Supabase can keep a log of sign-ins in the database, emails included,
+  -- and it isn't cleared with the user. Clears this person's part of it,
+  -- unless this project has no such table or doesn't allow it.
+  begin
+    delete from auth.audit_log_entries where payload ->> 'actor_id' = me::text;
+  exception
+    when undefined_table or insufficient_privilege then null;
+  end;
 end;
 $$;
 
@@ -184,6 +192,9 @@ notify pgrst, 'reload schema';
 -- ---------------------------------------------------------------------------
 -- Checks: every row should say "ok"
 -- ---------------------------------------------------------------------------
+-- If only the last one says PROBLEM, everything works, but emails would stay
+-- in the sign-in log after an account is deleted. Turn that log off instead:
+-- Authentication, Audit Logs, "Write audit logs to the database".
 
 select
   checks.name as "check",
@@ -226,6 +237,19 @@ from (
         from pg_proc
         join pg_roles owner on owner.oid = pg_proc.proowner
         where pg_proc.oid = 'public.delete_my_account()'::regprocedure
+      )
+    ),
+    (
+      'Deleting an account clears its sign-in log',
+      (
+        select
+          to_regclass('auth.audit_log_entries') is null
+          or (
+            has_table_privilege(proowner, to_regclass('auth.audit_log_entries'), 'select')
+            and has_table_privilege(proowner, to_regclass('auth.audit_log_entries'), 'delete')
+          )
+        from pg_proc
+        where oid = 'public.delete_my_account()'::regprocedure
       )
     )
 ) as checks (name, ok);

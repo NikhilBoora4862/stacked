@@ -8,7 +8,7 @@ import { pageTransitionRunning } from "@/components/page-transitions";
 import { arrivedByNavigation } from "@/components/route-memory";
 import { SegmentedControl } from "@/components/segmented-control";
 import { SyncState } from "@/components/sync/sync-status";
-import { useSyncStatus } from "@/components/sync/sync-store";
+import { useSyncsHere, useSyncStatus } from "@/components/sync/sync-store";
 import { Button } from "@/components/ui/button";
 import { exitSampleData, useSampleData } from "@/components/use-sample-data";
 import { setThemePreference, useThemePreference } from "@/components/use-theme";
@@ -57,6 +57,7 @@ export function SettingsView() {
   const sample = useSampleData();
   const account = useAccount();
   const sync = useSyncStatus();
+  const syncsHere = useSyncsHere();
   // Fades up when opened from another page, unless the page transition
   // is already sliding it in (browsers without View Transitions).
   const [arrived] = useState(
@@ -135,7 +136,9 @@ export function SettingsView() {
 
       <Section id="your-data" title="Your data">
         <p className="mt-1 text-sm text-muted">
-          Everything is stored only in this browser.
+          {syncsHere
+            ? "Stored in this browser, with an encrypted copy in your account."
+            : "Everything is stored only in this browser."}
         </p>
         <Link href="/data" className={`${LINK} mt-2`}>
           <span className="link-draw link-draw-rest">

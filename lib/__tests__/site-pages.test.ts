@@ -23,8 +23,10 @@ const ROUTES = [
   "/import",
   "/settings",
   "/account",
+  "/account/delete",
   "/data",
   "/about",
+  "/privacy",
 ];
 
 /** Every app/**\/page.tsx, as its route. */

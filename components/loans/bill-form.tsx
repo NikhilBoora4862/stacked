@@ -6,10 +6,11 @@ import { MoneyField } from "@/components/money-field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useShake } from "@/components/use-shake";
+import { useSyncsHere } from "@/components/sync/sync-store";
 import { validateBillForm, type BillFormValues } from "@/lib/bill-form";
 import { BILL_CATEGORIES, BILL_FREQUENCIES } from "@/lib/bills";
 import { EARLIEST_DATE, latestFormDate } from "@/lib/dates";
-import { DELETE_BILL_FAILED } from "@/lib/messages";
+import { DELETE_BILL_FAILED, removedFrom } from "@/lib/messages";
 import type { Bill, BillCategory, BillingCycle, ISODate } from "@/lib/types";
 import { RecordForm } from "./record-form";
 
@@ -29,6 +30,7 @@ export function BillForm({
   onSubmit: (bill: Bill, saved: () => Promise<void>) => Promise<void>;
   onDelete?: () => Promise<void>;
 }) {
+  const synced = useSyncsHere();
   const [values, setValues] = useState(initialValues);
   const [showErrors, setShowErrors] = useState(false);
   const { shake, shakeProps } = useShake();
@@ -53,8 +55,7 @@ export function BillForm({
           ? {
               label: "Delete bill",
               title: `Delete ${existing.name}?`,
-              description:
-                "This removes it from this device. You can undo it for a few seconds afterwards.",
+              description: `This removes it from ${removedFrom(synced)}. You can undo it for a few seconds afterwards.`,
               failed: DELETE_BILL_FAILED,
               onDelete,
             }

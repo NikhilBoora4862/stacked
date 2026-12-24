@@ -14,10 +14,11 @@ import { BackLink } from "@/components/plans/back-link";
 import { ConfirmDialog } from "@/components/plans/confirm-dialog";
 import { showToast } from "@/components/toast";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useSyncsHere } from "@/components/sync/sync-store";
 import { debtTypeLabel, isLoan, summarizeDebt, type DebtSummary } from "@/lib/debts";
 import { formatCents, formatDueDate, formatMonthYear, formatPercent, todayISO } from "@/lib/format";
 import { useDebt } from "@/lib/hooks";
-import { DELETE_LOAN_FAILED } from "@/lib/messages";
+import { DELETE_LOAN_FAILED, removedFrom } from "@/lib/messages";
 import type { Debt, ISODate } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Fact } from "./debt-card";
@@ -30,6 +31,7 @@ const DebtSheet = dynamic(() => import("./loan-sheets").then((m) => m.DebtSheet)
 
 /** One loan or card: where it stands, what paying more would do, and every payment. */
 export function DebtDetail() {
+  const synced = useSyncsHere();
   const live = useDebt(useSearchParams().get("id"));
   const [today] = useState(() => todayISO());
   // Deleting leaves at once: keep showing it while the page goes.
@@ -86,7 +88,7 @@ export function DebtDetail() {
           open={confirmDelete}
           onOpenChange={setConfirmDelete}
           title={`Delete ${debt.name}?`}
-          description="This removes it from this device. You can undo it for a few seconds afterwards."
+          description={`This removes it from ${removedFrom(synced)}. You can undo it for a few seconds afterwards.`}
           confirmLabel={isLoan(debt) ? "Delete loan" : "Delete card"}
           onConfirm={() => handleDelete(debt.id)}
         />

@@ -115,8 +115,8 @@ export function Landing({ today }: { today: string }) {
         </div>
 
         <p className="mt-8 border-t border-line pt-5 text-sm leading-relaxed text-muted md:mt-10">
-          Your plans never leave this device. You don&apos;t need an account,
-          and nothing is sent to a server. We only count anonymous page views.
+          You don&apos;t need an account, and without one your plans never leave
+          this device. We only count anonymous page views.
           Stacked is the companion to a research paper on why Buy Now, Pay Later
           plans are so easy to lose track of.{" "}
           <Link

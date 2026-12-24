@@ -52,6 +52,12 @@ export function useAccount(): Account | null {
   return useSyncExternalStore(onAccountChange, currentAccount, () => null);
 }
 
+/** Signs out here whatever the server says: the account it was for is gone. */
+export function forgetSession(): void {
+  browserStorage()?.removeItem(SESSION_KEY);
+  notify();
+}
+
 let watching = false;
 
 /** The client, with every sign-in and sign-out passed on to useAccount. */

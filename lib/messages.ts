@@ -19,6 +19,13 @@ export const CALENDAR_EXPORT_NOTE =
 export const DEMO_FAILED = `Couldn't load the sample data. ${STORAGE}`;
 export const IMPORT_READ_FAILED = `Couldn't read your data to compare. ${STORAGE}`;
 export const IMPORT_FAILED = "Couldn't import. Nothing was changed.";
+/** Where something typed in is kept, said beside the form. `synced`: this device syncs. */
+export const keptWhere = (what: string, synced: boolean): string =>
+  synced ? `${what} is encrypted before it leaves this device.` : `${what} stays on this device.`;
+/** What a delete reaches, for "This removes it from …". */
+export const removedFrom = (synced: boolean): string =>
+  synced ? "this device and every other one you sync" : "this device";
+
 /** Added to "Replace your data?" on a device that syncs. */
 export const IMPORT_SYNCS =
   "This device syncs, so your account and your other devices will change to match.";

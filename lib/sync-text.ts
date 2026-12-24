@@ -49,7 +49,7 @@ const PROBLEMS: Record<ProblemKind, { title: string; text: string }> = {
   },
   "key-changed": {
     title: "Sync stopped on this device",
-    text: "It was started over on another device. Nothing on this one was changed.",
+    text: "It was started over, or your account was deleted, on another device. Nothing on this one was changed.",
   },
   full: {
     title: "Couldn't sync",
@@ -67,12 +67,26 @@ const REFUSALS: Record<ProblemKind, string> = {
   busy: "The server isn't answering right now. Try again in a few minutes.",
   unavailable: "Sync isn't available yet. Nothing was changed.",
   "signed-out": "Your sign-in has ended. Sign out here, then sign in again.",
-  "key-changed": "Sync was started over on another device. Reload this page to carry on.",
+  "key-changed": "Sync was started over, or your account was deleted, on another device. Reload this page to carry on.",
   full: "Your account is full. Nothing was changed.",
   failed: "Something went wrong. Nothing was changed. Try again.",
 };
 
 export const refusalText = (kind: ProblemKind): string => REFUSALS[kind];
+
+/** When deleting an account didn't work. An answer can get lost on the way back, so it's never too sure. */
+export function deletionRefusal(kind: ProblemKind): string {
+  if (kind === "signed-out") {
+    return "Your sign-in has ended. Sign out, sign in again, then come back here. If you can't sign in, the account is already deleted.";
+  }
+  if (kind === "unavailable") {
+    return "Deleting an account isn't available yet. Nothing was deleted.";
+  }
+  if (kind === "offline" || kind === "busy") {
+    return "The server didn't answer, so your account may still be there. Check your connection and try again.";
+  }
+  return "Something went wrong, so your account may still be there. Try again.";
+}
 
 export const problemTitle = (kind: ProblemKind): string => PROBLEMS[kind].title;
 export const problemText = (kind: ProblemKind): string => PROBLEMS[kind].text;

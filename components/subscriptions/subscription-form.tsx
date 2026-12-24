@@ -16,8 +16,9 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useShake } from "@/components/use-shake";
+import { useSyncsHere } from "@/components/sync/sync-store";
 import { EARLIEST_DATE, latestFormDate } from "@/lib/dates";
-import { DELETE_SUBSCRIPTION_FAILED, SAVE_FAILED } from "@/lib/messages";
+import { DELETE_SUBSCRIPTION_FAILED, removedFrom, SAVE_FAILED } from "@/lib/messages";
 import {
   validateSubscriptionForm,
   type SubscriptionFormField,
@@ -61,6 +62,7 @@ export function SubscriptionForm({
   onSubmit: (sub: Subscription, done: { saved: () => Promise<void> }) => Promise<void>;
   onDelete?: () => Promise<void>;
 }) {
+  const synced = useSyncsHere();
   const [values, setValues] = useState(initialValues);
   const [showErrors, setShowErrors] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -299,7 +301,7 @@ export function SubscriptionForm({
             open={confirmDelete}
             onOpenChange={setConfirmDelete}
             title={`Delete ${existing.name}?`}
-            description="This removes it and its price history from this device. You can undo it for a few seconds afterwards."
+            description={`This removes it and its price history from ${removedFrom(synced)}. You can undo it for a few seconds afterwards.`}
             confirmLabel="Delete subscription"
             onConfirm={handleDelete}
           />

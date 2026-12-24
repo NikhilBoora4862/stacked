@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { browserStorage } from "@/lib/db";
+import { browserStorage, isDemoMode } from "@/lib/db";
 import type { SyncStatus } from "@/lib/sync-text";
 
 /*
@@ -48,6 +48,14 @@ export function syncsHere(): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * The same, for wording: where things are kept and what a delete reaches.
+ * False while sample data is on screen, since that never syncs.
+ */
+export function useSyncsHere(): boolean {
+  return useSyncExternalStore(subscribe, () => !isDemoMode() && syncsHere(), () => false);
 }
 
 export function markSyncsHere(syncs: boolean): void {

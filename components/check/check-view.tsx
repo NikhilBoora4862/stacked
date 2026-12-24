@@ -8,6 +8,7 @@ import { PaycheckFlowCard } from "@/components/dashboard/paycheck-flow-card";
 import { describedBy, Field } from "@/components/form-field";
 import { navigateWithTransition } from "@/components/page-transitions";
 import { SegmentedControl } from "@/components/segmented-control";
+import { KeptWhere } from "@/components/sync/kept-where";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -456,7 +457,9 @@ function NoPaySchedule() {
       <Link href="/paycheck" className={cn(buttonVariants(), "mt-5 h-11 lg:h-[38px]")}>
         Add your pay schedule
       </Link>
-      <p className="mt-3 text-[13px] text-muted">Your data stays on this device.</p>
+      <p className="mt-3 text-[13px] text-muted">
+        <KeptWhere what="Your data" />
+      </p>
     </div>
   );
 }

@@ -51,7 +51,7 @@ describe("the migration", () => {
       it("passes its own checks, and again the second time", async () => {
         for (let run = 0; run < 2; run++) {
           const checks = await db.migrate();
-          expect(checks).toHaveLength(5);
+          expect(checks).toHaveLength(6);
           expect(checks.filter((c) => c.result !== "ok")).toEqual([]);
         }
       });
@@ -127,12 +127,12 @@ describe("the migration", () => {
       grant select on public.sync_keys to anon;
       revoke insert on public.sync_keys from authenticated;
       grant execute on function public.delete_my_account() to anon;
-      revoke delete on auth.users from sql_editor;
+      revoke delete on auth.users, auth.audit_log_entries from sql_editor;
     `);
     const { rows } = await db.pg.query<{ result: string }>(checks);
-    expect(rows.map((r) => r.result)).toEqual(Array(5).fill("PROBLEM"));
+    expect(rows.map((r) => r.result)).toEqual(Array(6).fill("PROBLEM"));
     // And running the whole file again puts back everything it's in charge of.
-    await db.pg.exec("grant delete on auth.users to sql_editor");
+    await db.pg.exec("grant delete on auth.users, auth.audit_log_entries to sql_editor");
     expect((await db.migrate()).filter((c) => c.result !== "ok")).toEqual([]);
     await db.pg.close();
   });
@@ -491,6 +491,38 @@ describe("deleting an account", () => {
       await tx.query("select public.delete_my_account()");
     });
     expect(await owners("auth.users", "id")).toEqual([b]);
+  });
+
+  it("clears the caller's part of the sign-in log, and nobody else's", async () => {
+    const c = await db.addUser("c@example.com");
+    const entries = [
+      { actor_id: c, actor_username: "c@example.com", action: "user_signedup" },
+      { actor_id: c, actor_username: "c@example.com", action: "login" },
+      { actor_id: b, actor_username: "b@example.com", action: "login" },
+    ];
+    for (const entry of entries) {
+      await db.pg.query("insert into auth.audit_log_entries (payload) values ($1)", [entry]);
+    }
+    await db.as(c, (tx) => tx.query("select public.delete_my_account()"));
+    expect(await owners("auth.audit_log_entries", "payload ->> 'actor_username'")).toEqual(["b@example.com"]);
+  });
+
+  it("still deletes the account where that log is off limits, or doesn't exist", async () => {
+    for (const change of [
+      "revoke delete on auth.audit_log_entries from sql_editor",
+      "drop table auth.audit_log_entries",
+    ]) {
+      const other = await openSyncDb();
+      await other.pg.exec(change);
+      const c = await other.addUser("c@example.com");
+      await other.as(c, (tx) => tx.query("select public.delete_my_account()"));
+      expect((await other.pg.query("select id from auth.users")).rows, change).toEqual([]);
+      const checks = (await other.migrate()).filter((check) => check.result !== "ok");
+      expect(checks.map((check) => check.check), change).toEqual(
+        change.startsWith("drop") ? [] : ["Deleting an account clears its sign-in log"],
+      );
+      await other.pg.close();
+    }
   });
 
   it("fails as a whole if the sign-in can't be deleted", async () => {

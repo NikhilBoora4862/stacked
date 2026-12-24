@@ -8,6 +8,7 @@ import {
   SaveProgressBar,
   useSaveProgress,
 } from "@/components/save-progress";
+import { KeptWhere } from "@/components/sync/kept-where";
 import { useShake } from "@/components/use-shake";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -163,7 +164,7 @@ export function PayScheduleForm({
 
       <p className="flex items-start gap-2 rounded-lg bg-surface-2 px-4 py-3 text-[13px] text-muted">
         <LockIcon aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={1.8} />
-        Your pay info stays on this device. It&apos;s never uploaded.
+        <KeptWhere what="Your pay info" />
       </p>
 
       {saveError && (

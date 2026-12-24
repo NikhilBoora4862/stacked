@@ -36,10 +36,18 @@ export const SUPABASE_PROJECT = `
     id uuid primary key default gen_random_uuid(),
     user_id uuid not null references auth.users (id) on delete cascade
   );
+  create table auth.audit_log_entries (
+    id uuid primary key default gen_random_uuid(),
+    payload json,
+    created_at timestamptz default now(),
+    ip_address varchar(64) not null default ''
+  );
   alter table auth.users owner to supabase_auth_admin;
   alter table auth.sessions owner to supabase_auth_admin;
+  alter table auth.audit_log_entries owner to supabase_auth_admin;
   alter table auth.users enable row level security;
   alter table auth.sessions enable row level security;
+  alter table auth.audit_log_entries enable row level security;
   create function auth.uid() returns uuid language sql stable as $$
     select coalesce(
       nullif(current_setting('request.jwt.claim.sub', true), ''),
@@ -47,7 +55,7 @@ export const SUPABASE_PROJECT = `
     )::uuid
   $$;
   grant usage on schema auth to anon, authenticated, service_role, sql_editor;
-  grant all on auth.users, auth.sessions to sql_editor;
+  grant all on auth.users, auth.sessions, auth.audit_log_entries to sql_editor;
 `;
 
 /** "Grant API access to new tables automatically", for the switch turned on. */

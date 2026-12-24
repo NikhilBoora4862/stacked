@@ -1,0 +1,36 @@
+{
+  "userId": "00000000-0000-4000-8000-0000000000aa",
+  "passphrase": "Café au lait, twice daily",
+  "recoveryKey": "G59Y-GQMS-ZY7Y-9V33-MP09-HGYV-C22D-JQJ7",
+  "keys": {
+    "version": 1,
+    "keyId": "d997393a-633a-4046-8b69-170fea5cd32c",
+    "passphrase": {
+      "salt": "2XpddR4qUhaFGhd+BIzr6w==",
+      "iv": "NrQyuGkk0o+m72xo",
+      "key": "DCMQ8U686iiAMISL7sNLzB8WzvxBLHYBk9goqONCMidUf5yAPyIlnowbb7WhbwTp",
+      "iterations": 600000
+    },
+    "recovery": {
+      "salt": "H64rCH33rcVTpjZ2DXHUvQ==",
+      "iv": "YqSzu/fxrsh28qTd",
+      "key": "ZE4bkvO2sW7NTCrlGpZu/o3mc59leXmMnZWfPwCq2JqFZK7MqOHy12bPamzDzeX7"
+    }
+  },
+  "label": {
+    "userId": "00000000-0000-4000-8000-0000000000aa",
+    "type": "plan",
+    "id": "7df3e12e-52da-3d20-5a0c-afcfc8b61671",
+    "updatedAt": 1798000000000,
+    "deleted": false
+  },
+  "sealed": {
+    "iv": "me/rlEOagbqF/qsI",
+    "data": "vEyj45215aUwuGnj+aplwUuefA8SX6INlQJCMFsDw+RDjRA8ZVWHc3K+yv6BBbkYtVKMMRQN1vtVR6RzOTF/P3vzBEy0Am41M+Z/+Bv/5GqCXBpDX5yck0+1IZxlP68TkTkOZrGYsEfkBpaqYPafgJ7ghOdoqzHcxpmAR0GMOBrA/+HE8Dh5ca5EcSQ/cyL11hFwt3qSJKxsuGudt+AC6XYCsu32cph2C/EpnOJYCfmWAhKt6lE2rmhAMbaSEposyYvFJb635tinLOmmQg/KBMzyDiJLztM95HBkSZspwfVkdnz2Ae+3JN7r/Uls2V6HpnmkCdYp2bQojw1C3F7mGC6KXhDMXnBKgYng5i1CBX0="
+  },
+  "value": {
+    "id": "plan-1",
+    "merchant": "Nike",
+    "purchaseCents": 12000
+  }
+}

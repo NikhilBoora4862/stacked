@@ -126,6 +126,11 @@ export default function PrivacyPage() {
               Supabase&apos;s can include your email when you sign in.
             </p>
             <p>
+              The sign-in button for Google comes from Google. Opening the Account page while
+              you&apos;re signed out loads it, so Google can see that you did, and your internet
+              address. No other page contacts Google.
+            </p>
+            <p>
               Vercel also counts page views for me: the page, the site you came from, a rough
               location, and the kind of device and browser. It uses no cookies and doesn&apos;t say
               who you are. Anything after a &quot;?&quot; in the address is removed first, and nothing

@@ -62,6 +62,26 @@ describe("what a page loads up front", () => {
     expect(ACCOUNT_ONLY.filter((file) => loaded.has(file))).toEqual([]);
   });
 
+  it("only the sign-in card can load Google's code, and only /account has one", () => {
+    const sources = globSync("{app,components,lib}/**/*.{ts,tsx}", { cwd: ROOT }).filter(
+      (file) => !file.includes("__tests__"),
+    );
+    const mention = (text: RegExp) =>
+      sources.filter((file) => text.test(readFileSync(join(ROOT, file), "utf8")));
+    expect(mention(/accounts\.google\.com|gstatic|googleapis/)).toEqual([
+      "components/account/google-identity.ts",
+    ]);
+    const withIt = PAGES.filter((page) =>
+      reach(page).has("components/account/google-identity.ts"),
+    );
+    expect(withIt).toEqual(["app/account/page.tsx"]);
+    // Loading the module loads nothing from Google: drawing the button does.
+    expect(mention(/\bgoogleReady\(/).sort()).toEqual([
+      "components/account/google-button.tsx",
+      "components/account/google-identity.ts",
+    ]);
+  });
+
   it("adds next to nothing to every page for the check that starts sync", () => {
     expect(loads("components/sync/sync-agent.tsx").sort()).toEqual([
       "components/lazy.ts",

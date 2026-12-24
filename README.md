@@ -66,7 +66,7 @@ All screenshots use the built-in sample data.
 
 ## How it's tested
 
-The test suite has **2,527 tests across 85 files**, run with Vitest.
+The test suite has **2,534 tests across 86 files**, run with Vitest.
 
 - All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
 - The UI never does its own date or money math.
@@ -130,6 +130,8 @@ Accounts are off until you add a [Supabase](https://supabase.com) project, and e
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+# Optional: Google's own sign-in button. Without it, Google sign-in goes through a full page.
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=....apps.googleusercontent.com
 ```
 
 Other scripts:

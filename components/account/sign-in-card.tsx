@@ -15,7 +15,8 @@ import { sendLink, signIn, signInWithGoogle, signUp, type Result } from "./accou
 import { CheckEmail, type SentKind } from "./check-email";
 import { EmailField, PasswordField } from "./fields";
 import { ForgotForm } from "./forgot-form";
-import { GoogleMark } from "./google-mark";
+import { GoogleButton } from "./google-button";
+import { signInWithGoogleToken } from "./google-token";
 
 type Mode = "sign-in" | "create";
 
@@ -24,7 +25,8 @@ const MODES: { value: Mode; label: string }[] = [
   { value: "create", label: "Create account" },
 ];
 
-type Busy = "password" | "link" | "google";
+/** "google-page" leaves for Google's full page; "google" has its answer already. */
+type Busy = "password" | "link" | "google" | "google-page";
 
 /**
  * The three ways in: Google, an email and password, or a link by email.
@@ -60,7 +62,7 @@ export function SignInCard() {
     const result = await action();
     if (!result.ok) setFailed(result);
     // Google is taking the page away: stay busy until it does.
-    if (kind !== "google" || !result.ok) setBusy(null);
+    if (kind !== "google-page" || !result.ok) setBusy(null);
     return result.ok;
   }
 
@@ -130,15 +132,18 @@ export function SignInCard() {
         className="mt-4"
       />
 
-      <Button
-        variant="outline"
-        size="lg"
-        className="mt-5 w-full"
-        disabled={busy !== null}
-        onClick={() => attempt("google", signInWithGoogle)}
-      >
-        <GoogleMark /> {busy === "google" ? "Opening Google…" : "Continue with Google"}
-      </Button>
+      <div className="mt-5">
+        <GoogleButton
+          working={
+            busy === "google" ? "Signing in…" : busy === "google-page" ? "Opening Google…" : null
+          }
+          disabled={busy !== null}
+          onToken={(token, nonce) =>
+            void attempt("google", () => signInWithGoogleToken(token, nonce))
+          }
+          onPage={() => void attempt("google-page", signInWithGoogle)}
+        />
+      </div>
 
       <p className="my-4 flex items-center gap-3 text-[13px] text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
         or use your email

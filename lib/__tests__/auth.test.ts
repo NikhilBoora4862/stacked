@@ -209,6 +209,26 @@ describe("an account stays optional, and out of the way", () => {
     expect(actions.match(/provider: "\w+"/g)).toEqual(['provider: "google"']);
   });
 
+  it("Google's own button is the same third way, not a fourth, and always has a nonce", () => {
+    const uses = (text: RegExp) => files.flatMap((f) => (read(f).match(text) ?? []).map((m) => [f, m]));
+    const inAccount = (name: string) => join("components", "account", name);
+    // Everywhere, not just in account-actions.ts: those three, and this.
+    expect(uses(/\.signInWith\w+\(/g).map(([f, m]) => `${f} ${m}`).sort()).toEqual([
+      `${inAccount("account-actions.ts")} .signInWithOAuth(`,
+      `${inAccount("account-actions.ts")} .signInWithOtp(`,
+      `${inAccount("account-actions.ts")} .signInWithPassword(`,
+      `${inAccount("google-token.ts")} .signInWithIdToken(`,
+    ]);
+    expect(uses(/\.signInWithIdToken\(.*/g)).toEqual([
+      [inAccount("google-token.ts"), '.signInWithIdToken({ provider: "google", token, nonce })));'],
+    ]);
+    // Google is only ever given the hash.
+    const identity = read(inAccount("google-identity.ts"));
+    expect(identity).toContain("nonce: nonce.hashed");
+    expect(identity.match(/nonce\.raw/g)).toHaveLength(1);
+    expect(identity).toContain("answer?.(credential, nonce.raw)");
+  });
+
   it("the Account page says so, with a way to carry on without one", () => {
     const view = read(join("components", "account", "account-view.tsx"));
     expect(view).toContain("Continue without an account");

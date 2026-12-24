@@ -11,6 +11,7 @@ import { type Account, CONFIRMED_ANYWAY, WRONG_BROWSER } from "@/lib/auth";
 import { ACCOUNTS_ON } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { signOut } from "./account-actions";
+import { googleCodeHere } from "./google-identity";
 import { SignInCard } from "./sign-in-card";
 import { accountClient, useAccount } from "./use-account";
 import { useSignInCallback } from "./use-callback";
@@ -32,6 +33,12 @@ const SyncCard = dynamic(() => import("@/components/sync/sync-card"), {
 export function AccountView() {
   const account = useAccount();
   const { finishing, problem } = useSignInCallback();
+  // A sync passphrase is typed on this page once someone is signed in. No
+  // code but Stacked's own should be on it then, so it starts again.
+  const restarting = account !== null && googleCodeHere();
+  useEffect(() => {
+    if (restarting) window.location.reload();
+  }, [restarting]);
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -50,7 +57,7 @@ export function AccountView() {
               This copy of Stacked isn&apos;t set up for accounts. Everything else works.
             </p>
           </section>
-        ) : finishing ? (
+        ) : finishing || restarting ? (
           <section className={CARD} role="status">
             <h2 className="text-[17px] font-bold">Signing you in…</h2>
             <p className="mt-1 text-sm text-muted">This takes a moment.</p>

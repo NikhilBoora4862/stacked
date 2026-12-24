@@ -5,6 +5,7 @@ import {
   authMessage,
   cleanEmail,
   needsConfirmation,
+  OFFLINE,
   RESET_PATH,
   STORAGE_BLOCKED,
 } from "@/lib/auth";
@@ -19,7 +20,7 @@ export type Result = { ok: true } | { ok: false; message: string; unconfirmed?: 
 
 type Client = Awaited<ReturnType<typeof accountClient>>;
 
-async function run(
+export async function run(
   action: (auth: Client["auth"]) => Promise<{ error: unknown }>,
 ): Promise<Result> {
   try {
@@ -32,7 +33,7 @@ async function run(
 }
 
 /** Signed in, as far as the server is concerned: is it on this device too? */
-function kept(result: Result): Result {
+export function kept(result: Result): Result {
   return result.ok && !currentAccount() ? { ok: false, message: STORAGE_BLOCKED } : result;
 }
 
@@ -89,8 +90,10 @@ export function setPassword(password: string): Promise<Result> {
   return run((auth) => auth.updateUser({ password }));
 }
 
-/** Leaves for Google's page; it comes back to /account. */
-export function signInWithGoogle(): Promise<Result> {
+/** Leaves for Google's full page; it comes back to /account. The other way is google-token.ts. */
+export async function signInWithGoogle(): Promise<Result> {
+  // Offline, it would leave for the browser's own error page.
+  if (!navigator.onLine) return { ok: false, message: OFFLINE };
   return run((auth) =>
     auth.signInWithOAuth({ provider: "google", options: { redirectTo: back(ACCOUNT_PATH) } }),
   );

@@ -1,3 +1,4 @@
+import type { IndexableType, Table } from "dexie";
 import type { BackupData } from "./backup";
 import { keepsBills, keepsDebts, keepsDismissals, keepsSubscriptions, keepsTransactions } from "./backup-keep";
 import { normalizeSubscription } from "./stored-subscription";
@@ -264,48 +265,86 @@ export async function readAllData(
  * bills in one transaction: on any failure nothing changes. A backup made
  * before one of these existed (no such section at all) leaves those
  * stored here as they are; an empty list clears them.
+ *
+ * Returns its Undo.
  */
 export async function replaceAllData(
   data: BackupData,
   db: StackedDB = getDb(),
-) {
-  await db.transaction(
-    "rw",
-    [
-      db.plans,
-      db.paymentStatuses,
-      db.extraPayments,
-      db.paySchedule,
-      db.subscriptions,
-      db.transactions,
-      db.watchdogDismissals,
-      db.debts,
-      db.bills,
-    ],
-    async () => {
-      await Promise.all([
-        db.plans.clear(),
-        db.paymentStatuses.clear(),
-        db.extraPayments.clear(),
-        db.paySchedule.clear(),
-        keepsSubscriptions(data) ? undefined : db.subscriptions.clear(),
-        keepsTransactions(data) ? undefined : db.transactions.clear(),
-        keepsDismissals(data) ? undefined : db.watchdogDismissals.clear(),
-        keepsDebts(data) ? undefined : db.debts.clear(),
-        keepsBills(data) ? undefined : db.bills.clear(),
-      ]);
-      await db.plans.bulkAdd(data.plans);
-      await db.paymentStatuses.bulkAdd(data.paymentStatuses);
-      await db.extraPayments.bulkAdd(data.extraPayments ?? []);
-      if (data.paySchedule) await savePaySchedule(data.paySchedule, db);
-      if (data.subscriptions) await db.subscriptions.bulkAdd(data.subscriptions);
-      if (data.transactions) await db.transactions.bulkAdd(data.transactions);
-      if (data.watchdogDismissals) await db.watchdogDismissals.bulkAdd(data.watchdogDismissals);
-      if (data.debts) await db.debts.bulkAdd(data.debts);
-      if (data.bills) await db.bills.bulkAdd(data.bills);
-    },
-  );
+): Promise<() => Promise<void>> {
+  const tables: Table[] = [
+    db.plans,
+    db.paymentStatuses,
+    db.extraPayments,
+    db.paySchedule,
+    db.subscriptions,
+    db.transactions,
+    db.watchdogDismissals,
+    db.debts,
+    db.bills,
+  ];
+  const read = () => Promise.all(tables.map(rowsByKey));
+  const [before, after] = await db.transaction("rw", tables, async () => {
+    const before = await read();
+    await Promise.all([
+      db.plans.clear(),
+      db.paymentStatuses.clear(),
+      db.extraPayments.clear(),
+      db.paySchedule.clear(),
+      keepsSubscriptions(data) ? undefined : db.subscriptions.clear(),
+      keepsTransactions(data) ? undefined : db.transactions.clear(),
+      keepsDismissals(data) ? undefined : db.watchdogDismissals.clear(),
+      keepsDebts(data) ? undefined : db.debts.clear(),
+      keepsBills(data) ? undefined : db.bills.clear(),
+    ]);
+    await db.plans.bulkAdd(data.plans);
+    await db.paymentStatuses.bulkAdd(data.paymentStatuses);
+    await db.extraPayments.bulkAdd(data.extraPayments ?? []);
+    if (data.paySchedule) await savePaySchedule(data.paySchedule, db);
+    if (data.subscriptions) await db.subscriptions.bulkAdd(data.subscriptions);
+    if (data.transactions) await db.transactions.bulkAdd(data.transactions);
+    if (data.watchdogDismissals) await db.watchdogDismissals.bulkAdd(data.watchdogDismissals);
+    if (data.debts) await db.debts.bulkAdd(data.debts);
+    if (data.bills) await db.bills.bulkAdd(data.bills);
+    return [before, await read()];
+  });
+
+  /*
+   * Puts back what this changed, and only that. On a device that syncs, the
+   * others' changes keep arriving, often because of the import itself.
+   * Clearing everything again would delete those, here and then everywhere.
+   */
+  return () =>
+    db.transaction("rw", tables, async () => {
+      const now = await read();
+      for (const [i, table] of tables.entries()) {
+        const names = [...new Set([...before[i].keys(), ...after[i].keys()])].filter(
+          (name) => textOf(now[i].get(name)) === textOf(after[i].get(name)),
+        );
+        await table.bulkDelete(
+          names.flatMap((name) => (before[i].has(name) ? [] : [after[i].get(name)!.key])),
+        );
+        await table.bulkPut(names.flatMap((name) => before[i].get(name)?.row ?? []));
+        if (table !== db.plans) continue;
+        // A payment marked since on a plan that's gone again goes with it.
+        // Plans come first, so what was here before is still put back.
+        const left = new Set(await db.plans.toCollection().primaryKeys());
+        const gone = data.plans.map((p) => p.id).filter((id) => !left.has(id));
+        await db.paymentStatuses.where("planId").anyOf(gone).delete();
+        await db.extraPayments.where("planId").anyOf(gone).delete();
+      }
+    });
 }
+
+type Rows = Map<string, { key: IndexableType; row: object }>;
+
+/** Everything in a table, by its key. */
+async function rowsByKey(table: Table): Promise<Rows> {
+  const [keys, rows] = await Promise.all([table.toCollection().primaryKeys(), table.toArray()]);
+  return new Map(keys.map((key, i) => [JSON.stringify(key), { key, row: rows[i] }]));
+}
+
+const textOf = (found: { row: object } | undefined) => JSON.stringify(found?.row);
 
 // ---------------------------------------------------------------------------
 // Imported statements

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { IMPORT_SYNCS, keptWhere, removedFrom } from "@/lib/messages";
 import {
+  CHANGED_SINCE,
   deletionRefusal,
+  FOREIGN,
+  keyChangeRefusal,
   momentText,
   problemText,
   problemTitle,
@@ -38,6 +41,19 @@ describe("deleting an account that didn't work", () => {
   });
 });
 
+describe("changing a key that didn't work", () => {
+  it("says so when the new one may be in use all the same", () => {
+    for (const what of ["passphrase", "recovery"] as const) {
+      for (const kind of KINDS) {
+        const unknown = kind === "offline" || kind === "busy";
+        expect(/may or may not have changed\. Keep both/.test(keyChangeRefusal(kind, what)), `${what} ${kind}`).toBe(unknown);
+      }
+    }
+    expect(keyChangeRefusal("busy", "recovery")).toMatch(/your recovery key may/);
+    expect(keyChangeRefusal("offline", "passphrase")).toMatch(/your passphrase may/);
+  });
+});
+
 describe("where things are kept", () => {
   it("follows whether this device syncs", () => {
     expect(keptWhere("Your pay info", false)).toBe("Your pay info stays on this device.");
@@ -71,8 +87,11 @@ describe("what a device that syncs says", () => {
   });
 
   it("every problem has words, in full sentences and the site's style", () => {
-    const texts = [problemText, refusalText, deletionRefusal].flatMap((say) => KINDS.map(say));
-    for (const text of [...texts, STATEMENTS_STAY, UNREADABLE, IMPORT_SYNCS]) {
+    const keyChange = (what: "passphrase" | "recovery") => (kind: ProblemKind) => keyChangeRefusal(kind, what);
+    const texts = [problemText, refusalText, deletionRefusal, keyChange("passphrase"), keyChange("recovery")].flatMap(
+      (say) => KINDS.map(say),
+    );
+    for (const text of [...texts, STATEMENTS_STAY, UNREADABLE, IMPORT_SYNCS, FOREIGN, CHANGED_SINCE]) {
       expect(text).toMatch(/^[A-Z].*\.$/);
       expect(text).not.toMatch(/·|→|undefined|error code/i);
     }

@@ -5,7 +5,7 @@ import { showToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import type { Account } from "@/lib/auth";
 import { changePassphrase, replaceRecoveryKey, type Secret, type SyncKeys } from "@/lib/crypto";
-import { refusalText } from "@/lib/sync-text";
+import { keyChangeRefusal, refusalText } from "@/lib/sync-text";
 import { StepTitle, TextButton } from "./parts";
 import { PassphraseForm } from "./passphrase-form";
 import { RecoveryKey } from "./recovery-key";
@@ -52,6 +52,8 @@ export function ManageKeys({
   onDone: () => void;
 }) {
   const [step, setStep] = useState<Step>({ at: "checking" });
+  /** It was sent and nothing came back, so the server may have the new one. */
+  const [unsure, setUnsure] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -67,8 +69,13 @@ export function ManageKeys({
     if (made) setStep({ at: "recovery", ...made });
   }
 
-  async function finish(keys: SyncKeys, message: string) {
-    await (await accountRemote(account.id)).updateKeys(keys, what);
+  async function finish(keys: SyncKeys, message: string): Promise<string | void> {
+    try {
+      await (await accountRemote(account.id)).updateKeys(keys, what);
+    } catch (error) {
+      setUnsure(true);
+      return keyChangeRefusal(problemKind(error), what);
+    }
     showToast(message);
     onDone();
   }
@@ -127,7 +134,7 @@ export function ManageKeys({
             onCancel={onDone}
             onSubmit={async (passphrase) => {
               const keys = await changePassphrase(account.id, step.keys, step.secret, passphrase);
-              if (keys) await finish(keys, "Passphrase changed");
+              if (keys) return finish(keys, "Passphrase changed");
             }}
           />
         </>
@@ -146,7 +153,9 @@ export function ManageKeys({
             onSaved={() => finish(step.keys, "Recovery key replaced")}
           />
           <div className="mt-1">
-            <TextButton onClick={onDone}>Cancel and keep the old one</TextButton>
+            <TextButton onClick={onDone}>
+              {unsure ? "Cancel" : "Cancel and keep the old one"}
+            </TextButton>
           </div>
         </>
       )}

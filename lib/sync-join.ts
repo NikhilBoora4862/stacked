@@ -1,8 +1,7 @@
-import type { BackupData } from "./backup";
+import { type BackupData, withoutStrays } from "./backup";
 import type { StackedDB } from "./db";
-import type { Download } from "./sync-local";
-import { withoutStrays } from "./sync-local";
-import { jsonOf, keyOf, readRecords, type RecordType, type SyncRecord } from "./sync-records";
+import { type Contents, contentsOf, type Download } from "./sync-local";
+import { readRecords, type RecordType, type SyncRecord } from "./sync-records";
 import type { PaySchedule } from "./types";
 
 /*
@@ -17,21 +16,29 @@ export interface Sides {
   ask: boolean;
   /** How many records are in both, but not the same. */
   different: number;
+  /** What this comparison saw here, so the answer can't be used on anything else. */
+  shown: Contents;
 }
 
-export async function compareSides(db: StackedDB, { changes }: Download): Promise<Sides> {
+/** `foreign`: what's here last synced with someone else's account, so always ask. */
+export async function compareSides(
+  db: StackedDB,
+  { changes }: Download,
+  foreign = false,
+): Promise<Sides> {
   const device = await readRecords(db);
   const account = changes.filter((change) => change.row !== null);
-  const there = new Map(account.map((r) => [keyOf(r), jsonOf(r)]));
-  const shared = device.filter((r) => there.has(keyOf(r)));
-  const different = shared.filter((r) => there.get(keyOf(r)) !== jsonOf(r)).length;
-  const same =
-    device.length === account.length && shared.length === device.length && different === 0;
+  const here = contentsOf(device);
+  const there = contentsOf(account);
+  const shared = [...here].filter(([key]) => there.has(key));
+  const different = shared.filter(([key, json]) => there.get(key) !== json).length;
+  const same = here.size === there.size && shared.length === here.size && different === 0;
   return {
     device: asBackup(device),
     account: asBackup(account),
-    ask: device.length > 0 && account.length > 0 && !same,
+    ask: here.size > 0 && (there.size > 0 || foreign) && !same,
     different,
+    shown: here,
   };
 }
 

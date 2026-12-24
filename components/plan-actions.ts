@@ -97,10 +97,9 @@ export async function updatePlanWithUndo(
   }
 }
 
-/** Replaces everything with an import; Undo puts `current` back. */
-export async function importWithUndo(data: BackupData, current: BackupData) {
-  await replaceAllData(data);
-  showUndoToast("Backup imported", () => replaceAllData(current));
+/** Replaces everything with an import; Undo puts back what it replaced. */
+export async function importWithUndo(data: BackupData) {
+  showUndoToast("Backup imported", await replaceAllData(data));
 }
 
 /**

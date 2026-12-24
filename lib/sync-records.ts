@@ -108,7 +108,14 @@ export function splitKey(key: string): { type: RecordType; id: string } {
   return { type: key.slice(0, at) as RecordType, id: key.slice(at + 1) };
 }
 
-/** Text that's equal exactly when two rows are, whatever order their fields are in. */
+/**
+ * Text that's equal exactly when two rows are, whatever order their fields are
+ * in. It's compared with what an earlier version of Stacked wrote (SyncRow),
+ * so it must keep reading the same for a row nobody has edited. If an update
+ * changes it, by adding a field to stored rows or in normalizeSubscription,
+ * every device takes every record for a new edit and overwrites the others'.
+ * That update has to rewrite SyncRow's text in the same step.
+ */
 export function jsonOf({ type, row }: Pick<SyncRecord, "type" | "row">): string | null {
   if (!row) return null;
   const { toValue } = KINDS[type];

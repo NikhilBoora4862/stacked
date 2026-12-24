@@ -49,6 +49,18 @@ describe("whether there's anything to ask", () => {
     expect((await compareSides(full, got([extra]))).ask).toBe(true);
   });
 
+  it("always, when what's here came from someone else's account", async () => {
+    const full = open();
+    await replaceAllData(sample, full);
+    const same = await changesOf(full);
+    // An empty account would otherwise just take it all.
+    expect((await compareSides(full, got([]), true)).ask).toBe(true);
+    expect((await compareSides(full, got(same.slice(1)), true)).ask).toBe(true);
+    // Nothing here, or nothing to add: no question to ask.
+    expect((await compareSides(open(), got(same), true)).ask).toBe(false);
+    expect((await compareSides(full, got(same), true)).ask).toBe(false);
+  });
+
   it("says what each side has", async () => {
     const full = open();
     await replaceAllData(sample, full);

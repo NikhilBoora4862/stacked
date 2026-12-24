@@ -82,6 +82,7 @@ export default function SyncCard({ account }: { account: Account }) {
       account={account}
       locked={status.phase === "locked"}
       stopped={status.phase === "off" ? status.problem : null}
+      foreign={status.phase === "off" && status.foreign === true}
     />
   );
 }

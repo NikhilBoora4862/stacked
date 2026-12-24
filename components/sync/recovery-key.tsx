@@ -45,10 +45,7 @@ export function RecoveryKey({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
-      <p
-        aria-label="Recovery key"
-        className="rounded-lg bg-surface-2 px-2 py-4 text-center text-base leading-relaxed font-bold tracking-wide select-all"
-      >
+      <p className="rounded-lg bg-surface-2 px-2 py-4 text-center text-base leading-relaxed font-bold tracking-wide select-all">
         {/* Four groups to a line where all eight don't fit. */}
         <span className="inline-block">{recoveryKey.slice(0, 20)}</span>
         <span className="inline-block">{recoveryKey.slice(20)}</span>

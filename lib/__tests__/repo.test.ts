@@ -2,11 +2,15 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import Dexie from "dexie";
 import { PAY_SCHEDULE_ID, StackedDB } from "@/lib/db";
+import { buildDemoData } from "@/lib/demo";
 import { paymentsForPlan } from "@/lib/plan-payments";
 import {
   addPlan,
+  deleteBill,
   deletePlan,
+  dismissFinding,
   getPaymentStatus,
+  putBill,
   readAllData,
   replaceAllData,
   restorePaymentStatus,
@@ -16,7 +20,7 @@ import {
   snapshotPlan,
   updatePlan,
 } from "@/lib/repo";
-import type { Plan } from "@/lib/types";
+import type { Bill, Plan } from "@/lib/types";
 
 let db: StackedDB;
 let n = 0;
@@ -342,5 +346,92 @@ describe("undo", () => {
     );
     await replaceAllData(before, db);
     expect(await readAllData(db)).toEqual(before);
+  });
+
+  describe("of an import", () => {
+    const bill = (id: string, name = id): Bill => ({
+      id,
+      name,
+      amountCents: 1000,
+      frequency: "monthly",
+      dueDate: "2026-12-31",
+      category: "utilities",
+      createdAt: "2026-12-20T12:00:00.000Z",
+    });
+
+    it("puts everything back exactly, statements and all", async () => {
+      await replaceAllData(buildDemoData("2026-12-24"), db);
+      await db.transactions.bulkPut([
+        { id: "t1", date: "2026-12-01", description: "One" },
+        { id: "t2", date: "2026-12-02", description: "Two" },
+      ] as never);
+      await dismissFinding("fee:one", "2026-12-24T00:00:00.000Z", db);
+      const before = await readAllData(db);
+      const undo = await replaceAllData(
+        {
+          plans: [{ ...before.plans[0], merchant: "Changed" }, plan({ id: "b", merchant: "Zara" })],
+          paymentStatuses: [{ planId: "b", index: 0, status: "missed" }],
+          paySchedule: null,
+          subscriptions: [],
+          transactions: [],
+          debts: [],
+        },
+        db,
+      );
+      expect((await readAllData(db)).plans).toHaveLength(2);
+      await undo();
+      expect(await readAllData(db)).toEqual(before);
+    });
+
+    it("leaves alone what's been added, changed or deleted since, by another device say", async () => {
+      for (const id of ["kept", "dropped", "changed", "deleted"]) await putBill(bill(id), db);
+      const undo = await replaceAllData(
+        {
+          plans: [],
+          paymentStatuses: [],
+          paySchedule: null,
+          bills: [bill("kept"), bill("changed", "As imported"), bill("deleted"), bill("imported")],
+        },
+        db,
+      );
+      await putBill(bill("arrived", "From another device"), db);
+      await putBill(bill("changed", "Changed on another device"), db);
+      await deleteBill("deleted", db);
+      await undo();
+      expect((await db.bills.toArray()).map((b) => b.name).sort()).toEqual([
+        "Changed on another device",
+        "From another device",
+        "dropped",
+        "kept",
+      ]);
+    });
+
+    it("a payment whose plan hadn't arrived yet comes back, though the import had that plan", async () => {
+      await setPaymentStatus("on its way", 0, "paid", db, "2026-12-20");
+      const before = await readAllData(db);
+      const undo = await replaceAllData(
+        {
+          plans: [plan({ id: "on its way" })],
+          paymentStatuses: [{ planId: "on its way", index: 0, status: "missed" }],
+          paySchedule: null,
+        },
+        db,
+      );
+      await setPaymentStatus("on its way", 1, "paid", db, "2026-12-24");
+      await undo();
+      expect(await readAllData(db)).toEqual(before);
+    });
+
+    it("a payment marked on an imported plan goes with the plan", async () => {
+      await addPlan(plan(), db);
+      const undo = await replaceAllData(
+        { plans: [plan({ id: "b" })], paymentStatuses: [], paySchedule: null },
+        db,
+      );
+      await setPaymentStatus("b", 1, "paid", db, "2026-12-24");
+      await undo();
+      expect((await db.plans.toArray()).map((p) => p.id)).toEqual(["a"]);
+      expect(await db.paymentStatuses.toArray()).toEqual([]);
+    });
   });
 });

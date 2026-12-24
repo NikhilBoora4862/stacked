@@ -9,8 +9,11 @@ import type { ProblemKind } from "./sync-engine";
 export type SyncStatus =
   /** Just opened: not known yet. */
   | { phase: "starting" }
-  /** This device doesn't sync. `problem`: it did a moment ago, and why it stopped. */
-  | { phase: "off"; problem: ProblemKind | null }
+  /**
+   * This device doesn't sync. `problem`: it did a moment ago, and why it
+   * stopped. `foreign`: what's on it last synced with someone else's account.
+   */
+  | { phase: "off"; problem: ProblemKind | null; foreign?: true }
   /** It does, once it has the passphrase. */
   | { phase: "locked" }
   | {
@@ -26,6 +29,14 @@ export type SyncStatus =
 /** Transactions from statements never sync. Said wherever sync is offered. */
 export const STATEMENTS_STAY =
   "Transactions from statements you import never sync. They stay on the device you imported them on.";
+
+/** Before joining a device whose data last synced with another account. */
+export const FOREIGN =
+  "What's on this device last synced with a different account.";
+
+/** They were asked what to keep, and then something here changed. */
+export const CHANGED_SINCE =
+  "Something on this device has changed since you opened this, so nothing was done. Check the numbers above and choose again.";
 
 export const UNREADABLE =
   "Some of what's in your account can't be read on this device, so it was left out. If you use a newer version of Stacked elsewhere, reload this page to update.";
@@ -73,6 +84,17 @@ const REFUSALS: Record<ProblemKind, string> = {
 };
 
 export const refusalText = (kind: ProblemKind): string => REFUSALS[kind];
+
+/**
+ * When changing the passphrase or the recovery key didn't work. The answer
+ * can get lost after the server has made the change, and someone who then
+ * throws the new one away could be left with neither.
+ */
+export function keyChangeRefusal(kind: ProblemKind, what: "passphrase" | "recovery"): string {
+  if (kind !== "offline" && kind !== "busy") return REFUSALS[kind];
+  const name = what === "passphrase" ? "passphrase" : "recovery key";
+  return `The server didn't answer, so your ${name} may or may not have changed. Keep both, and try again.`;
+}
 
 /** When deleting an account didn't work. An answer can get lost on the way back, so it's never too sure. */
 export function deletionRefusal(kind: ProblemKind): string {

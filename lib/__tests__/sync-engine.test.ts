@@ -179,6 +179,46 @@ describe("two devices", () => {
     expect((await rows(userId)).every((r) => r.deleted)).toBe(true);
   });
 
+  it("a server that keeps a plan back can't get its payments deleted", async () => {
+    const { userId, a, b } = await pair();
+    await repo.addPlan(plan("p"), a.db);
+    await repo.setPaymentStatus("p", 0, "paid", a.db, "2026-12-01");
+    await a.sync();
+    // B is given everything but the plan, and told that's all there is.
+    b.fault = () => (answer) => {
+      const found: unknown = JSON.parse(answer.body || "null");
+      if (!Array.isArray(found)) return answer;
+      return { ...answer, body: JSON.stringify(found.filter((row: { type?: string }) => row.type !== "plan")) };
+    };
+    await b.sync();
+    expect(await b.data()).toMatchObject({ plans: [], paymentStatuses: [{ planId: "p", index: 0 }] });
+    expect(await unsent(b.db)).toEqual([]);
+    expect((await rows(userId)).some((r) => r.deleted)).toBe(false);
+    b.fault = () => "ok";
+    for (const d of [a, b, a]) await d.sync();
+    expect(await a.data()).toMatchObject({ plans: [{ id: "p" }], paymentStatuses: [{ planId: "p", index: 0 }] });
+  });
+
+  it("undoing an import doesn't take what the other device added with it", async () => {
+    const { a, b } = await pair();
+    await repo.putBill(bill("mine"), a.db);
+    await a.sync();
+    await b.sync();
+    // Waiting to come in when the import, a few seconds later, makes A sync.
+    await repo.putBill(bill("from B"), b.db);
+    await b.sync();
+    const undo = await repo.replaceAllData(
+      { plans: [], paymentStatuses: [], paySchedule: null, bills: [bill("imported")] },
+      a.db,
+    );
+    await a.sync();
+    expect(await billNames(a)).toEqual(["from B", "imported"]);
+    await undo();
+    for (const d of [a, b, a]) await d.sync();
+    expect(await billNames(a)).toEqual(["from B", "mine"]);
+    expect(await billNames(b)).toEqual(["from B", "mine"]);
+  });
+
   it("changed on both while one of them was in the middle of syncing", async () => {
     const { a, b } = await pair();
     await repo.putBill(bill("x", "Earlier, on B"), b.db);

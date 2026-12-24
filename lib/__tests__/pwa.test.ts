@@ -328,6 +328,26 @@ describe("public/sw.js", () => {
     expect((await w.fetchEvent(req("/calendar?month=2027-01", { mode: "navigate" })))?.body).toBe("calendar");
   });
 
+  it("never keeps a sign-in link's one-time code, and the page still opens offline", async () => {
+    const w = loadWorker();
+    const pages = () => [...w.store.get("stacked-pages-v2")!.keys()];
+    for (const path of ["/account", "/account/reset"]) {
+      w.network.set(`${ORIGIN}${path}?code=one-time`, res(path));
+      w.network.set(`${ORIGIN}${path}`, res(path));
+      expect((await w.fetchEvent(req(`${path}?code=one-time`, { mode: "navigate" })))?.body).toBe(path);
+    }
+    await w.message({ type: "CACHE_URLS", urls: [`${ORIGIN}/account?code=one-time`] });
+    expect(pages()).toEqual([`${ORIGIN}/account`, `${ORIGIN}/account/reset`]);
+    w.setOnline(false);
+    expect((await w.fetchEvent(req("/account", { mode: "navigate" })))?.body).toBe("/account");
+    expect((await w.fetchEvent(req("/account?code=another", { mode: "navigate" })))?.body).toBe("/account");
+    // Any other page is saved as it was asked for.
+    w.setOnline(true);
+    w.network.set(`${ORIGIN}/accounting?month=2026-12`, res("not an account page"));
+    await w.fetchEvent(req("/accounting?month=2026-12", { mode: "navigate" }));
+    expect(pages()).toContain(`${ORIGIN}/accounting?month=2026-12`);
+  });
+
   it("offline, a page never saved gets the offline page", async () => {
     const w = loadWorker();
     w.network.set(`${ORIGIN}/offline.html`, res("offline page"));

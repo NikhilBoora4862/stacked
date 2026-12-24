@@ -133,6 +133,26 @@ describe("a round trip to another device", () => {
 });
 
 describe("comparing", () => {
+  it("rows read the same as they did in the first version that synced", () => {
+    // If this fails, read the note on jsonOf before changing what's here.
+    const at = "2026-12-01T12:00:00.000Z";
+    const rows: [SyncRecord["type"], object, string][] = [
+      [
+        "subscription",
+        { id: "s", name: "Max", priceCents: 1699, cycle: "monthly", nextRenewal: "2026-12-20", status: "trial", trialEnd: "2026-12-20", category: "streaming", priceHistory: [{ date: "2026-12-06", priceCents: 1699 }], createdAt: at },
+        `{"category":"streaming","createdAt":"${at}","cycle":"monthly","id":"s","isTrial":true,"name":"Max","nextRenewal":"2026-12-20","priceAfterTrial":1699,"priceCents":1699,"priceHistory":[{"date":"2026-12-06","priceCents":1699}],"status":"active","trialEndsOn":"2026-12-20"}`,
+      ],
+      [
+        "subscription",
+        { id: "s", name: "Max", priceCents: 1699, cycle: "monthly", nextRenewal: "2026-12-20", status: "active", category: "streaming", priceHistory: [], createdAt: at },
+        `{"category":"streaming","createdAt":"${at}","cycle":"monthly","id":"s","isTrial":false,"name":"Max","nextRenewal":"2026-12-20","priceCents":1699,"priceHistory":[],"status":"active"}`,
+      ],
+      ["payment", { planId: "p", index: 2, status: "paid", paidAt: TODAY }, `{"index":2,"paidAt":"${TODAY}","planId":"p","status":"paid"}`],
+      ["pay_schedule", { id: "default", frequency: "weekly", nextPayDate: TODAY, netPayCents: 1 }, `{"frequency":"weekly","id":"default","netPayCents":1,"nextPayDate":"${TODAY}"}`],
+    ];
+    for (const [type, row, text] of rows) expect(jsonOf({ type, row })).toBe(text);
+  });
+
   it("the order of fields doesn't matter, their values do", () => {
     const plan = sample.plans[0];
     const shuffled = Object.fromEntries(Object.entries(plan).reverse());

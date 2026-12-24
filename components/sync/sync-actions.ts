@@ -11,6 +11,7 @@ import { readAllData } from "@/lib/repo";
 import { download, type ProblemKind, SyncProblem } from "@/lib/sync-engine";
 import { compareSides, type Sides } from "@/lib/sync-join";
 import {
+  ChangedError,
   type Choice,
   type Download,
   type HeldKey,
@@ -59,8 +60,7 @@ export async function findKeys(userId: string): Promise<SyncKeys | null> {
 export async function setUpSync(userId: string, made: NewKeys, remember: boolean): Promise<boolean> {
   const { keys, dataKey } = made;
   if (!(await (await accountRemote(userId)).addKeys(keys))) return false;
-  const nothing: Download = { changes: [], cursor: 0, unreadable: 0 };
-  await joinAccount({ userId, keyId: keys.keyId, dataKey }, nothing, "merge", remember);
+  await addAll({ userId, keyId: keys.keyId, dataKey }, { changes: [], cursor: 0, unreadable: 0 }, remember);
   return true;
 }
 
@@ -87,20 +87,38 @@ export async function joinWith(key: HeldKey, remember: boolean): Promise<Meeting
     return null;
   }
   const got = await download(await accountRemote(key.userId), key.dataKey, key);
-  const sides = await compareSides(db, got);
+  const foreign = state !== undefined && state.userId !== key.userId;
+  const sides = await compareSides(db, got, foreign);
   if (sides.ask) return { got, sides };
-  await joinAccount(key, got, "merge", remember);
+  await addAll(key, got, remember);
   return null;
 }
 
+/** Joins with everything from both sides: there was nothing to choose between. */
+async function addAll(key: HeldKey, got: Download, remember: boolean): Promise<void> {
+  await startSync(realDatabase(), key, got, "merge", Date.now());
+  await syncRunner().unlocked(key, remember);
+}
+
+/**
+ * Joins the way the person chose. If what's on this device has changed since
+ * they were asked, nothing is touched: it returns the question again.
+ */
 export async function joinAccount(
   key: HeldKey,
-  got: Download,
+  { got, sides }: Meeting,
   choice: Choice,
   remember: boolean,
-): Promise<void> {
-  await startSync(realDatabase(), key, got, choice, Date.now());
+): Promise<Meeting | null> {
+  const db = realDatabase();
+  try {
+    await startSync(db, key, got, choice, Date.now(), sides.shown);
+  } catch (error) {
+    if (!(error instanceof ChangedError)) throw error;
+    return { got, sides: await compareSides(db, got) };
+  }
   await syncRunner().unlocked(key, remember);
+  return null;
 }
 
 /** Deletes the encrypted copy nobody can open. Everything on this device stays. */

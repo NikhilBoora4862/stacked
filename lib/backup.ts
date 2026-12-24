@@ -92,11 +92,36 @@ export type ParseBackupResult =
   | { ok: true; data: BackupData; summary: BackupSummary }
   | { ok: false; error: string };
 
+/** The payments and extra payments that belong to one of these plans. */
+export function withoutStrays(
+  plans: Plan[],
+  statuses: PaymentStatusOverride[],
+  extras: ExtraPayment[],
+): { paymentStatuses: PaymentStatusOverride[]; extraPayments: ExtraPayment[] } {
+  const counts = new Map(plans.map((p) => [p.id, p.installmentCount]));
+  const exists = (planId: string, index: number) => index < (counts.get(planId) ?? 0);
+  return {
+    paymentStatuses: statuses.filter((s) => exists(s.planId, s.index)),
+    extraPayments: extras.filter(
+      (e) => counts.has(e.planId) && e.allocations.every((a) => exists(e.planId, a.index)),
+    ),
+  };
+}
+
 export function buildBackupFile(
   data: BackupData,
   exportedAt: string,
 ): BackupFile {
-  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, ...data };
+  // A payment without its plan would get the whole file refused later.
+  const kept = withoutStrays(data.plans, data.paymentStatuses, data.extraPayments ?? []);
+  return {
+    app: BACKUP_APP,
+    version: BACKUP_VERSION,
+    exportedAt,
+    ...data,
+    paymentStatuses: kept.paymentStatuses,
+    ...(data.extraPayments && { extraPayments: kept.extraPayments }),
+  };
 }
 
 export function serializeBackup(file: BackupFile): string {

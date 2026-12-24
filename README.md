@@ -66,7 +66,7 @@ All screenshots use the built-in sample data.
 
 ## How it's tested
 
-The test suite has **2,534 tests across 86 files**, run with Vitest.
+The test suite has **2,552 tests across 87 files**, run with Vitest.
 
 - All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
 - The UI never does its own date or money math.
@@ -109,6 +109,7 @@ npm run check:layout -- --base http://localhost:3100
 - **With an account and sync:** plans, payments, subscriptions, loans, bills and your pay schedule are encrypted on your device (AES-GCM, with a key locked by your passphrase and by a recovery key) before they're sent. The server stores your email and sign-in, the encrypted records, and, unencrypted, each record's type, rough size, and when it changed or was deleted. It can't read what's in them, and neither can I. If you lose both the passphrase and the recovery key, the synced copy can't be recovered; what's on your devices is unaffected.
 - **Imported statements never sync.** They stay on the device you imported them on.
 - **What it doesn't protect against:** someone who can open your browser, or a change to the code the site serves. The code is all here.
+- **Where a page can connect:** only to this site, plus the accounts server and Google's sign-in button where accounts are on. A Content Security Policy in `next.config.ts` holds browsers to that, and stops other sites from showing Stacked in a frame.
 - **Your data, your file:** export your data as JSON at any time. Clearing your browser data removes it from that device, and deleting your account (`/account/delete`) removes everything on the server.
 - **Analytics:** the hosted site uses Vercel Web Analytics for anonymous page-view counts only. It sets no cookies, sends no custom events, and strips query strings from URLs before sending, so no plan or payment data is ever included.
 

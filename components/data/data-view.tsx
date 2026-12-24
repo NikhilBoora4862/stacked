@@ -29,7 +29,6 @@ import { deleteTransactionsWithUndo } from "@/components/statement-actions";
 
 type Pending = {
   data: BackupData;
-  current: BackupData;
   /** Worked out when the file is read: what's replaced, and the note. */
   confirmation: { text: string; note: string | null };
   /** "2 plans and a pay schedule": for the message once it's imported. */
@@ -112,7 +111,6 @@ export function DataView() {
     }
     setPending({
       data: result.data,
-      current,
       confirmation: tools.importConfirmation(
         current,
         result.data,
@@ -125,10 +123,10 @@ export function DataView() {
 
   async function confirmImport() {
     if (!pending) return;
-    const { data, current, summary } = pending;
+    const { data, summary } = pending;
     setPending(null);
     try {
-      await importWithUndo(data, current);
+      await importWithUndo(data);
       setMessage({ tone: "ok", text: `Imported ${summary}.` });
     } catch {
       setMessage({ tone: "error", text: IMPORT_FAILED });

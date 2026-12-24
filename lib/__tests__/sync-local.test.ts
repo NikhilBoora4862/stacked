@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildBackupFile, parseBackup, serializeBackup } from "@/lib/backup";
 import { createKeys } from "@/lib/crypto";
 import { PAY_SCHEDULE_ID, StackedDB } from "@/lib/db";
 import { buildDemoData } from "@/lib/demo";
@@ -8,7 +9,9 @@ import * as repo from "@/lib/repo";
 import {
   applyChanges,
   type Change,
+  ChangedError,
   type Choice,
+  contentsOf,
   type Download,
   dropStrays,
   forgetKey,
@@ -332,9 +335,14 @@ describe("payments without a plan", () => {
     await db.extraPayments.bulkPut([extra("ok", "p", 3, 2), extra("past the end", "p", 3, 4), extra("no plan", "gone", 0)]);
   };
 
+  /** What a device keeps of a plan that was deleted, here or on another one. */
+  const planDeleted = (id: string) =>
+    db.syncRows.put({ key: `plan:${id}`, json: null, updatedAt: 90, dirty: 0 });
+
   it("go once everything has arrived, and that's sent like any delete", async () => {
     await fill();
     await begin();
+    await planDeleted("gone");
     await dropStrays(db);
     expect((await db.paymentStatuses.toArray()).map((s) => `${s.planId}#${s.index}`)).toEqual(["p#0", "p#3"]);
     expect((await db.extraPayments.toArray()).map((e) => e.id)).toEqual(["ok"]);
@@ -342,11 +350,25 @@ describe("payments without a plan", () => {
     expect((await unsent(db)).every((r) => r.json === null)).toBe(true);
   });
 
+  it("stay if their plan is only missing: nobody deleted it", async () => {
+    await fill();
+    await begin();
+    await dropStrays(db);
+    expect((await db.paymentStatuses.toArray()).map((s) => `${s.planId}#${s.index}`)).toEqual(["gone#0", "p#0", "p#3"]);
+    expect((await db.extraPayments.toArray()).map((e) => e.id).sort()).toEqual(["no plan", "ok"]);
+    // A backup made then leaves them out, so it can still be imported.
+    const file = buildBackupFile(await repo.readAllData(db), "2026-12-24T00:00:00.000Z");
+    expect(file.paymentStatuses.map((s) => s.planId)).toEqual(["p", "p"]);
+    expect(file.extraPayments?.map((e) => e.id)).toEqual(["ok"]);
+    expect(parseBackup(serializeBackup(file)).ok).toBe(true);
+  });
+
   it("stay while something couldn't be read, or without sync", async () => {
     await fill();
     await dropStrays(db);
     expect(await db.paymentStatuses.count()).toBe(4);
     await begin();
+    await planDeleted("gone");
     await db.syncState.update("sync", { unreadable: 1 });
     await dropStrays(db);
     expect(await db.paymentStatuses.count()).toBe(4);
@@ -392,6 +414,28 @@ describe("the first sync, when both sides have data", () => {
     const sent = await start("account");
     expect(await names()).toEqual(["Theirs", "b", "d"]);
     expect(sent).toEqual([]);
+  });
+
+  it("does nothing if this device has changed since the person was asked", async () => {
+    for (const id of ["a", "b"]) await repo.putBill(bill(id), db);
+    const changes: (() => Promise<unknown>)[] = [
+      () => repo.putBill(bill("new"), db),
+      () => repo.putBill(bill("a", "Edited"), db),
+      () => repo.deleteBill("b", db),
+    ];
+    for (const change of changes) {
+      const shown = contentsOf(await readRecords(db));
+      await change();
+      const now = await names();
+      for (const choice of ["merge", "device", "account"] as const) {
+        await expect(startSync(db, ACCOUNT, there, choice, 50, shown)).rejects.toThrow(ChangedError);
+      }
+      expect(await names()).toEqual(now);
+      expect(await readState(db)).toBeUndefined();
+    }
+    // Asked again, with what's here now.
+    await startSync(db, ACCOUNT, there, "account", 50, contentsOf(await readRecords(db)));
+    expect(await names()).toEqual(["Theirs", "b", "d"]);
   });
 
   it("if it fails partway, this device is exactly as it was", async () => {

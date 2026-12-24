@@ -189,7 +189,8 @@ describe("where a device stands", () => {
     const runner = await syncing();
     who = "user-2";
     await runner.load();
-    expect(last()).toEqual({ phase: "off", problem: null });
+    // And they're told what's here came from another account.
+    expect(last()).toEqual({ phase: "off", problem: null, foreign: true });
     expect((await readState(db))?.dataKey).toBeUndefined();
     await runner.syncNow();
     expect(server.syncs).toBe(0);

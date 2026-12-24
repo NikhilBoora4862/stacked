@@ -173,10 +173,14 @@ export class SyncRunner {
 
   private async publish(): Promise<void> {
     const state = await readState(this.env.db).catch(() => undefined);
-    const here = state !== undefined && state.userId === this.env.userId();
+    const userId = this.env.userId();
     this.env.publish(
-      !here
-        ? { phase: "off", problem: this.problem === "key-changed" ? "key-changed" : null }
+      state === undefined || state.userId !== userId
+        ? {
+            phase: "off",
+            problem: this.problem === "key-changed" ? "key-changed" : null,
+            ...(state && userId && { foreign: true }),
+          }
         : !this.key
           ? { phase: "locked" }
           : {

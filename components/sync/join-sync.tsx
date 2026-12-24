@@ -7,7 +7,7 @@ import type { Account } from "@/lib/auth";
 import { canEncrypt, createKeys, type SyncKeys } from "@/lib/crypto";
 import type { ProblemKind } from "@/lib/sync-engine";
 import type { HeldKey } from "@/lib/sync-local";
-import { problemText, refusalText, STATEMENTS_STAY } from "@/lib/sync-text";
+import { CHANGED_SINCE, FOREIGN, problemText, refusalText, STATEMENTS_STAY } from "@/lib/sync-text";
 import { ChooseSide } from "./choose-side";
 import { StepTitle, TextButton } from "./parts";
 import { PassphraseForm } from "./passphrase-form";
@@ -50,12 +50,14 @@ async function look(userId: string): Promise<Step> {
  * sent before the recovery key has been saved, and nothing on this device
  * changes before there's been an answer to what to keep.
  */
-export function JoinSync({ account, locked, stopped }: {
+export function JoinSync({ account, locked, stopped, foreign }: {
   account: Account;
   /** This device already syncs, and only needs the passphrase. */
   locked: boolean;
   /** It did until a moment ago: say why it stopped. */
   stopped: ProblemKind | null;
+  /** What's on it last synced with someone else's account. */
+  foreign: boolean;
 }) {
   const [step, setStep] = useState<Step>({ at: "checking" });
   const [moved, setMoved] = useState(false);
@@ -125,6 +127,11 @@ export function JoinSync({ account, locked, stopped }: {
             </p>
             <p>{STATEMENTS_STAY}</p>
           </div>
+          {foreign && (
+            <p className="mt-4 rounded-lg bg-surface-2 px-4 py-3 text-sm">
+              {FOREIGN} If you set up sync, it goes into this one too.
+            </p>
+          )}
           {canEncrypt() ? (
             <Button size="lg" className="mt-5 w-full" onClick={() => go({ at: "passphrase" })}>
               Set up sync
@@ -186,6 +193,11 @@ export function JoinSync({ account, locked, stopped }: {
               ? "Your passphrase isn't saved on this device, so enter it to start syncing again. Until then your changes are kept here."
               : "Your account already has data from another device. Your sync passphrase opens it here."}
           </p>
+          {foreign && (
+            <p className="mt-4 rounded-lg bg-surface-2 px-4 py-3 text-sm">
+              {FOREIGN} You&apos;ll be asked before it goes into this one.
+            </p>
+          )}
           <UnlockForm
             userId={account.id}
             email={account.email}
@@ -224,7 +236,12 @@ export function JoinSync({ account, locked, stopped }: {
           <StepTitle focus={moved}>Which data do you want to keep?</StepTitle>
           <ChooseSide
             meeting={step.meeting}
-            onChoose={(choice) => joinAccount(step.key, step.meeting.got, choice, step.remember)}
+            onChoose={async (choice) => {
+              const again = await joinAccount(step.key, step.meeting, choice, step.remember);
+              if (!again) return;
+              setStep({ ...step, meeting: again });
+              return CHANGED_SINCE;
+            }}
           />
         </>
       )}

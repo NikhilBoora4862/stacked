@@ -12,7 +12,8 @@
  * - Activate deletes every Stacked cache from other versions.
  * - /_next/static/* (hashed, never changes): cache first.
  * - Page navigations: network first, saving each page; offline, the saved
- *   page (ignoring ?query), else the offline page.
+ *   page (ignoring ?query), else the offline page. An account page is saved
+ *   without its ?query, which can hold a sign-in link's one-time code.
  * - Everything else (analytics, RSC requests, other sites) is left alone.
  * - CACHE_URLS: the page sends what it loaded before this worker was in
  *   control (the first visit), so that visit works offline too.
@@ -51,11 +52,16 @@ async function cacheFirst(request) {
   return response;
 }
 
+/** Pages whose address can hold a one-time code: saved without its ?query. */
+const isAccountPage = (url) => /^\/account(\/|$)/.test(url.pathname);
+
 async function networkFirst(request) {
   const cache = await caches.open(PAGES_CACHE);
+  const url = new URL(request.url);
+  const key = isAccountPage(url) ? url.origin + url.pathname : request;
   try {
     const response = await fetch(request);
-    if (cacheable(response)) await cache.put(request, response.clone());
+    if (cacheable(response)) await cache.put(key, response.clone());
     return response;
   } catch {
     const saved =
@@ -76,6 +82,7 @@ async function cacheUrls(urls) {
       try {
         const url = new URL(raw, self.location.origin);
         if (url.origin !== self.location.origin) return;
+        if (isAccountPage(url)) url.search = "";
         const isStatic = url.pathname.startsWith("/_next/static/");
         const cache = isStatic ? statics : pages;
         if (isStatic && (await cache.match(url.href))) return;

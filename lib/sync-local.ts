@@ -1,3 +1,4 @@
+import { withoutStrays } from "./backup";
 import type { DataKey } from "./crypto";
 import type { StackedDB, SyncRow, SyncState } from "./db";
 import {
@@ -9,7 +10,6 @@ import {
   syncedTables,
   writeRecords,
 } from "./sync-records";
-import type { ExtraPayment, PaymentStatusOverride, Plan } from "./types";
 
 /*
  * Sync's side of the database on this device: what's been edited, what has
@@ -51,6 +51,9 @@ const STATE = "sync";
 /** Sync's place moved while a sync was running: signed out, or started over. */
 export class StoppedError extends Error {}
 
+/** What's on this device isn't what the person was shown when they chose. */
+export class ChangedError extends Error {}
+
 const stateTables = (db: StackedDB) => [db.syncRows, db.syncState];
 
 /** The same account and data key as when the work began, or it's thrown away. */
@@ -59,6 +62,11 @@ async function stillOn(db: StackedDB, { userId, keyId }: Account): Promise<SyncS
   if (state?.userId !== userId || state.keyId !== keyId) throw new StoppedError();
   return state;
 }
+
+/** Records by name, as text that can be compared. */
+export type Contents = Map<string, string | null>;
+export const contentsOf = (records: SyncRecord[]): Contents =>
+  new Map(records.map((r) => [keyOf(r), jsonOf(r)]));
 
 /** undefined when this device doesn't sync. */
 export const readState = (db: StackedDB): Promise<SyncState | undefined> => db.syncState.get(STATE);
@@ -79,7 +87,7 @@ export async function noteEdits(db: StackedDB, now: number): Promise<number> {
 
 async function compareAll(db: StackedDB, now: number): Promise<number> {
   const [records, known] = await Promise.all([readRecords(db), db.syncRows.toArray()]);
-  const stored = new Map(records.map((r) => [keyOf(r), jsonOf(r)]));
+  const stored = contentsOf(records);
   const edits: SyncRow[] = [];
   for (const { key, json: before, updatedAt } of known) {
     const json = stored.get(key) ?? null;
@@ -128,43 +136,37 @@ export async function applyChanges(
 
 /**
  * A payment can outlive its plan: the plan deleted on one device, the
- * payment marked paid on another. Nothing shows it, and a backup holding one
- * can't be imported again, so it goes, here and then everywhere. Only once
- * everything has arrived, and never while something couldn't be read: that
- * could be the plan it belongs to.
+ * payment marked paid on another. Nothing shows it, so it goes, here and then
+ * everywhere. Only once everything has arrived, and never while something
+ * couldn't be read: that could be the plan it belongs to.
+ *
+ * Only for a plan known to have been deleted, or to have fewer payments now.
+ * One that's merely missing proves nothing, and a server that kept a plan
+ * back could use it to have its payments deleted on every device.
  */
 export async function dropStrays(db: StackedDB): Promise<void> {
-  await db.transaction("rw", [db.plans, db.paymentStatuses, db.extraPayments, db.syncState], async () => {
+  await db.transaction("rw", [db.plans, db.paymentStatuses, db.extraPayments, ...stateTables(db)], async () => {
     if ((await db.syncState.get(STATE))?.unreadable !== 0) return;
     const [plans, statuses, extras] = await Promise.all([
       db.plans.toArray(),
       db.paymentStatuses.toArray(),
       db.extraPayments.toArray(),
     ]);
-    const { paymentStatuses, extraPayments } = withoutStrays(plans, statuses, extras);
-    const gone = <T>(all: T[], kept: T[]) => {
-      const keep = new Set(kept);
-      return all.filter((row) => !keep.has(row));
-    };
-    await db.paymentStatuses.bulkDelete(gone(statuses, paymentStatuses).map((s) => [s.planId, s.index]));
-    await db.extraPayments.bulkDelete(gone(extras, extraPayments).map((e) => e.id));
+    const kept = withoutStrays(plans, statuses, extras);
+    const keep = new Set<object>([...kept.paymentStatuses, ...kept.extraPayments]);
+    const [lostStatuses, lostExtras] = [
+      statuses.filter((row) => !keep.has(row)),
+      extras.filter((row) => !keep.has(row)),
+    ];
+    const ids = [...new Set([...lostStatuses, ...lostExtras].map((row) => row.planId))];
+    const known = await db.syncRows.bulkGet(ids.map((id) => keyOf({ type: "plan", id })));
+    const here = new Set(plans.map((p) => p.id));
+    const sure = new Set(ids.filter((id, i) => here.has(id) || known[i]?.json === null));
+    await db.paymentStatuses.bulkDelete(
+      lostStatuses.filter((s) => sure.has(s.planId)).map((s) => [s.planId, s.index]),
+    );
+    await db.extraPayments.bulkDelete(lostExtras.filter((e) => sure.has(e.planId)).map((e) => e.id));
   });
-}
-
-/** The payments and extra payments that belong to one of these plans. */
-export function withoutStrays(
-  plans: Plan[],
-  statuses: PaymentStatusOverride[],
-  extras: ExtraPayment[],
-): { paymentStatuses: PaymentStatusOverride[]; extraPayments: ExtraPayment[] } {
-  const counts = new Map(plans.map((p) => [p.id, p.installmentCount]));
-  const exists = (planId: string, index: number) => index < (counts.get(planId) ?? 0);
-  return {
-    paymentStatuses: statuses.filter((s) => exists(s.planId, s.index)),
-    extraPayments: extras.filter(
-      (e) => counts.has(e.planId) && e.allocations.every((a) => exists(e.planId, a.index)),
-    ),
-  };
 }
 
 /** What the server doesn't have yet, plans first. */
@@ -204,6 +206,10 @@ export async function markSynced(db: StackedDB, started: Account, now: number): 
  *   device    the account becomes what's on this device.
  *   account   this device becomes what's in the account.
  *
+ * `shown` is what was on this device when they were asked. If something has
+ * been added or changed since (another tab, say), nothing happens and it
+ * throws a ChangedError: they chose without knowing about it.
+ *
  * Imported transactions aren't part of either, and aren't touched.
  */
 export async function startSync(
@@ -212,9 +218,13 @@ export async function startSync(
   { changes, cursor, unreadable }: Download,
   choice: Choice,
   now: number,
+  shown?: Contents,
 ): Promise<void> {
   await db.transaction("rw", [...syncedTables(db), ...stateTables(db)], async () => {
-    const mine = new Map((await readRecords(db)).map((r) => [keyOf(r), jsonOf(r)]));
+    const mine = contentsOf(await readRecords(db));
+    if (shown && !(mine.size === shown.size && [...mine].every(([key, json]) => shown.get(key) === json))) {
+      throw new ChangedError();
+    }
     const theirs = new Map(changes.map((c) => [keyOf(c), c]));
     const rows: SyncRow[] = [];
     const writes: SyncRecord[] = [];

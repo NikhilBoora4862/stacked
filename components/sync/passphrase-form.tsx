@@ -7,7 +7,6 @@ import {
   newPassphraseError,
   normalizePassphrase,
   PASSPHRASE_MIN,
-  passphraseWarning,
 } from "@/lib/passphrase";
 import { useTask } from "./sync-actions";
 import { Failed, Tick } from "./parts";
@@ -15,7 +14,7 @@ import { Failed, Tick } from "./parts";
 /** Saved by a password manager under its own name, not over the account's password. */
 export const passphraseLogin = (email: string) => `${email} (sync passphrase)`;
 
-/** Chooses a passphrase, typed twice. An easy one gets a warning, then goes through. */
+/** Chooses a passphrase, typed twice. One that's easy to guess is refused, and it says why. */
 export function PassphraseForm({
   email,
   submitLabel,
@@ -35,25 +34,18 @@ export function PassphraseForm({
   const [again, setAgain] = useState("");
   const [remember, setRemember] = useState(false);
   const [checked, setChecked] = useState(false);
-  /** The weak passphrase someone has been warned about. */
-  const [warned, setWarned] = useState<string | null>(null);
   const { busy, failed, run } = useTask();
 
-  const problem = newPassphraseError(passphrase);
+  const problem = newPassphraseError(passphrase, email);
   const mismatch =
     normalizePassphrase(passphrase) === normalizePassphrase(again)
       ? undefined
       : "The two don't match.";
-  const warning = warned === passphrase ? passphraseWarning(passphrase, email) : undefined;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setChecked(true);
     if (problem || mismatch) return;
-    if (warned !== passphrase && passphraseWarning(passphrase, email)) {
-      setWarned(passphrase);
-      return;
-    }
     void run(() => onSubmit(passphrase, remember));
   }
 
@@ -84,15 +76,10 @@ export function PassphraseForm({
         If you lose both your passphrase and your recovery key, the data in your account can&apos;t
         be recovered. What&apos;s on your devices isn&apos;t affected.
       </p>
-      {warning && (
-        <p role="alert" className="text-sm font-medium text-red">
-          {warning}
-        </p>
-      )}
       <Failed>{failed}</Failed>
       <div className="flex flex-col gap-3">
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
-          {busy ? busyLabel : warning ? "Use it anyway" : submitLabel}
+          {busy ? busyLabel : submitLabel}
         </Button>
         <Button type="button" variant="ghost" size="lg" className="w-full" disabled={busy} onClick={onCancel}>
           Cancel

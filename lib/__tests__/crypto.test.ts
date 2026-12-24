@@ -21,6 +21,7 @@ import {
   unlock,
 } from "@/lib/crypto";
 import { buildDemoData } from "@/lib/demo";
+import { newPassphraseError } from "@/lib/passphrase";
 
 const USER = "7f3f7a52-6c0b-4c7e-9a45-0d3f5a1b2c3d";
 const OTHER_USER = "11111111-2222-4333-8444-555555555555";
@@ -121,6 +122,19 @@ describe("unlocking with the passphrase", () => {
     for (const wrong of ["orbit lantern pickle granit", "Orbit lantern pickle granite", "", "x"]) {
       expect(await unlock(USER, made.keys, { passphrase: wrong }), wrong).toBeNull();
     }
+  });
+
+  it("still opens with a weak one, chosen before those were refused", async () => {
+    const weak = "Password1234";
+    expect(newPassphraseError(weak)).toBeDefined();
+    const old = await createKeys(USER, weak);
+    const sealed = await sealRecord(old.dataKey, label(), PLAN);
+    const there = await unlock(USER, old.keys, { passphrase: weak });
+    expect(await openRecord(there!, label(), sealed)).toEqual(PLAN);
+    // And it's enough to change to a better one.
+    const keys = await changePassphrase(USER, old.keys, { passphrase: weak }, PASSPHRASE);
+    expect(await unlock(USER, keys!, { passphrase: weak })).toBeNull();
+    expect(await unlock(USER, keys!, { passphrase: PASSPHRASE })).not.toBeNull();
   });
 
   it("refuses the right one against someone else's keys", async () => {

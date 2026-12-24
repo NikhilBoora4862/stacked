@@ -4,7 +4,6 @@ import {
   normalizePassphrase,
   PASSPHRASE_MIN,
   passphraseError,
-  passphraseWarning,
 } from "@/lib/passphrase";
 
 describe("choosing a sync passphrase", () => {
@@ -23,7 +22,7 @@ describe("choosing a sync passphrase", () => {
   });
 
   it("has no upper limit that would cut one short", () => {
-    expect(newPassphraseError("long ".repeat(200))).toBeUndefined();
+    expect(newPassphraseError("orbit lantern pickle granite ".repeat(40))).toBeUndefined();
   });
 
   it("asks for one when unlocking, and leaves being wrong to the key", () => {
@@ -46,7 +45,7 @@ describe("the same passphrase on another keyboard", () => {
   });
 });
 
-describe("warning about an obvious one", () => {
+describe("refusing an obvious one", () => {
   const weak = [
     "aaaaaaaaaaaa",
     "abababababab",
@@ -75,12 +74,26 @@ describe("warning about an obvious one", () => {
     "correct horse battery staple",
     "stacked12345",
     "hellohello12",
+    "hahahaha1234",
+    "aabbccddeeff",
+    "a1b2c3d4e5f6",
+    "+1 (803) 555-0142",
+    "P@ssw0rd123456",
+    "P@ssw0rd!2024!",
+    "p455w0rd123456",
+    "<password>:{1234}",
+    "!@#$%^&*()_+",
+    "1qaz!QAZ2wsx@WSX",
   ];
   for (const one of weak) {
-    it(`warns about ${one}`, () => {
-      expect(passphraseWarning(one)).toMatch(/easy to guess/);
+    it(`refuses ${one}`, () => {
+      expect(newPassphraseError(one)).toMatch(/easy to guess/);
     });
   }
+
+  it("never applies to unlocking, where one chosen earlier has to work", () => {
+    for (const one of weak) expect(passphraseError(one), one).toBeUndefined();
+  });
 
   const fine = [
     "orbit lantern pickle granite",
@@ -89,29 +102,41 @@ describe("warning about an obvious one", () => {
     "x7Kq!vR2mZp9",
     "understudy liberty wander first",
     "mi abuela baila tango",
+    "मेरी बिल्ली नाचती है",
     "蓝色的大象在图书馆里跳舞吃面",
+    "f/,@Hl^5A;|z",
   ];
   for (const one of fine) {
-    it(`says nothing about ${one}`, () => {
+    it(`accepts ${one}`, () => {
       expect(newPassphraseError(one)).toBeUndefined();
-      expect(passphraseWarning(one)).toBeUndefined();
     });
   }
 
-  it("knows the account's own email", () => {
-    expect(passphraseWarning("jamie.rivera99", "jamie.rivera99@example.com")).toMatch(/guess/);
-    expect(passphraseWarning("JamieRivera2026", "jamie.rivera99@example.com")).toMatch(/guess/);
-    expect(passphraseWarning("jamie.rivera99", "someone@example.com")).toBeUndefined();
+  it("leaves what a password manager makes alone", () => {
+    // Any printable character, in an order that looks random and never changes.
+    let seed = 1;
+    const next = () => (seed = (seed * 48_271) % 2_147_483_647);
+    const made = Array.from({ length: 3000 }, () =>
+      Array.from({ length: 14 }, () => String.fromCharCode(33 + (next() % 94))).join(""),
+    );
+    expect(new Set(made).size).toBe(3000);
+    expect(made.filter((one) => newPassphraseError(one))).toEqual([]);
   });
 
-  it("waits until it's long enough to be one", () => {
-    expect(passphraseWarning("password")).toBeUndefined();
-    expect(passphraseWarning("")).toBeUndefined();
+  it("knows the account's own email", () => {
+    expect(newPassphraseError("jamie.rivera99", "jamie.rivera99@example.com")).toMatch(/guess/);
+    expect(newPassphraseError("JamieRivera2026", "jamie.rivera99@example.com")).toMatch(/guess/);
+    expect(newPassphraseError("jamie.rivera99", "someone@example.com")).toBeUndefined();
+  });
+
+  it("asks for the length first", () => {
+    expect(newPassphraseError("password")).toBe("Use at least 12 characters.");
+    expect(newPassphraseError("")).toBe("Choose a passphrase.");
   });
 
   it("stays quick on something enormous", () => {
     const start = performance.now();
-    passphraseWarning("ab1!".repeat(50_000));
+    newPassphraseError("ab1!".repeat(50_000));
     expect(performance.now() - start).toBeLessThan(500);
   });
 });

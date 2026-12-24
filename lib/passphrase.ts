@@ -1,5 +1,5 @@
 /*
- * The sync passphrase: what counts as one, and when to say it's a weak one.
+ * The sync passphrase: what counts as one, and which are too easy to guess.
  * It never leaves the device, so no server can check it. This does.
  */
 
@@ -13,17 +13,20 @@ export function normalizePassphrase(value: string): string {
   return value.normalize("NFKC").trim();
 }
 
-/** What's wrong with a passphrase being chosen, or undefined. */
-export function newPassphraseError(value: string): string | undefined {
+/** What's wrong with a passphrase being chosen, or undefined. An obvious one is refused. */
+export function newPassphraseError(value: string, email = ""): string | undefined {
   const passphrase = normalizePassphrase(value);
   if (!passphrase) return "Choose a passphrase.";
   if ([...passphrase].length < PASSPHRASE_MIN) {
     return `Use at least ${PASSPHRASE_MIN} characters.`;
   }
-  return undefined;
+  return isObvious(passphrase, email) ? WEAK_PASSPHRASE : undefined;
 }
 
-/** What's wrong with a passphrase being typed to unlock, or undefined. */
+/**
+ * What's wrong with a passphrase being typed to unlock, or undefined. Never
+ * that it's weak: one chosen before those were refused still has to work.
+ */
 export function passphraseError(value: string): string | undefined {
   return normalizePassphrase(value) ? undefined : "Enter your sync passphrase.";
 }
@@ -40,6 +43,11 @@ const RUNS = [
   "zxcvbnm",
   "1q2w3e4r5t6y7u8i9o0p",
   "1qaz2wsx3edc4rfv5tgb6yhn7ujm",
+  "a1b2c3d4e5f6g7h8i9j0",
+  "1a2b3c4d5e6f7g8h9i0j",
+  // The symbol keys on their own, without Shift and with it.
+  "`-=[]\\;',./",
+  '~!@#$%^&*()_+{}|:"<>?',
 ].flatMap((run) => [run, [...run].reverse().join("")]);
 
 /** The words leaked passwords are mostly made of, and this app's own. */
@@ -64,47 +72,56 @@ const LOOKALIKES: Record<string, string> = {
   "0": "o", "1": "l", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", $: "s", "!": "i",
 };
 
-/** How many characters are left once every guessable part is taken out. */
-function unguessable(text: string, words: string[]): number {
-  let rest = text.replace(/[^\p{L}\p{N}\p{Extended_Pictographic}]+/gu, "");
-  for (const word of words) rest = rest.replaceAll(word, "");
-  rest = rest.replace(/(19|20)\d\d/g, "");
-  let count = 0;
-  for (let i = 0; i < rest.length; ) {
+const YEAR = /(19|20)\d\d/g;
+const REPEAT = /(.{1,11}?)\1+/gu;
+const SYMBOL = /[^\p{L}\p{N}\p{Extended_Pictographic}]/gu;
+
+/** Cuts runs like "12345" and "qwerty" down to one character: they say no more than it does. */
+function withoutRuns(text: string): string {
+  let left = "";
+  for (let i = 0; i < text.length; ) {
     let run = 1;
-    while (
-      i + run < rest.length &&
-      (rest[i + run] === rest[i] || RUNS.some((r) => r.includes(rest.slice(i, i + run + 1))))
-    ) {
-      run++;
-    }
-    // "abc", "321" and "aaa" say no more than one character does.
-    count += run >= 3 ? 1 : run;
+    while (i + run < text.length && RUNS.some((r) => r.includes(text.slice(i, i + run + 1)))) run++;
+    left += text.slice(i, run >= 3 ? i + 1 : i + run);
     i += run;
   }
-  return count;
+  return left;
+}
+
+/** How many characters are left once every guessable part is taken out. */
+function unguessable(text: string, words: string[]): number {
+  let rest = text.replace(SYMBOL, "");
+  for (const word of words) rest = rest.replaceAll(word, "");
+  rest = withoutRuns(rest.replace(YEAR, "").replace(REPEAT, "$1"));
+  // One or two symbols are decoration, as in "Password123!". More kinds than
+  // that are what a password manager makes, so they count.
+  const symbols = withoutRuns([...new Set(text.match(SYMBOL))].join(""));
+  return rest.length + Math.max(0, symbols.length - 2);
 }
 
 /**
- * Says so when a passphrase matches an obvious pattern: one thing repeated,
- * only digits, or little besides common words, years, runs like "12345" or
- * the account's own email. A warning, never a block: it can't know what's
- * strong, only spot what's plainly weak.
+ * Whether a passphrase matches an obvious pattern: one thing repeated, only
+ * digits, or little besides common words, years, runs like "12345" or the
+ * account's own email. It can't tell what's strong, only what's plainly weak.
  */
-export function passphraseWarning(value: string, email = ""): string | undefined {
-  const text = normalizePassphrase(value).toLowerCase().slice(0, 200);
-  if (newPassphraseError(text)) return undefined;
+function isObvious(passphrase: string, email: string): boolean {
+  const text = passphrase.toLowerCase().slice(0, 200).replace(/\s+/g, "");
 
   const name = email.toLowerCase().split("@")[0];
   const own = [name, ...name.split(/[^a-z]+/)].filter((part) => part.length >= 3);
   const words = [...own, ...COMMON];
 
-  const plain = text.replace(/[013457@$!]/g, (c) => LOOKALIKES[c]);
-  const repeated = /^(.{1,11}?)\1+$/u.test(text.replace(/\s+/g, ""));
-  const weak =
-    repeated ||
-    /^[\d\s\p{P}]+$/u.test(text) ||
+  // "p4ssw0rd" says "password". Years and counting come out first, while
+  // they still look like themselves.
+  const plain = text
+    .replace(YEAR, "")
+    .replace(/\d{3,}/g, withoutRuns)
+    .replace(/[013457@$!]/g, (c) => LOOKALIKES[c]);
+
+  return (
+    /^(.{1,11}?)\1+$/u.test(text) ||
+    /^[\p{N}\p{P}+]+$/u.test(text) ||
     new Set(text).size <= 4 ||
-    Math.min(unguessable(text, words), unguessable(plain, words)) < 6;
-  return weak ? WEAK_PASSPHRASE : undefined;
+    Math.min(unguessable(text, words), unguessable(plain, words)) < 6
+  );
 }

@@ -202,7 +202,7 @@ export function flowCaption(flow: PaycheckFlow, today: ISODate): string {
 
 /**
  * Widths: the design's, and the narrowest the chart is drawn at (what a
- * 768px screen's card has room for; below it, the card scrolls sideways).
+ * 768px screen's card has room for; with less, the card shows flowBar's bars).
  */
 export const FLOW_DESIGN_WIDTH = 905;
 export const FLOW_MIN_WIDTH = 670;
@@ -324,8 +324,8 @@ export function flowColumns(width: number): readonly [number, number, number] {
 
 /**
  * How wide to draw the chart in a card with `room` for it, and where its
- * sideways scrolling stops (left edges), if it has to scroll: only on
- * screens from 640px (phones get flowBar's bars instead) to 768px. The
+ * sideways scrolling stops (left edges), if it has to scroll: only while a
+ * card that has just become too narrow changes to flowBar's bars. The
  * ribbons are just long enough that at both stops the card's edge cuts
  * across ribbons, never through a label: the first two columns show
  * together, then the last two.

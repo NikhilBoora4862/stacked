@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
-import { useMediaQuery } from "@/components/use-media-query";
 import { formatCents, formatDueDate } from "@/lib/format";
 import {
   FLOW_DESIGN_WIDTH,
+  FLOW_MIN_WIDTH,
   flowBar,
   flowCaption,
   flowFit,
@@ -93,7 +93,7 @@ function useElementWidth<T extends HTMLElement>(fallback: number) {
  * "Where your next two paychecks go": paychecks → BNPL, loans and bills
  * (which end there), and kept → each provider and everything else, drawn as plain SVG. The SVG is labelled with
  * a one-sentence summary, and a visually hidden table repeats every number.
- * Under 640px it's a bar for each paycheck and a list instead (FlowBars).
+ * Where that doesn't fit, it's a bar for each paycheck and a list (FlowBars).
  */
 export function PaycheckFlowCard({
   items,
@@ -117,7 +117,6 @@ export function PaycheckFlowCard({
   previewPlanId?: string;
   className?: string;
 }) {
-  const roomy = useMediaQuery("(min-width: 40rem)");
   if (!schedule) {
     return (
       <section
@@ -141,21 +140,32 @@ export function PaycheckFlowCard({
     );
   }
   const flow = paycheckFlow(items, schedule, today, 2, { previewPlanId, debts, bills });
-  if (!roomy) {
-    return (
-      <FlowBars
-        flow={flow}
-        today={today}
-        className={className}
-      />
-    );
-  }
+  return <FittedFlow flow={flow} today={today} className={className} />;
+}
+
+/** What the card takes from the chart's width: its edges and padding, less the chart's own -mx-2.5. */
+const CARD_SIDES = 30;
+
+/**
+ * The chart if this card has room for it, the bars if not. Measured, not a
+ * breakpoint: the same screen gives the card less room on the landing page,
+ * beside the sidebar, or with a scrollbar.
+ */
+function FittedFlow({
+  flow,
+  today,
+  className,
+}: {
+  flow: PaycheckFlow;
+  today: ISODate;
+  className?: string;
+}) {
+  const [ref, width] = useElementWidth<HTMLDivElement>(0);
+  const Flow = width - CARD_SIDES >= FLOW_MIN_WIDTH ? FlowChart : FlowBars;
   return (
-    <FlowChart
-      flow={flow}
-      today={today}
-      className={className}
-    />
+    <div ref={ref} className={cn("min-w-0", className)}>
+      <Flow flow={flow} today={today} />
+    </div>
   );
 }
 
@@ -196,26 +206,15 @@ function FlowRow({
 }
 
 /**
- * The same money on a phone, where the chart doesn't fit: each paycheck as
- * one stacked bar with its amounts, then each provider, each loan and
- * bill, then what's left.
+ * The same money where the chart doesn't fit, on a phone or a small tablet:
+ * each paycheck as one stacked bar with its amounts, then each provider,
+ * each loan and bill, then what's left.
  * Everything shows at once and nothing scrolls sideways. The bars are
  * decoration; the lists say every number.
  */
-function FlowBars({
-  flow,
-  today,
-  className,
-}: {
-  flow: PaycheckFlow;
-  today: ISODate;
-  className?: string;
-}) {
+function FlowBars({ flow, today }: { flow: PaycheckFlow; today: ISODate }) {
   return (
-    <section
-      aria-labelledby={HEADING_ID}
-      className={cn("surface px-5 pt-5 pb-[22px]", className)}
-    >
+    <section aria-labelledby={HEADING_ID} className="surface px-5 pt-5 pb-[22px]">
       <h2 id={HEADING_ID} className="text-[17px] font-bold">
         Where your next two paychecks go
       </h2>
@@ -307,19 +306,11 @@ function FlowBars({
   );
 }
 
-function FlowChart({
-  flow,
-  today,
-  className,
-}: {
-  flow: PaycheckFlow;
-  today: ISODate;
-  className?: string;
-}) {
+function FlowChart({ flow, today }: { flow: PaycheckFlow; today: ISODate }) {
   // The chart is drawn 1:1 at the card's width: a wider card spreads the
-  // columns out, while the height and the 13px labels stay the same. With
-  // under 670px of room it scrolls, with stops that never cut a label
-  // (flowFit).
+  // columns out, while the height and the 13px labels stay the same. If the
+  // card has just become too narrow for it, it can scroll until the bars take
+  // over, with stops that never cut a label (flowFit).
   const [regionRef, regionWidth] =
     useElementWidth<HTMLDivElement>(FLOW_DESIGN_WIDTH);
   const fit = flowFit(regionWidth);
@@ -354,14 +345,7 @@ function FlowChart({
   }, [focus]);
 
   return (
-    <section
-      aria-labelledby={HEADING_ID}
-      className={cn(
-        // The page column is still 448px wide until 768px: the chart steps out
-        // of it to the screen's 20px sides.
-        "sm:max-md:mx-[calc(50%-50vw+20px)]",
-        "surface px-6 pt-[22px] pb-6", className)}
-    >
+    <section aria-labelledby={HEADING_ID} className="surface px-6 pt-[22px] pb-6">
       <h2 id={HEADING_ID} className="text-[17px] font-bold">
         Where your next two paychecks go
       </h2>
@@ -369,14 +353,14 @@ function FlowChart({
         {flowCaption(flow, today)}
       </p>
 
-      {/* Scrolls sideways inside the card on screens from 640px to 768px. */}
+      {/* The space around its labels reaches 10px into the card's padding. */}
       <div
         ref={regionRef}
         tabIndex={0}
         role="region"
         aria-label="Paycheck flow chart"
         className={cn(
-          "mt-[22px] overflow-x-auto rounded-md",
+          "-mx-2.5 mt-[22px] overflow-x-auto rounded-md",
           fit.stops.length > 0 && "snap-x snap-mandatory",
         )}
       >

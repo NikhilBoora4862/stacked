@@ -8,7 +8,8 @@
  *   node scripts/check-layout.mjs --base http://localhost:3100
  *
  * It also fails on a :hover style outside @media (hover: hover): on a phone
- * a tap would leave it stuck on.
+ * a tap would leave it stuck on. And if the paycheck flow chart is wider than
+ * its card on a small tablet, with or without data.
  *
  * --audit also runs 1440px and a touch tablet (1180px with a coarse pointer,
  * like an iPad in landscape), light and dark, and reports tap targets under
@@ -61,6 +62,9 @@ const SAMPLE_PAGES = [
   "/privacy",
   "/not-a-page",
 ];
+
+/** Where the paycheck flow chart only just fits, or gives way to the bars. */
+const CHART_WIDTHS = [640, 700, 767, 768, 1024];
 
 const VIEWS = AUDIT
   ? [
@@ -356,6 +360,12 @@ function audit(phone) {
   return { small: [...new Set(small)], tiny: [...tiny] };
 }
 
+/** Null if the paycheck flow chart fits its card. On the landing page it can't be scrolled. */
+function chartCutOff() {
+  const box = document.querySelector('[aria-label="Paycheck flow chart"]');
+  return box && box.scrollWidth > box.clientWidth ? `${box.scrollWidth} > ${box.clientWidth}` : null;
+}
+
 // ---------------------------------------------------------------------------
 
 async function loadSampleData(page) {
@@ -411,6 +421,17 @@ async function main() {
           }
           console.log(`${o.scrollWidth > o.viewport ? "FAIL" : "ok  "} ${label}`);
         }
+        if (view === VIEWS[0]) {
+          for (const width of CHART_WIDTHS) {
+            await page.view({ ...view, width });
+            await page.goto("/");
+            const cut = await page.eval(chartCutOff);
+            const label = `${width}px, ${state}, /, the paycheck flow chart fits its card`;
+            if (cut) failures.push(`${label}: ${cut}`);
+            console.log(`${cut ? "FAIL" : "ok  "} ${label}`);
+          }
+          await page.view(view);
+        }
         // Back to a clean slate for the next view.
         await page.eval(async () => {
           localStorage.clear();
@@ -428,7 +449,7 @@ async function main() {
     console.error(`\n${failures.length} failure(s):\n  ${failures.join("\n  ")}`);
     process.exit(1);
   }
-  console.log("\nNo page scrolls sideways, and every hover style needs a hover.");
+  console.log("\nNo page scrolls sideways, the flow chart fits, and every hover style needs a hover.");
 }
 
 main().catch((err) => {

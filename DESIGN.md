@@ -673,9 +673,8 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
 - **The dashboard renders one layout at a time** (a media-query hook), so
   ids like `coming-up` stay unique. Other pages use one markup for every
   width and rearrange it with grid placement; DOM order is the phone order.
-- **No sideways page scrolling.** Two things scroll inside their own box on
-  purpose: the flow chart on screens from 640px to
-  768px, and the phone's row of plan rings.
+- **No sideways page scrolling.** On the dashboard one thing scrolls inside
+  its own box on purpose: the phone's row of plan rings.
 
 ## Dashboard
 
@@ -706,14 +705,16 @@ what's left, and BNPL split by provider. Plain SVG, no chart library.
   column 3 to the edge. The two sets of ribbons share what's left equally.
   Gaps: 16px in the first two columns, 9px between providers, 17px before
   "Left for everything else". Nodes are at least 3px tall.
-- **On phones (under 640px)** the chart is replaced by a compact list
-  (`FlowBars`): each paycheck as one 28px stacked bar in the chart's
+- **Where the chart doesn't fit** (phones, and anything under 768px) it's
+  replaced by a compact list (`FlowBars`): each paycheck as one 28px stacked bar in the chart's
   colours, `flow-bnpl`, red for what isn't covered, `flow-income`, with its
   amounts under it; then every provider with a 10px dot; then "Left for
   everything else". Nothing scrolls sideways.
-- From 640px to 768px the card steps out of the 448px page column to the
-  screen's 20px sides, and the chart scrolls inside it and snaps
-  (`flowFit`), with ribbons sized so the card's edge never cuts a label.
+- The card measures itself to choose, so the chart is never cut off: at 768px
+  and 1024px it only just fits the landing page's preview. The chart
+  reaches 10px into the card's padding on both sides, which the empty space
+  around its labels hides. `npm run check:layout` opens both pages at
+  those widths.
 - Ribbons are cubic curves from node edge to node edge, filled solid with
   `color-mix(in srgb, <node colour> var(--flow-mix), var(--surface))`.
 - Labels: the same style in all three columns (BNPL's name a little larger,

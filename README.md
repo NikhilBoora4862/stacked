@@ -96,7 +96,7 @@ The test suite has **2,552 tests across 87 files**, run with Vitest.
 npm test
 ```
 
-A layout check opens every page in headless Chrome at phone width (390px), with no data and with the sample data, and fails if any page scrolls sideways or any hover style sits outside `@media (hover: hover)` (a tap on a phone would leave it stuck on). With `--audit` it also runs 1440px and both themes, and reports text under 11px and phone tap targets under 44px. It needs Chrome and a running build:
+A layout check opens every page in headless Chrome at phone width (390px), with no data and with the sample data, and fails if any page scrolls sideways, if the paycheck chart doesn't fit its card on a small tablet, or if any hover style sits outside `@media (hover: hover)` (a tap on a phone would leave it stuck on). With `--audit` it also runs 1440px and both themes, and reports text under 11px and phone tap targets under 44px. It needs Chrome and a running build:
 
 ```bash
 npm run build && npx next start -p 3100

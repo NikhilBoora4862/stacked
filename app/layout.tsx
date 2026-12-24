@@ -16,6 +16,7 @@ import { CommandPalette } from "@/components/command-palette";
 import { PageTransitions } from "@/components/page-transitions";
 import { RouteMemory } from "@/components/route-memory";
 import { ServiceWorker } from "@/components/service-worker";
+import { SyncAgent } from "@/components/sync/sync-agent";
 import { ThemeSync } from "@/components/theme-sync";
 import {
   AUTHOR_NAME,
@@ -192,6 +193,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <RouteMemory />
         <PageTransitions />
         <ServiceWorker />
+        <SyncAgent />
       </body>
     </html>
   );

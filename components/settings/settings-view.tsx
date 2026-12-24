@@ -7,6 +7,8 @@ import { Collapse } from "@/components/collapse";
 import { pageTransitionRunning } from "@/components/page-transitions";
 import { arrivedByNavigation } from "@/components/route-memory";
 import { SegmentedControl } from "@/components/segmented-control";
+import { SyncState } from "@/components/sync/sync-status";
+import { useSyncStatus } from "@/components/sync/sync-store";
 import { Button } from "@/components/ui/button";
 import { exitSampleData, useSampleData } from "@/components/use-sample-data";
 import { setThemePreference, useThemePreference } from "@/components/use-theme";
@@ -54,6 +56,7 @@ export function SettingsView() {
   const theme = useThemePreference();
   const sample = useSampleData();
   const account = useAccount();
+  const sync = useSyncStatus();
   // Fades up when opened from another page, unless the page transition
   // is already sliding it in (browsers without View Transitions).
   const [arrived] = useState(
@@ -111,6 +114,17 @@ export function SettingsView() {
               ? `Signed in as ${account.email}.`
               : "Optional. Everything in Stacked works without one."}
           </p>
+          {account && sample === "on" ? (
+            <p className="mt-3 text-sm text-muted">Sample data never syncs.</p>
+          ) : account && sync.phase === "on" ? (
+            <SyncState status={sync} className="mt-4 md:max-w-sm" />
+          ) : account && sync.phase === "locked" ? (
+            <p className="mt-3 text-sm font-medium">
+              Sync is waiting for your passphrase on this device.
+            </p>
+          ) : account && sync.phase === "off" ? (
+            <p className="mt-3 text-sm text-muted">Sync is off on this device.</p>
+          ) : null}
           <Link href="/account" className={`${LINK} mt-2`}>
             <span className="link-draw link-draw-rest">
               {account ? "Manage your account" : "Sign in or create an account"}

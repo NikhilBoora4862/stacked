@@ -1,8 +1,10 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BackLink } from "@/components/plans/back-link";
+import { useSyncStatus } from "@/components/sync/sync-store";
 import { showToast } from "@/components/toast";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { type Account, CONFIRMED_ANYWAY, WRONG_BROWSER } from "@/lib/auth";
@@ -14,6 +16,17 @@ import { accountClient, useAccount } from "./use-account";
 import { useSignInCallback } from "./use-callback";
 
 const CARD = "surface p-5 lg:p-[22px]";
+
+/** The encryption and sync code: only for someone signed in. */
+const SyncCard = dynamic(() => import("@/components/sync/sync-card"), {
+  ssr: false,
+  loading: () => (
+    <div role="status">
+      <h2 className="text-[17px] font-bold">Sync between devices</h2>
+      <p className="mt-1 text-sm text-muted">Checking your account…</p>
+    </div>
+  ),
+});
 
 /** Settings, Account: sign in, create an account, sign out, or carry on without one. */
 export function AccountView() {
@@ -43,7 +56,13 @@ export function AccountView() {
             <p className="mt-1 text-sm text-muted">This takes a moment.</p>
           </section>
         ) : account ? (
-          <SignedInCard account={account} />
+          <>
+            <SignedInCard account={account} />
+            <section aria-label="Sync" className={CARD}>
+              {/* Someone else signing in starts from the beginning. */}
+              <SyncCard key={account.id} account={account} />
+            </section>
+          </>
         ) : (
           <section className={CARD}>
             <SignInCard />
@@ -58,6 +77,7 @@ export function AccountView() {
 function SignedInCard({ account }: { account: Account }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const { phase } = useSyncStatus();
 
   // Checks the saved session with the server: one that was ended elsewhere
   // signs out here too. Offline, it's left as it is.
@@ -81,8 +101,9 @@ function SignedInCard({ account }: { account: Account }) {
       </h2>
       <p className="mt-1 text-sm wrap-anywhere">{account.email}</p>
       <p className="mt-3 text-sm text-muted">
-        Your plans, loans and subscriptions are still stored only in this browser. Signing out
-        doesn&apos;t remove them.
+        {phase === "on" || phase === "locked"
+          ? "Signing out stops syncing on this device. Everything here stays."
+          : "Your plans, loans and subscriptions are still stored only in this browser. Signing out doesn't remove them."}
       </p>
       <Button
         variant="outline"

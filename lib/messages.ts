@@ -19,4 +19,7 @@ export const CALENDAR_EXPORT_NOTE =
 export const DEMO_FAILED = `Couldn't load the sample data. ${STORAGE}`;
 export const IMPORT_READ_FAILED = `Couldn't read your data to compare. ${STORAGE}`;
 export const IMPORT_FAILED = "Couldn't import. Nothing was changed.";
+/** Added to "Replace your data?" on a device that syncs. */
+export const IMPORT_SYNCS =
+  "This device syncs, so your account and your other devices will change to match.";
 export const FILE_READ_FAILED = "Couldn't open that file. Try choosing it again.";

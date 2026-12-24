@@ -195,6 +195,14 @@ export function importConfirmation(
   };
 }
 
+/** What a payment's record is checked against: its plan, and how many payments that has. */
+export type PlanSizes = Map<string, Pick<Plan, "id" | "installmentCount">>;
+
+/*
+ * Each record's own checks. A backup is refused if one fails; a synced
+ * record is left out (lib/sync-records.ts).
+ */
+
 class BackupError extends Error {}
 
 function fail(message: string): never {
@@ -242,7 +250,7 @@ function isoDate(v: unknown, field: string, where: string): string {
   return v;
 }
 
-function parsePlan(v: unknown, i: number): Plan {
+export function parsePlan(v: unknown, i: number): Plan {
   const where = `Plan ${i + 1}`;
   if (!isObject(v)) fail(`${where} isn't a valid plan.`);
   const provider = v.provider;
@@ -300,10 +308,10 @@ function parsePlan(v: unknown, i: number): Plan {
   return plan;
 }
 
-function parseStatus(
+export function parseStatus(
   v: unknown,
   i: number,
-  plansById: Map<string, Plan>,
+  plansById: PlanSizes,
 ): PaymentStatusOverride {
   const where = `Payment status ${i + 1}`;
   if (!isObject(v)) fail(`${where} isn't valid.`);
@@ -333,10 +341,10 @@ function parseStatus(
   return status;
 }
 
-function parseExtra(
+export function parseExtra(
   v: unknown,
   i: number,
-  plansById: Map<string, Plan>,
+  plansById: PlanSizes,
 ): ExtraPayment {
   const where = `Extra payment ${i + 1}`;
   if (!isObject(v) || v.kind !== "extra") fail(`${where} isn't valid.`);
@@ -373,7 +381,7 @@ function parseExtra(
   };
 }
 
-function parseSubscription(v: unknown, i: number): Subscription {
+export function parseSubscription(v: unknown, i: number): Subscription {
   const where = `Subscription ${i + 1}`;
   if (!isObject(v)) fail(`${where} isn't a valid subscription.`);
   if (typeof v.cycle !== "string" || !CYCLE_VALUES.has(v.cycle)) {
@@ -503,7 +511,7 @@ function parseExtras<K extends "from" | "date">(v: unknown, dateField: K, where:
   });
 }
 
-function parseDebt(v: unknown, i: number): Debt {
+export function parseDebt(v: unknown, i: number): Debt {
   const where = `Debt ${i + 1}`;
   if (!isObject(v)) fail(`${where} isn't valid.`);
   if (typeof v.type !== "string" || !DEBT_TYPE_VALUES.has(v.type)) fail(`${where} has an unknown type.`);
@@ -554,7 +562,7 @@ function parseDebt(v: unknown, i: number): Debt {
   return debt;
 }
 
-function parseBill(v: unknown, i: number): Bill {
+export function parseBill(v: unknown, i: number): Bill {
   const where = `Bill ${i + 1}`;
   if (!isObject(v)) fail(`${where} isn't valid.`);
   if (typeof v.frequency !== "string" || !CYCLE_VALUES.has(v.frequency)) {
@@ -595,7 +603,7 @@ function parseSection<T extends { id: string }>(
   return items;
 }
 
-function parsePaySchedule(v: unknown): PaySchedule | null {
+export function parsePaySchedule(v: unknown): PaySchedule | null {
   if (v === null || v === undefined) return null;
   const where = "The pay schedule";
   if (!isObject(v)) fail(`${where} isn't valid.`);

@@ -145,15 +145,16 @@ describe("opening a v6 database with the v7 schema", () => {
     for (let i = 0; i < 2; i++) {
       const db = new StackedDB(name);
       await db.open();
-      expect(db.verno).toBe(7);
+      expect(db.verno).toBe(8);
       db.close();
     }
 
     const after = await rawDump(name);
-    const { debts, bills, ...old } = after.tables;
+    const { debts, bills, syncRows, syncState, ...old } = after.tables;
     expect(JSON.stringify(old.plans)).toBe(JSON.stringify(before.tables.plans));
     expect(old).toEqual(before.tables);
     expect([debts, bills]).toEqual([[], []]);
+    expect([syncRows, syncState]).toEqual([[], []]); // v8
     for (const [table, idx] of Object.entries(before.indexes)) expect(after.indexes[table], table).toEqual(idx);
   });
 

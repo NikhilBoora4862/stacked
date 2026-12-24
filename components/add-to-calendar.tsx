@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { downloadFile } from "@/lib/download";
 import { todayISO } from "@/lib/format";
 import { CALENDAR_EXPORT_FAILED, CALENDAR_EXPORT_NOTE } from "@/lib/messages";
 import { readAllData } from "@/lib/repo";
@@ -54,16 +55,11 @@ export function AddToCalendar({
         setMessage({ tone: "ok", text: ics.NOTHING_TO_EXPORT });
         return;
       }
-      const url = URL.createObjectURL(
-        new Blob([ics.serializeCalendar(events, new Date())], {
-          type: "text/calendar;charset=utf-8",
-        }),
+      downloadFile(
+        ics.icsFileName(today),
+        ics.serializeCalendar(events, new Date()),
+        "text/calendar;charset=utf-8",
       );
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = ics.icsFileName(today);
-      a.click();
-      URL.revokeObjectURL(url);
       setMessage({ tone: "ok", text: ics.exportedMessage(events.length) });
     } catch {
       setMessage({ tone: "error", text: CALENDAR_EXPORT_FAILED });

@@ -12,9 +12,6 @@ export const PASSWORD_MIN = 10;
 /** Supabase hashes with bcrypt, which reads no further than 72 bytes. */
 export const PASSWORD_MAX_BYTES = 72;
 
-/** Where the session lives in localStorage. Written by the auth library. */
-export const SESSION_KEY = "stacked:account";
-
 export const ACCOUNT_PATH = "/account";
 export const RESET_PATH = "/account/reset";
 

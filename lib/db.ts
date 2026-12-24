@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from "dexie";
+import type { DataKey } from "./crypto";
 import type {
   Bill,
   Debt,
@@ -20,7 +21,8 @@ import type {
  * schedule, subscriptions, transactions imported from statements, the
  * statement findings the user called normal, loans and cards, and bills.
  * Payments are never stored; they're regenerated from the plan (see
- * lib/plan-payments.ts).
+ * lib/plan-payments.ts). With an account that syncs, also what sync needs
+ * to know (lib/sync-local.ts).
  *
  * Demo mode uses a separate database (DEMO_DB_NAME), never the real one, so
  * sample plans can't mix with a user's own. getDb() picks between them.
@@ -39,6 +41,34 @@ export interface StoredPaySchedule extends PaySchedule {
   id: typeof PAY_SCHEDULE_ID;
 }
 
+/** How sync last saw one record. Stays on this device. */
+export interface SyncRow {
+  /** Its type and id: "plan:…", "payment:…". */
+  key: string;
+  /** What it held, as text to compare with. null: it was deleted. */
+  json: string | null;
+  /** When it was last edited, in milliseconds. The latest edit wins. */
+  updatedAt: number;
+  /** 1 until the server has it. (IndexedDB can't look up true and false.) */
+  dirty: 0 | 1;
+}
+
+/** Which account this device syncs with, and how far it's got. One row. */
+export interface SyncState {
+  id: "sync";
+  userId: string;
+  /** The data key the account had when this device joined. */
+  keyId: string;
+  /** The number of the last change read from the server. */
+  cursor: number;
+  /** Records in the account this version of Stacked couldn't read. */
+  unreadable: number;
+  /** When a sync last finished, in milliseconds. */
+  syncedAt: number | null;
+  /** Only with "Remember on this device". Can't be read back out. */
+  dataKey?: DataKey;
+}
+
 export class StackedDB extends Dexie {
   plans!: EntityTable<Plan, "id">;
   paymentStatuses!: Dexie.Table<PaymentStatusOverride, [string, number]>;
@@ -53,6 +83,8 @@ export class StackedDB extends Dexie {
   /** Loans and credit cards; their schedules are worked out (lib/debts.ts). */
   debts!: Dexie.Table<Debt, string>;
   bills!: EntityTable<Bill, "id">;
+  syncRows!: EntityTable<SyncRow, "key">;
+  syncState!: EntityTable<SyncState, "id">;
 
   constructor(name = REAL_DB_NAME) {
     super(name);
@@ -85,6 +117,13 @@ export class StackedDB extends Dexie {
     // v7: two new, empty tables for Loans. No upgrade function: every
     // table above keeps its rows and indexes as they are.
     this.version(7).stores({ debts: "id, createdAt", bills: "id, createdAt" });
+    // v8: two new, empty tables for sync. No upgrade function: every table
+    // above keeps its rows and indexes as they are, and without an account
+    // both stay empty. They're here and not in a database of their own so
+    // that a change and the note that it arrived are saved together, and so
+    // that losing this database can't leave behind notes that make an empty
+    // device look like someone deleted everything.
+    this.version(8).stores({ syncRows: "key, dirty", syncState: "id" });
   }
 }
 

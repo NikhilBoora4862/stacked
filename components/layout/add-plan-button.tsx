@@ -21,8 +21,9 @@ export const PLUS =
  * The round amber + on phones and tablets, floating above the bottom nav.
  * Phones (under 768px) open Add plan as a bottom sheet over the current
  * page; tablets go to the full Add plan page. Hidden on the plan forms,
- * where it would only lead back to itself, and on Subscriptions and Loans,
- * which have their own + for what they list.
+ * where it would only lead back to itself, on Subscriptions and Loans, which
+ * have their own + for what they list, and on the Account pages, where it
+ * would cover a form's own button.
  */
 export function AddPlanButton() {
   const pathname = usePathname();
@@ -31,7 +32,8 @@ export function AddPlanButton() {
     pathname === "/plans/new" ||
     pathname === "/plans/edit" ||
     pathname === "/subscriptions" ||
-    pathname === "/loans"
+    pathname === "/loans" ||
+    pathname.startsWith("/account")
   ) {
     return null;
   }

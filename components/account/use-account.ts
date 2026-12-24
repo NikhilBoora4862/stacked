@@ -1,8 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { type Account, readAccount, SESSION_KEY } from "@/lib/auth";
+import { type Account, readAccount } from "@/lib/auth";
 import { browserStorage } from "@/lib/db";
+import { SESSION_KEY } from "@/lib/session-key";
 import { supabase } from "@/lib/supabase";
 
 /*
@@ -32,7 +33,8 @@ export function currentAccount(): Account | null {
   return lastAccount;
 }
 
-function subscribe(listener: () => void) {
+/** Calls back whenever who's signed in may have changed, in any tab. */
+export function onAccountChange(listener: () => void): () => void {
   listeners.add(listener);
   // Signed in or out in another tab.
   const onStorage = (e: StorageEvent) => {
@@ -47,7 +49,7 @@ function subscribe(listener: () => void) {
 
 /** null when signed out, on the server and during hydration. */
 export function useAccount(): Account | null {
-  return useSyncExternalStore(subscribe, currentAccount, () => null);
+  return useSyncExternalStore(onAccountChange, currentAccount, () => null);
 }
 
 let watching = false;

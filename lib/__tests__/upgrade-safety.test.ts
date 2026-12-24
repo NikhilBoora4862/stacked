@@ -45,7 +45,7 @@ const TODAY = "2026-12-03";
  * Today's schema version. v5 (free trial fields) changed no tables; v6
  * added two empty ones for Import a statement (see upgrade-v6.test.ts).
  */
-const LATEST_VERSION = 7;
+const LATEST_VERSION = 8;
 
 // ---------------------------------------------------------------------------
 // Fixtures: what a real user's v3 database holds
@@ -374,6 +374,8 @@ describe("opening a v3 database with the v4 schema", () => {
       "paymentStatuses",
       "plans",
       "subscriptions",
+      "syncRows",
+      "syncState",
       "transactions",
       "watchdogDismissals",
     ]);

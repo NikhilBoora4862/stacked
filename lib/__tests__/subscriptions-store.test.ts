@@ -96,7 +96,7 @@ describe("upgrading from v3", () => {
     await makeV3Database(name);
     const db = new StackedDB(name);
     await db.open();
-    expect(db.verno).toBe(7); // v4 added subscriptions; v5 changed no tables; v6 and v7 added two each
+    expect(db.verno).toBe(8); // v4 added subscriptions; v5 changed no tables; v6, v7 and v8 added two each
     const data = await readAllData(db);
     expect(data.plans).toEqual([plan]);
     expect(data.paymentStatuses).toHaveLength(1);

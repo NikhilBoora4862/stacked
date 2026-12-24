@@ -7,9 +7,11 @@ import { AddToCalendar } from "@/components/add-to-calendar";
 import { FeedbackLink } from "@/components/feedback-link";
 import { importWithUndo } from "@/components/plan-actions";
 import { ConfirmDialog } from "@/components/plans/confirm-dialog";
+import { syncsHere } from "@/components/sync/sync-store";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { MorphingText } from "@/components/ui/text-morph";
 import type { BackupData } from "@/lib/backup";
+import { downloadFile } from "@/lib/download";
 import { lastBackupText, readLastBackup, saveLastBackup } from "@/lib/last-backup";
 import { isDemoMode } from "@/lib/db";
 import { todayISO } from "@/lib/format";
@@ -18,6 +20,7 @@ import {
   FILE_READ_FAILED,
   IMPORT_FAILED,
   IMPORT_READ_FAILED,
+  IMPORT_SYNCS,
 } from "@/lib/messages";
 import { readAllData } from "@/lib/repo";
 import { cn } from "@/lib/utils";
@@ -59,14 +62,7 @@ export function DataView() {
       const json = serializeBackup(
         buildBackupFile(data, new Date().toISOString()),
       );
-      const url = URL.createObjectURL(
-        new Blob([json], { type: "application/json" }),
-      );
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = backupFileName(today);
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadFile(backupFileName(today), json, "application/json");
       saveLastBackup(today);
       setLastBackup(today);
       setMessage({ tone: "ok", text: `Exported ${summarize(data)}.` });
@@ -299,7 +295,9 @@ export function DataView() {
         onOpenChange={(open) => !open && setPending(null)}
         title="Replace your data?"
         description={confirmation?.text ?? ""}
-        note={confirmation?.note}
+        note={
+          [confirmation?.note, pending && syncsHere() && IMPORT_SYNCS].filter(Boolean).join(" ") || null
+        }
         confirmLabel="Replace my data"
         onConfirm={confirmImport}
       />

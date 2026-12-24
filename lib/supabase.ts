@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { accountsAvailable, SESSION_KEY } from "./auth";
+import { accountsAvailable } from "./auth";
+import { SESSION_KEY } from "./session-key";
 
 /*
  * The one Supabase client. Browser only, and downloaded only when someone

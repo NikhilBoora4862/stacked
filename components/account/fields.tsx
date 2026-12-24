@@ -5,10 +5,11 @@ import { useState } from "react";
 import { describedBy, Field } from "@/components/form-field";
 import { Input } from "@/components/ui/input";
 
-/** A password, with a button to show what's been typed. */
+/** A password or passphrase, with a button to show what's been typed. */
 export function PasswordField({
   id,
   label,
+  kind = "password",
   value,
   onChange,
   error,
@@ -17,6 +18,7 @@ export function PasswordField({
 }: {
   id: string;
   label: string;
+  kind?: "password" | "passphrase";
   value: string;
   onChange: (value: string) => void;
   error?: string;
@@ -42,7 +44,7 @@ export function PasswordField({
         />
         <button
           type="button"
-          aria-label="Show password"
+          aria-label={`Show ${kind}`}
           aria-pressed={shown}
           onClick={() => setShown((s) => !s)}
           className="press absolute inset-y-0 right-0 grid size-11 place-items-center rounded-lg text-muted hover:text-ink"

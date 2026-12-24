@@ -309,7 +309,7 @@ export async function recordId(key: DataKey, type: string, localId: string): Pro
   return hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
 }
 
-/** Encrypts a record. A delete is `null`, encrypted like anything else. */
+/** Encrypts a record. A delete is encrypted like anything else. */
 export async function sealRecord(
   key: DataKey,
   label: RecordLabel,

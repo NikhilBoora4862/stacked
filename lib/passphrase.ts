@@ -1,6 +1,7 @@
 /*
  * The sync passphrase: what counts as one, and which are too easy to guess.
- * It never leaves the device, so no server can check it. This does.
+ * It never leaves the device, so no server can check it. This does, with
+ * lib/strength.ts.
  */
 
 export const PASSPHRASE_MIN = 12;
@@ -13,14 +14,26 @@ export function normalizePassphrase(value: string): string {
   return value.normalize("NFKC").trim();
 }
 
-/** What's wrong with a passphrase being chosen, or undefined. An obvious one is refused. */
-export function newPassphraseError(value: string, email = ""): string | undefined {
+/** Whether a passphrase is hard to guess, for someone who knows the account's email. */
+export type StrengthCheck = (passphrase: string, email: string) => boolean;
+
+/**
+ * What's wrong with a passphrase being chosen, or undefined. The check comes
+ * from the caller because it's too big to load up front (lib/strength.ts).
+ * It isn't optional: without it, no passphrase can be accepted.
+ */
+export function newPassphraseError(
+  value: string,
+  email: string,
+  isStrong: StrengthCheck,
+): string | undefined {
   const passphrase = normalizePassphrase(value);
   if (!passphrase) return "Choose a passphrase.";
   if ([...passphrase].length < PASSPHRASE_MIN) {
     return `Use at least ${PASSPHRASE_MIN} characters.`;
   }
-  return isObvious(passphrase, email) ? WEAK_PASSPHRASE : undefined;
+  const strong = !isObvious(passphrase, email) && isStrong(passphrase, email);
+  return strong ? undefined : WEAK_PASSPHRASE;
 }
 
 /**
@@ -32,7 +45,7 @@ export function passphraseError(value: string): string | undefined {
 }
 
 export const WEAK_PASSPHRASE =
-  "This would be easy to guess. Four or five unrelated words are stronger, and easier to remember.";
+  "This would be easy to guess. Five unrelated words are stronger, and easier to remember.";
 
 /** Neighbours on a keyboard, in the alphabet and in counting, both ways. */
 const RUNS = [
@@ -74,6 +87,7 @@ const LOOKALIKES: Record<string, string> = {
 
 const YEAR = /(19|20)\d\d/g;
 const REPEAT = /(.{1,11}?)\1+/gu;
+const ONLY_REPEATS = /^(.{1,11}?)\1+$/u;
 const SYMBOL = /[^\p{L}\p{N}\p{Extended_Pictographic}]/gu;
 
 /** Cuts runs like "12345" and "qwerty" down to one character: they say no more than it does. */
@@ -99,13 +113,24 @@ function unguessable(text: string, words: string[]): number {
   return rest.length + Math.max(0, symbols.length - 2);
 }
 
+/** Five different words: hard to guess even if each is a common one. "aaa" and "qwe" aren't words. */
+function hasFiveWords(text: string): boolean {
+  // Typed without spaces, the common ones can still be told apart.
+  const apart = COMMON.reduce((rest, word) => rest.replaceAll(word, ` ${word} `), text);
+  const words = [...new Set(apart.match(/[\p{L}\p{M}]{3,}/gu))];
+  return words.filter((w) => !ONLY_REPEATS.test(w) && withoutRuns(w).length > 1).length >= 5;
+}
+
 /**
  * Whether a passphrase matches an obvious pattern: one thing repeated, only
  * digits, or little besides common words, years, runs like "12345" or the
- * account's own email. It can't tell what's strong, only what's plainly weak.
+ * account's own email. It can't tell what's strong, only what's plainly weak,
+ * including some that the strength check lets through.
  */
 function isObvious(passphrase: string, email: string): boolean {
-  const text = passphrase.toLowerCase().slice(0, 200).replace(/\s+/g, "");
+  const typed = passphrase.toLowerCase().slice(0, 200);
+  if (hasFiveWords(typed)) return false;
+  const text = typed.replace(/\s+/g, "");
 
   const name = email.toLowerCase().split("@")[0];
   const own = [name, ...name.split(/[^a-z]+/)].filter((part) => part.length >= 3);
@@ -119,7 +144,7 @@ function isObvious(passphrase: string, email: string): boolean {
     .replace(/[013457@$!]/g, (c) => LOOKALIKES[c]);
 
   return (
-    /^(.{1,11}?)\1+$/u.test(text) ||
+    ONLY_REPEATS.test(text) ||
     /^[\p{N}\p{P}+]+$/u.test(text) ||
     new Set(text).size <= 4 ||
     Math.min(unguessable(text, words), unguessable(plain, words)) < 6

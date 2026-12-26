@@ -34,10 +34,18 @@ function reach(start: string): Set<string> {
 }
 
 const PAGES = globSync("app/**/{page,layout,not-found}.tsx", { cwd: ROOT });
+const SOURCES = globSync("{app,components,lib}/**/*.{ts,tsx}", { cwd: ROOT }).filter(
+  (file) => !file.includes("__tests__"),
+);
+/** The files whose text matches. */
+const mention = (text: RegExp) =>
+  SOURCES.filter((file) => text.test(readFileSync(join(ROOT, file), "utf8"))).sort();
+
 /** Only for someone with an account, so only ever downloaded for them. */
 const ACCOUNT_ONLY = [
   "lib/crypto.ts",
   "lib/passphrase.ts",
+  "lib/strength.ts",
   "lib/sync-engine.ts",
   "lib/sync-local.ts",
   "lib/sync-records.ts",
@@ -63,11 +71,6 @@ describe("what a page loads up front", () => {
   });
 
   it("only the sign-in card can load Google's code, and only /account has one", () => {
-    const sources = globSync("{app,components,lib}/**/*.{ts,tsx}", { cwd: ROOT }).filter(
-      (file) => !file.includes("__tests__"),
-    );
-    const mention = (text: RegExp) =>
-      sources.filter((file) => text.test(readFileSync(join(ROOT, file), "utf8")));
     expect(mention(/accounts\.google\.com|gstatic|googleapis/)).toEqual([
       "components/account/google-identity.ts",
     ]);
@@ -76,9 +79,26 @@ describe("what a page loads up front", () => {
     );
     expect(withIt).toEqual(["app/account/page.tsx"]);
     // Loading the module loads nothing from Google: drawing the button does.
-    expect(mention(/\bgoogleReady\(/).sort()).toEqual([
+    expect(mention(/\bgoogleReady\(/)).toEqual([
       "components/account/google-button.tsx",
       "components/account/google-identity.ts",
+    ]);
+  });
+
+  it("only the form for a new passphrase loads the strength check, when it opens", () => {
+    expect(mention(/["']@zxcvbn-ts\//)).toEqual(["lib/strength.ts"]);
+    // Named in one place, inside an import(): even the sync screens come without it.
+    expect(mention(/["'][^"']*\/strength["']/)).toEqual(["components/sync/use-strength.ts"]);
+    expect(mention(/\bimport\("@\/lib\/strength"\)/)).toEqual(["components/sync/use-strength.ts"]);
+    expect(reach("components/sync/sync-card.tsx")).not.toContain("lib/strength.ts");
+    // It starts when the form does. Unlocking has a form of its own.
+    expect(mention(/\buseStrength\(/)).toEqual([
+      "components/sync/passphrase-form.tsx",
+      "components/sync/use-strength.ts",
+    ]);
+    expect(mention(/<PassphraseForm\b/)).toEqual([
+      "components/sync/join-sync.tsx",
+      "components/sync/manage-keys.tsx",
     ]);
   });
 

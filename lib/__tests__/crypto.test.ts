@@ -22,6 +22,7 @@ import {
 } from "@/lib/crypto";
 import { buildDemoData } from "@/lib/demo";
 import { newPassphraseError } from "@/lib/passphrase";
+import { isStrong } from "@/lib/strength";
 
 const USER = "7f3f7a52-6c0b-4c7e-9a45-0d3f5a1b2c3d";
 const OTHER_USER = "11111111-2222-4333-8444-555555555555";
@@ -126,7 +127,7 @@ describe("unlocking with the passphrase", () => {
 
   it("still opens with a weak one, chosen before those were refused", async () => {
     const weak = "Password1234";
-    expect(newPassphraseError(weak)).toBeDefined();
+    expect(newPassphraseError(weak, "", isStrong)).toBeDefined();
     const old = await createKeys(USER, weak);
     const sealed = await sealRecord(old.dataKey, label(), PLAN);
     const there = await unlock(USER, old.keys, { passphrase: weak });

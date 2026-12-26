@@ -60,13 +60,14 @@ All screenshots use the built-in sample data.
 - [Tailwind CSS](https://tailwindcss.com) and [shadcn/ui](https://ui.shadcn.com)
 - [Dexie](https://dexie.org), a wrapper around the browser's built-in IndexedDB storage, for local data
 - [Supabase](https://supabase.com) for optional accounts and storing what they sync, and the browser's own [Web Crypto](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API) for encrypting it first
+- [zxcvbn-ts](https://github.com/zxcvbn-ts/zxcvbn) for refusing a sync passphrase that's easy to guess. It runs on your device, and is downloaded only when you choose one
 - [date-fns](https://date-fns.org) for date math
 - [Vitest](https://vitest.dev) for tests
 - Hosted on [Vercel](https://vercel.com), with Vercel Web Analytics for page views
 
 ## How it's tested
 
-The test suite has **2,552 tests across 87 files**, run with Vitest.
+The test suite has **2,612 tests across 88 files**, run with Vitest.
 
 - All payment logic lives in `lib/schedule.ts` as pure functions with full test coverage.
 - The UI never does its own date or money math.
@@ -89,6 +90,7 @@ The test suite has **2,552 tests across 87 files**, run with Vitest.
   - backup import and export
   - statement import: every bank layout, merchant names, each kind of finding, and the database upgrade
   - encryption: wrong passphrases, tampered and swapped records, and a second implementation that has to open what the app wrote
+  - sync passphrases: weak ones refused, five random words accepted, and the checker kept out of every page's download until it's needed
   - sync: whole devices going offline, conflicting and losing their connection halfway, against the real SQL in a real Postgres ([PGlite](https://pglite.dev)), including that one person can't reach another's rows
 - Money is always stored as integer cents, and dates as `YYYY-MM-DD` calendar dates, which avoids floating-point and timezone bugs.
 
@@ -151,3 +153,5 @@ Stacked is not financial advice. It isn't affiliated with or endorsed by any Buy
 ## License
 
 Stacked is released under the [MIT License](LICENSE).
+
+The word lists that check sync passphrases come with zxcvbn-ts, also MIT. Everyday words are from [OpenSubtitles 2024](https://opus.nlpl.eu/datasets/OpenSubtitles) through OPUS ([ODC-BY](https://opendatacommons.org/licenses/by/1-0/)), credited to the subtitles' contributors and rights holders. Passphrase words are from the [EFF](https://www.eff.org/deeplinks/2016/07/new-wordlists-random-passphrases) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), and leaked passwords from [Mark Burnett's release](https://medium.com/xato-security/today-i-am-releasing-ten-million-passwords-b6278bbe7495).

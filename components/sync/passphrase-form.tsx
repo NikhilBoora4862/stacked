@@ -10,11 +10,18 @@ import {
 } from "@/lib/passphrase";
 import { useTask } from "./sync-actions";
 import { Failed, Tick } from "./parts";
+import { useStrength } from "./use-strength";
 
 /** Saved by a password manager under its own name, not over the account's password. */
 export const passphraseLogin = (email: string) => `${email} (sync passphrase)`;
 
-/** Chooses a passphrase, typed twice. One that's easy to guess is refused, and it says why. */
+const NOT_CHECKED =
+  "Couldn't load the strength check. A passphrase can't be set without it. Check your connection and try again, or reload the page.";
+
+/**
+ * Chooses a passphrase, typed twice. One that's easy to guess is refused, and
+ * it says why. Until the strength check has loaded, none is accepted.
+ */
 export function PassphraseForm({
   email,
   submitLabel,
@@ -35,8 +42,10 @@ export function PassphraseForm({
   const [remember, setRemember] = useState(false);
   const [checked, setChecked] = useState(false);
   const { busy, failed, run } = useTask();
+  const { isStrong, failed: notLoaded, retry } = useStrength();
+  const loading = !isStrong && !notLoaded;
 
-  const problem = newPassphraseError(passphrase, email);
+  const problem = isStrong ? newPassphraseError(passphrase, email, isStrong) : undefined;
   const mismatch =
     normalizePassphrase(passphrase) === normalizePassphrase(again)
       ? undefined
@@ -44,6 +53,8 @@ export function PassphraseForm({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (notLoaded) return retry();
+    if (!isStrong) return;
     setChecked(true);
     if (problem || mismatch) return;
     void run(() => onSubmit(passphrase, remember));
@@ -59,7 +70,7 @@ export function PassphraseForm({
         value={passphrase}
         onChange={setPassphrase}
         autoComplete="new-password"
-        hint={`At least ${PASSPHRASE_MIN} characters. Four or five unrelated words work well.`}
+        hint={`At least ${PASSPHRASE_MIN} characters. Five unrelated words work well.`}
         error={checked ? problem : undefined}
       />
       <PasswordField
@@ -76,10 +87,16 @@ export function PassphraseForm({
         If you lose both your passphrase and your recovery key, the data in your account can&apos;t
         be recovered. What&apos;s on your devices isn&apos;t affected.
       </p>
-      <Failed>{failed}</Failed>
+      <Failed>{notLoaded ? NOT_CHECKED : failed}</Failed>
       <div className="flex flex-col gap-3">
-        <Button type="submit" size="lg" className="w-full" disabled={busy}>
-          {busy ? busyLabel : submitLabel}
+        <Button type="submit" size="lg" className="w-full" disabled={busy || loading}>
+          {loading
+            ? "Loading the strength check…"
+            : notLoaded
+              ? "Try again"
+              : busy
+                ? busyLabel
+                : submitLabel}
         </Button>
         <Button type="button" variant="ghost" size="lg" className="w-full" disabled={busy} onClick={onCancel}>
           Cancel

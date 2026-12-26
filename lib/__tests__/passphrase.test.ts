@@ -5,24 +5,29 @@ import {
   PASSPHRASE_MIN,
   passphraseError,
 } from "@/lib/passphrase";
+import { isStrong } from "@/lib/strength";
+
+/** What the form says, with the real strength check. */
+const errorFor = (value: string, email = "") => newPassphraseError(value, email, isStrong);
 
 describe("choosing a sync passphrase", () => {
   it("needs 12 characters, not counting spaces at the ends", () => {
     expect(PASSPHRASE_MIN).toBe(12);
-    expect(newPassphraseError("")).toBe("Choose a passphrase.");
-    expect(newPassphraseError("     ")).toBe("Choose a passphrase.");
-    expect(newPassphraseError("elevenchars")).toBe("Use at least 12 characters.");
-    expect(newPassphraseError("elevenchars   ")).toBe("Use at least 12 characters.");
-    expect(newPassphraseError("twelve chars")).toBeUndefined();
+    expect(errorFor("")).toBe("Choose a passphrase.");
+    expect(errorFor("     ")).toBe("Choose a passphrase.");
+    expect(errorFor("elevenchars")).toBe("Use at least 12 characters.");
+    expect(errorFor("elevenchars   ")).toBe("Use at least 12 characters.");
+    expect(errorFor("x7Kq!vR2mZp")).toBe("Use at least 12 characters.");
+    expect(errorFor("x7Kq!vR2mZp9")).toBeUndefined();
   });
 
   it("counts characters, not bytes or halves of an emoji", () => {
-    expect(newPassphraseError("🦊🐢🚲🎧🧦🌵🥕🪁🧊🎻🧭")).toBe("Use at least 12 characters.");
-    expect(newPassphraseError("🦊🐢🚲🎧🧦🌵🥕🪁🧊🎻🧭🪴")).toBeUndefined();
+    expect(errorFor("🦊🐢🚲🎧🧦🌵🥕🪁🧊🎻🧭")).toBe("Use at least 12 characters.");
+    expect(errorFor("🦊🐢🚲🎧🧦🌵🥕🪁🧊🎻🧭🪴")).toBeUndefined();
   });
 
   it("has no upper limit that would cut one short", () => {
-    expect(newPassphraseError("orbit lantern pickle granite ".repeat(40))).toBeUndefined();
+    expect(errorFor("orbit lantern pickle granite ".repeat(40))).toBeUndefined();
   });
 
   it("asks for one when unlocking, and leaves being wrong to the key", () => {
@@ -87,7 +92,9 @@ describe("refusing an obvious one", () => {
   ];
   for (const one of weak) {
     it(`refuses ${one}`, () => {
-      expect(newPassphraseError(one)).toMatch(/easy to guess/);
+      expect(errorFor(one)).toMatch(/easy to guess/);
+      // Whatever the strength check says: a few of these get its top score.
+      expect(newPassphraseError(one, "", () => true)).toMatch(/easy to guess/);
     });
   }
 
@@ -108,9 +115,54 @@ describe("refusing an obvious one", () => {
   ];
   for (const one of fine) {
     it(`accepts ${one}`, () => {
-      expect(newPassphraseError(one)).toBeUndefined();
+      expect(errorFor(one)).toBeUndefined();
     });
   }
+
+  it("lets five different words through, however common each one is", () => {
+    for (const five of [
+      "monkey dragon tiger sunshine princess",
+      "Hello-Tiger-Summer-Football-Dragon",
+      "tigerfridayspringjunefox",
+      "red eight mercury four december",
+    ]) {
+      expect(errorFor(five), five).toBeUndefined();
+    }
+  });
+
+  it("isn't taken in by five that aren't words, or aren't different", () => {
+    for (const five of [
+      "abc def ghi jkl mno",
+      "aaa bbb ccc ddd eee",
+      "qwe rty uio asd fgh",
+      "monkey monkey dragon dragon tiger",
+      // Two are too short to say anything.
+      "this is my secret password",
+    ]) {
+      expect(errorFor(five), five).toMatch(/easy to guess/);
+      expect(newPassphraseError(five, "", () => true), five).toMatch(/easy to guess/);
+    }
+  });
+
+  it("leaves it to the strength check to see that five come in order", () => {
+    for (const five of ["one two three four five", "mondaytuesdaywednesdaythursdayfriday"]) {
+      expect(errorFor(five), five).toMatch(/easy to guess/);
+      expect(newPassphraseError(five, "", () => true), five).toBeUndefined();
+    }
+  });
+
+  it("asks the strength check about the rest, and does what it says", () => {
+    const asked: string[][] = [];
+    const says = (answer: boolean) => (passphrase: string, email: string) => {
+      asked.push([passphrase, email]);
+      return answer;
+    };
+    const typed = " orbit lantern pickle granite ";
+    expect(newPassphraseError(typed, "jamie@example.com", says(true))).toBeUndefined();
+    expect(newPassphraseError(typed, "jamie@example.com", says(false))).toMatch(/easy to guess/);
+    const asItIsUsed = ["orbit lantern pickle granite", "jamie@example.com"];
+    expect(asked).toEqual([asItIsUsed, asItIsUsed]);
+  });
 
   it("leaves what a password manager makes alone", () => {
     // Any printable character, in an order that looks random and never changes.
@@ -120,23 +172,26 @@ describe("refusing an obvious one", () => {
       Array.from({ length: 14 }, () => String.fromCharCode(33 + (next() % 94))).join(""),
     );
     expect(new Set(made).size).toBe(3000);
-    expect(made.filter((one) => newPassphraseError(one))).toEqual([]);
+    expect(made.filter((one) => errorFor(one))).toEqual([]);
   });
 
   it("knows the account's own email", () => {
-    expect(newPassphraseError("jamie.rivera99", "jamie.rivera99@example.com")).toMatch(/guess/);
-    expect(newPassphraseError("JamieRivera2026", "jamie.rivera99@example.com")).toMatch(/guess/);
-    expect(newPassphraseError("jamie.rivera99", "someone@example.com")).toBeUndefined();
+    expect(errorFor("jamie.rivera99", "jamie.rivera99@example.com")).toMatch(/guess/);
+    expect(errorFor("JamieRivera2026", "jamie.rivera99@example.com")).toMatch(/guess/);
+    for (const one of ["quillon zebrowska", "Zebrowska99Northfen!"]) {
+      expect(errorFor(one, "quillon.zebrowska@northfen.example"), one).toMatch(/guess/);
+      expect(errorFor(one, "someone@example.com"), one).toBeUndefined();
+    }
   });
 
   it("asks for the length first", () => {
-    expect(newPassphraseError("password")).toBe("Use at least 12 characters.");
-    expect(newPassphraseError("")).toBe("Choose a passphrase.");
+    expect(errorFor("password")).toBe("Use at least 12 characters.");
+    expect(errorFor("")).toBe("Choose a passphrase.");
   });
 
   it("stays quick on something enormous", () => {
     const start = performance.now();
-    newPassphraseError("ab1!".repeat(50_000));
+    errorFor("ab1!".repeat(50_000));
     expect(performance.now() - start).toBeLessThan(500);
   });
 });

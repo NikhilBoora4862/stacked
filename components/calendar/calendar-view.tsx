@@ -23,6 +23,7 @@ import { MonthGrid } from "./month-grid";
 import { MonthHeader } from "./month-header";
 import { ProviderLegend } from "@/components/provider-colors";
 import { AddToCalendar } from "@/components/add-to-calendar";
+import { useVisit } from "@/components/use-visit";
 
 export function CalendarView() {
   // The one place the calendar reads the clock; everything below gets it as a prop.
@@ -67,6 +68,7 @@ export function CalendarView() {
     }
   }, [anchor]);
 
+  const { key } = useVisit();
   const plans = usePlans();
   const debts = useDebts();
   const bills = useBills();
@@ -108,6 +110,7 @@ export function CalendarView() {
           <div className="surface space-y-3 px-2 pt-2 pb-4 md:px-4 md:pt-4 md:pb-5">
             <div ref={gridRef}>
               <MonthGrid
+                key={key}
                 month={month}
                 selected={selected}
                 onSelect={setSelected}

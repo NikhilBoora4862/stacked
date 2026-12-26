@@ -26,7 +26,7 @@ export function DeleteView() {
       <BackLink href={ACCOUNT_PATH} label="Account" className="mb-2" />
       <div className="grid gap-4 md:grid-cols-2 md:items-start">
         <section className={CARD}>
-          {deleted ? (
+          {deleted && !account ? (
             <AllDone {...deleted} />
           ) : !ACCOUNTS_ON ? (
             <>

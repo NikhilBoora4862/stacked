@@ -10,6 +10,7 @@ import { clearImportPlan, loadImportPlan } from "@/lib/import-draft";
 import { defaultFormValues, type PlanFormValues } from "@/lib/plan-form";
 import { addPlanValues, parseCheckForm } from "@/lib/simulate";
 import { addPlanOptimistic } from "@/components/plan-actions";
+import { useVisit } from "@/components/use-visit";
 import type { Plan } from "@/lib/types";
 import { BackLink } from "./back-link";
 import { PlanForm } from "./plan-form";
@@ -34,8 +35,13 @@ function startingValues(
     : { values: defaultFormValues(today), from: null };
 }
 
-/** The Add plan page (and, from 768px up, where the + goes). */
+/** The Add plan page (and, from 768px up, where the + goes): an empty form each visit. */
 export function NewPlan() {
+  const { key, finish } = useVisit();
+  return <AddPlan key={key} onSaved={finish} />;
+}
+
+function AddPlan({ onSaved }: { onSaved: () => void }) {
   const router = useRouter();
   // From the router, not window.location: on a client navigation the
   // address bar changes after this first renders.
@@ -56,6 +62,7 @@ export function NewPlan() {
           // The check's plan is now a real one: /check starts fresh.
           if (start.from === "check") clearCheckDraft();
           if (start.from === "import") clearImportPlan();
+          onSaved();
           navigateWithTransition(
             `/plans/view?id=${encodeURIComponent(plan.id)}`,
             router,

@@ -13,11 +13,14 @@ const PaletteDialogs = dynamic(() => import("./command-palette-dialogs"), {
   ssr: false,
 });
 
-/** True while some other dialog (a confirm, a sheet) has the page. */
+/**
+ * True while some other dialog (a confirm, a sheet) has the page. One left
+ * open on a page you've left is still in the document, but not on screen.
+ */
 function anotherDialogOpen(): boolean {
-  return !!document.querySelector(
-    "[role=dialog][data-open], [role=alertdialog][data-open]",
-  );
+  return [
+    ...document.querySelectorAll("[role=dialog][data-open], [role=alertdialog][data-open]"),
+  ].some((dialog) => dialog.getClientRects().length > 0);
 }
 
 /**

@@ -34,6 +34,7 @@ import { providerLabel } from "@/lib/plan-form";
 import type { ISODate, PaySchedule, Payment, Plan } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useIdleOrNow } from "@/components/lazy";
+import { useVisit } from "@/components/use-visit";
 import { COMING_UP_ID, groupKey, planHref, rowKey } from "./coming-up-card";
 
 // The payment options sheet (Base UI Drawer) loads when the browser is
@@ -80,6 +81,7 @@ export function PhoneDashboard({
   trend?: ReactNode;
   today: ISODate;
 }) {
+  const { key } = useVisit();
   return (
     <div className="flex flex-col">
       <TotalOwedCard
@@ -98,7 +100,7 @@ export function PhoneDashboard({
       {flow}
       {trend}
       {subscriptions}
-      <ComingUpList groups={groups} today={today} />
+      <ComingUpList key={key} groups={groups} today={today} />
     </div>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { navigateWithTransition } from "@/components/page-transitions";
 import { useState } from "react";
 import { LoadingSkeleton } from "@/components/browser-only";
 import { updatePlanWithUndo } from "@/components/plan-actions";
+import { useRecordVisit } from "@/components/use-visit";
 import { usePlan } from "@/lib/hooks";
 import { SAVE_FAILED } from "@/lib/messages";
 import { planToFormValues } from "@/lib/plan-form";
@@ -15,12 +16,19 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { PlanNotFound } from "./not-found";
 import { PlanForm } from "./plan-form";
 
+/** The Edit plan page: each plan, and each visit, gets a form of its own. */
 export function EditPlan() {
-  const id = useSearchParams().get("id");
+  const { id, key, finish } = useRecordVisit("/plans/edit");
+  return <EditPlanForm key={key} id={id} onSaved={finish} />;
+}
+
+function EditPlanForm({ id, onSaved }: { id: string | null; onSaved: () => void }) {
   const data = usePlan(id);
   const router = useRouter();
   /** A plan waiting on the user to confirm clearing statuses. */
   const [pending, setPending] = useState<Plan | null>(null);
+  // Apart from `pending`, so the dialog keeps its text while it closes.
+  const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (data === undefined) return <LoadingSkeleton />;
@@ -36,6 +44,7 @@ export function EditPlan() {
   ) {
     await updatePlanWithUndo(next, { clearStatuses });
     await saved?.();
+    onSaved();
     navigateWithTransition(viewHref, router);
   }
 
@@ -46,6 +55,7 @@ export function EditPlan() {
     const impact = editImpact(plan, next, overrides.length + extras.length);
     if (impact.needsConfirm) {
       setPending(next);
+      setAsking(true);
       return;
     }
     await save(next, !impact.keepStatuses, saved);
@@ -75,8 +85,8 @@ export function EditPlan() {
       )}
 
       <ConfirmDialog
-        open={pending !== null}
-        onOpenChange={(open) => !open && setPending(null)}
+        open={asking}
+        onOpenChange={setAsking}
         title="Clear payment history?"
         description={
           pending
@@ -88,6 +98,7 @@ export function EditPlan() {
         confirmLabel="Clear and save"
         onConfirm={() => {
           if (!pending) return;
+          setAsking(false);
           save(pending, true).catch(() =>
             setError(SAVE_FAILED),
           );

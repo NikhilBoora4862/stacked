@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CheckIcon, PencilIcon } from "lucide-react";
 import { Disclosure } from "@/components/disclosure";
@@ -11,6 +11,7 @@ import { changePaymentStatus, deletePlanWithUndo } from "@/components/plan-actio
 import { PlanRing } from "@/components/plan-ring";
 import { showToast } from "@/components/toast";
 import { useJustBecame } from "@/components/use-just-became";
+import { useRecordVisit } from "@/components/use-visit";
 import { PageBody, PageHeader, PageSkeleton } from "@/components/layout/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { useSyncsHere } from "@/components/sync/sync-store";
@@ -34,9 +35,14 @@ import { PlanNotFound } from "./not-found";
 import { ExtraPayment } from "./extra-payment";
 import { PaymentRow } from "./payment-row";
 
+/** The plan page: each plan, and each visit, gets one of its own. */
 export function PlanDetail() {
+  const { id, key, finish } = useRecordVisit("/plans/view");
+  return <PlanPage key={key} id={id} onDelete={finish} />;
+}
+
+function PlanPage({ id, onDelete }: { id: string | null; onDelete: () => void }) {
   const synced = useSyncsHere();
-  const id = useSearchParams().get("id");
   const live = usePlan(id);
   // Deleting leaves at once (the delete is optimistic): keep showing the
   // plan as it was while the page goes, instead of "plan not found".
@@ -76,7 +82,9 @@ export function PlanDetail() {
   async function handleDelete() {
     // The plan leaves the lists now; the write follows. If it fails, the
     // plan comes back and a toast says so (this page is gone by then).
+    setConfirmDelete(false);
     setLeaving(data ?? null);
+    onDelete();
     router.replace("/plans");
     try {
       await deletePlanWithUndo(plan.id);

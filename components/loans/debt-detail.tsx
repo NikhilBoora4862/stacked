@@ -3,7 +3,7 @@
 import { PencilIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { HoldToDelete } from "@/components/hold-to-delete";
 import { useIdleOrNow } from "@/components/lazy";
@@ -13,6 +13,7 @@ import { DebtRing } from "@/components/plan-ring";
 import { BackLink } from "@/components/plans/back-link";
 import { ConfirmDialog } from "@/components/plans/confirm-dialog";
 import { showToast } from "@/components/toast";
+import { useRecordVisit } from "@/components/use-visit";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useSyncsHere } from "@/components/sync/sync-store";
 import { debtTypeLabel, isLoan, summarizeDebt, type DebtSummary } from "@/lib/debts";
@@ -29,10 +30,16 @@ import { ScheduleTable } from "./schedule-table";
 
 const DebtSheet = dynamic(() => import("./loan-sheets").then((m) => m.DebtSheet), { ssr: false });
 
-/** One loan or card: where it stands, what paying more would do, and every payment. */
+/** The page of one loan or card: each one, and each visit, gets one of its own. */
 export function DebtDetail() {
+  const { id, key, finish } = useRecordVisit("/loans/view");
+  return <DebtPage key={key} id={id} onDelete={finish} />;
+}
+
+/** One loan or card: where it stands, what paying more would do, and every payment. */
+function DebtPage({ id, onDelete }: { id: string | null; onDelete: () => void }) {
   const synced = useSyncsHere();
-  const live = useDebt(useSearchParams().get("id"));
+  const live = useDebt(id);
   const [today] = useState(() => todayISO());
   // Deleting leaves at once: keep showing it while the page goes.
   const [leaving, setLeaving] = useState<Debt | null>(null);
@@ -48,7 +55,9 @@ export function DebtDetail() {
   const s = summarizeDebt(debt, today);
 
   async function handleDelete(id: string) {
+    setConfirmDelete(false);
     setLeaving(debt ?? null);
+    onDelete();
     router.replace("/loans");
     try {
       await deleteDebtWithUndo(id);

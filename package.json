@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:browser": "vitest run --config vitest.browser.config.mts",
     "check:layout": "node scripts/check-layout.mjs",
     "report:js": "node scripts/route-js.mjs"
   },

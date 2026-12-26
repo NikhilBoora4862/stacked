@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { describedBy, Field } from "@/components/form-field";
 import { HoldToDelete } from "@/components/hold-to-delete";
 import { ConfirmDialog } from "@/components/plans/confirm-dialog";
@@ -75,7 +75,9 @@ export function SubscriptionForm({
   const errors = showErrors && !result.ok ? result.errors : {};
   const set = <K extends SubscriptionFormField>(field: K, value: SubscriptionFormValues[K]) =>
     setValues((v) => ({ ...v, [field]: value }));
-  const id = (field: string) => `sub-${field}`;
+  // Its own ids: a page you've left can still have one of these open.
+  const form = useId();
+  const id = (field: string) => `${form}-${field}`;
   const trial = values.isTrial;
 
   async function handleSubmit(e: React.FormEvent) {

@@ -17,6 +17,7 @@ import { Tile, TileGrid } from "@/components/dashboard/stat-tiles";
 import { Button } from "@/components/ui/button";
 import { OrbitCardStack } from "@/components/ui/orbit-card-stack";
 import { useJustBecame } from "@/components/use-just-became";
+import { useVisit } from "@/components/use-visit";
 import { formatCents, formatDueDate, todayISO } from "@/lib/format";
 import { useSubscriptions } from "@/lib/hooks";
 import {
@@ -84,10 +85,11 @@ const TILE_HREF: Record<SubscriptionTileKey, string> = {
 };
 
 export function SubscriptionsView() {
+  const { key } = useVisit();
   const subs = useSubscriptions();
   const [today] = useState(() => todayISO());
   if (subs === undefined) return <LoadingSkeleton />;
-  return <LoadedSubscriptions subs={subs} today={today} />;
+  return <LoadedSubscriptions key={key} subs={subs} today={today} />;
 }
 
 function LoadedSubscriptions({ subs, today }: { subs: Subscription[]; today: ISODate }) {

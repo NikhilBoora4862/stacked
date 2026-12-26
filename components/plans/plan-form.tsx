@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Disclosure } from "@/components/disclosure";
 import { describedBy, Field } from "@/components/form-field";
 import {
@@ -56,6 +56,10 @@ export function PlanForm({
    */
   onSubmit: (plan: Plan, done: { saved: () => Promise<void> }) => Promise<void>;
 }) {
+  // Its own ids: there can be two plan forms in the document, this one and one
+  // on a page you've left, and a label finds the first field with its id.
+  const form = useId();
+  const id = (field: PlanFormField) => `${form}-${field}`;
   const [values, setValues] = useState(initialValues);
   const [moreOpen, setMoreOpen] = useState(() => hasMoreDetails(initialValues));
   const [today] = useState(() => todayISO());
@@ -111,9 +115,9 @@ export function PlanForm({
       className="mx-auto grid max-w-xl gap-5 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-x-12"
     >
       <div className="surface space-y-5 p-5 lg:col-start-1 lg:p-[22px]">
-        <Field id="provider" label="Provider">
+        <Field id={id("provider")} label="Provider">
           <NativeSelect
-            id="provider"
+            id={id("provider")}
             value={values.provider}
             onChange={(e) =>
               setValues((v) => applyProviderPreset(v, e.target.value as Provider))
@@ -127,45 +131,45 @@ export function PlanForm({
           </NativeSelect>
         </Field>
 
-        <Field id="merchant" label="Store" error={errors.merchant}>
+        <Field id={id("merchant")} label="Store" error={errors.merchant}>
           <StoreField
-            id="merchant"
+            id={id("merchant")}
             value={values.merchant}
             invalid={!!errors.merchant}
-            describedBy={describedBy("merchant", { error: errors.merchant })}
+            describedBy={describedBy(id("merchant"), { error: errors.merchant })}
             onChange={(merchant) => set("merchant", merchant)}
           />
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field id="amount" label="Purchase total" error={errors.amount}>
+          <Field id={id("amount")} label="Purchase total" error={errors.amount}>
             <div {...shakeProps} className={cn("relative", shakeProps.className)}>
               <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted">
                 $
               </span>
               <Input
-                id="amount"
+                id={id("amount")}
                 className="h-11 pl-6 text-base tabular-nums"
                 inputMode="decimal"
                 placeholder="0.00"
                 value={values.amount}
                 aria-invalid={!!errors.amount}
-                aria-describedby={describedBy("amount", { error: errors.amount })}
+                aria-describedby={describedBy(id("amount"), { error: errors.amount })}
                 onChange={(e) => set("amount", e.target.value)}
               />
             </div>
           </Field>
 
-          <Field id="startDate" label="Purchase date" error={errors.startDate}>
+          <Field id={id("startDate")} label="Purchase date" error={errors.startDate}>
             <Input
-              id="startDate"
+              id={id("startDate")}
               type="date"
               min={EARLIEST_DATE}
               max={latestFormDate(today)}
               className="h-11 text-base"
               value={values.startDate}
               aria-invalid={!!errors.startDate}
-                aria-describedby={describedBy("startDate", { error: errors.startDate })}
+                aria-describedby={describedBy(id("startDate"), { error: errors.startDate })}
               onChange={(e) => set("startDate", e.target.value)}
             />
           </Field>
@@ -174,19 +178,19 @@ export function PlanForm({
         {values.planType === "monthly" && (
           <div className="grid grid-cols-2 gap-3">
             <Field
-              id="installmentCount"
+              id={id("installmentCount")}
               label="Months"
               error={errors.installmentCount}
               hint={installmentHint}
             >
               <Input
-                id="installmentCount"
+                id={id("installmentCount")}
                 className="h-11 text-base tabular-nums"
                 inputMode="numeric"
                 disabled={countLocked}
                 value={values.installmentCount}
                 aria-invalid={!!errors.installmentCount}
-                aria-describedby={describedBy("installmentCount", {
+                aria-describedby={describedBy(id("installmentCount"), {
                   error: errors.installmentCount,
                   hint: installmentHint,
                 })}
@@ -194,15 +198,15 @@ export function PlanForm({
               />
             </Field>
 
-            <Field id="apr" label="APR %" error={errors.apr}>
+            <Field id={id("apr")} label="APR %" error={errors.apr}>
               <Input
-                id="apr"
+                id={id("apr")}
                 className="h-11 text-base tabular-nums"
                 inputMode="decimal"
                 placeholder="0"
                 value={values.apr}
                 aria-invalid={!!errors.apr}
-                aria-describedby={describedBy("apr", { error: errors.apr })}
+                aria-describedby={describedBy(id("apr"), { error: errors.apr })}
                 onChange={(e) => set("apr", e.target.value)}
               />
             </Field>
@@ -229,9 +233,9 @@ export function PlanForm({
           )}
         >
           <div className="space-y-5 pt-4">
-            <Field id="planType" label="Plan type">
+            <Field id={id("planType")} label="Plan type">
               <NativeSelect
-                id="planType"
+                id={id("planType")}
                 value={values.planType}
                 onChange={(e) =>
                   setValues((v) => applyPlanType(v, e.target.value as PlanType))
@@ -246,11 +250,11 @@ export function PlanForm({
             </Field>
             {values.planType === "pay_in_4" && (
               <div className="flex min-h-11 items-center justify-between gap-4">
-                <Label htmlFor="firstPaymentAtPurchase" className="text-[15px] font-medium">
+                <Label htmlFor={id("firstPaymentAtPurchase")} className="text-[15px] font-medium">
                   First payment at checkout
                 </Label>
                 <Switch
-                  id="firstPaymentAtPurchase"
+                  id={id("firstPaymentAtPurchase")}
                   // A 46px-tall hit area on phones (the switch is 18px).
                   className="after:-inset-y-3.5"
                   checked={values.firstPaymentAtPurchase}
@@ -258,14 +262,14 @@ export function PlanForm({
                 />
               </div>
             )}
-            <Field id="notes" label="Notes (optional)" error={errors.notes}>
+            <Field id={id("notes")} label="Notes (optional)" error={errors.notes}>
               <Textarea
-                id="notes"
+                id={id("notes")}
                 className="text-base"
                 rows={2}
                 value={values.notes}
                 aria-invalid={!!errors.notes}
-                aria-describedby={describedBy("notes", { error: errors.notes })}
+                aria-describedby={describedBy(id("notes"), { error: errors.notes })}
                 onChange={(e) => set("notes", e.target.value)}
               />
             </Field>

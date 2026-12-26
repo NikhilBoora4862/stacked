@@ -9,6 +9,7 @@ import { useIdleOrNow } from "@/components/lazy";
 import { PresenceList } from "@/components/presence-list";
 import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
+import { useVisit } from "@/components/use-visit";
 import { sortDebts, summarizeDebt } from "@/lib/debts";
 import { todayISO } from "@/lib/format";
 import { useBills, useDebts, usePlans, type PlanWithPayments } from "@/lib/hooks";
@@ -24,12 +25,13 @@ const DebtSheet = dynamic(() => import("./loan-sheets").then((m) => m.DebtSheet)
 const BillSheet = dynamic(() => import("./loan-sheets").then((m) => m.BillSheet), { ssr: false });
 
 export function LoansView() {
+  const { key } = useVisit();
   const debts = useDebts();
   const bills = useBills();
   const plans = usePlans();
   const [today] = useState(() => todayISO());
   if (debts === undefined || bills === undefined || plans === undefined) return <LoadingSkeleton />;
-  return <LoadedLoans debts={debts} bills={bills} plans={plans} today={today} />;
+  return <LoadedLoans key={key} debts={debts} bills={bills} plans={plans} today={today} />;
 }
 
 function LoadedLoans({

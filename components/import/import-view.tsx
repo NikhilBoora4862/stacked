@@ -4,7 +4,7 @@ import { UploadIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { LoadingSkeleton } from "@/components/browser-only";
 import { useIdleOrNow, whenIdle } from "@/components/lazy";
 import { navigateWithTransition } from "@/components/page-transitions";
@@ -12,6 +12,7 @@ import { changePaymentStatus } from "@/components/plan-actions";
 import { dismissWithUndo } from "@/components/statement-actions";
 import { showToast, showUndoToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
+import { useVisit } from "@/components/use-visit";
 import { isDemoMode } from "@/lib/db";
 import { todayISO } from "@/lib/format";
 import { useDebts, useDismissedIds, usePlans, useSubscriptions, useTransactions } from "@/lib/hooks";
@@ -74,6 +75,14 @@ export function ImportView() {
   const loadSheet = useIdleOrNow(adding !== null);
   const [addingDebt, setAddingDebt] = useState<DebtFormValues | null>(null);
   const loadDebtSheet = useIdleOrNow(addingDebt !== null);
+  // Opened again, the page has its report and notes, and both sheets closed.
+  const { key } = useVisit();
+  const [sheetsFor, setSheetsFor] = useState(key);
+  if (key !== sheetsFor) {
+    setSheetsFor(key);
+    setAdding(null);
+    setAddingDebt(null);
+  }
   const fileInput = useRef<HTMLInputElement>(null);
 
   // The reader's code loads while the page is idle, so reading a
@@ -319,24 +328,26 @@ export function ImportView() {
         </p>
       )}
 
-      {loadDebtSheet && (
-        <DebtSheet
-          open={addingDebt !== null}
-          onOpenChange={(open) => !open && setAddingDebt(null)}
-          editing={null}
-          initialValues={addingDebt ?? undefined}
-          today={today}
-        />
-      )}
-      {loadSheet && (
-        <SubscriptionSheet
-          open={adding !== null}
-          onOpenChange={(open) => !open && setAdding(null)}
-          editing={null}
-          initialValues={adding ?? undefined}
-          today={today}
-        />
-      )}
+      <Fragment key={key}>
+        {loadDebtSheet && (
+          <DebtSheet
+            open={addingDebt !== null}
+            onOpenChange={(open) => !open && setAddingDebt(null)}
+            editing={null}
+            initialValues={addingDebt ?? undefined}
+            today={today}
+          />
+        )}
+        {loadSheet && (
+          <SubscriptionSheet
+            open={adding !== null}
+            onOpenChange={(open) => !open && setAdding(null)}
+            editing={null}
+            initialValues={adding ?? undefined}
+            today={today}
+          />
+        )}
+      </Fragment>
     </div>
   );
 }

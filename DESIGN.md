@@ -600,6 +600,14 @@ words in `lib/trend.ts`). Plain SVG, no chart library, on the usual card.
   returns where it was. What's left on every page is the framework (about
   133 KB) and the local database (Dexie, about 31 KB), which the sidebar
   badge and the bell's dot read at once.
+- **Opening a page, and going Back.** Next keeps the last three pages in the
+  document, hidden, dialogs and half-typed forms included. So whatever holds
+  a dialog, a sheet or a form takes a key from `components/use-visit.ts`:
+  opened from a link or a button it starts fresh, for this record or another,
+  and Back returns to it as it was left, except that a confirm dialog is
+  closed. A form that can be open on two pages makes its own ids (`useId`),
+  or its labels point at the one left behind. The browser tests in `e2e/`
+  hold this.
 
 ## Shell and breakpoints
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { LoadingSkeleton } from "@/components/browser-only";
+import { useVisit } from "@/components/use-visit";
 import { hasLoansOrBills } from "@/lib/dashboard";
 import { todayISO } from "@/lib/format";
 import { useBills, useDebts, usePaySchedule, usePlans } from "@/lib/hooks";
@@ -17,7 +18,9 @@ import { ScheduleSummary } from "./schedule-summary";
 export function PaycheckView() {
   // The one place this page reads the clock; everything below gets it as a prop.
   const [today] = useState(() => todayISO());
-  const [editing, setEditing] = useState(false);
+  // The visit it's being edited in: opened again, the page shows the paychecks.
+  const { key } = useVisit();
+  const [editing, setEditing] = useState<string | null>(null);
   const plans = usePlans();
   const schedule = usePaySchedule();
   const debts = useDebts();
@@ -31,7 +34,7 @@ export function PaycheckView() {
     return <LoadingSkeleton />;
   }
 
-  if (schedule === null || editing) {
+  if (schedule === null || editing === key) {
     // Laptop and up: the form on the left, what you'll get on the right.
     return (
       <div className="mx-auto max-w-xl lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-x-12">
@@ -46,10 +49,11 @@ export function PaycheckView() {
             </p>
           </div>
           <PayScheduleForm
+            key={key}
             initial={schedule}
             today={today}
-            onSaved={() => setEditing(false)}
-            onCancel={schedule ? () => setEditing(false) : undefined}
+            onSaved={() => setEditing(null)}
+            onCancel={schedule ? () => setEditing(null) : undefined}
           />
         </div>
         <aside
@@ -90,7 +94,7 @@ export function PaycheckView() {
         <h2 className="text-[17px] font-bold">
           Your next paychecks
         </h2>
-        <ScheduleSummary schedule={schedule} onEdit={() => setEditing(true)} />
+        <ScheduleSummary schedule={schedule} onEdit={() => setEditing(key)} />
       </div>
       {/* No plans yet: every check reads 0%, so point to the one next step
           (the same line the calendar shows). */}

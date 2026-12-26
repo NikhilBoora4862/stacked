@@ -105,6 +105,12 @@ npm run build && npx next start -p 3100
 npm run check:layout -- --base http://localhost:3100
 ```
 
+Browser tests walk through the built app in headless Chrome, without reloading: delete a plan and add another, leave a form half typed, go Back. They check that dialogs and forms start fresh each time, and that Back returns to a page as you left it. They need Chrome too, and serve the build themselves:
+
+```bash
+npm run build && npm run test:browser
+```
+
 ## Privacy: local-first by design
 
 - **Without an account:** plans, payments, your pay schedule, loans, bills, and any imported statements are stored only in your browser's IndexedDB. Nothing is uploaded.

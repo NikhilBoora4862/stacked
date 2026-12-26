@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { describedBy, Field } from "@/components/form-field";
 import { MoneyField } from "@/components/money-field";
 import { SegmentedControl } from "@/components/segmented-control";
@@ -51,7 +51,9 @@ export function DebtForm({
   const errors = showErrors && !result.ok ? result.errors : {};
   const fields = new Set(debtFields(values));
   const card = values.type === "card";
-  const id = (field: string) => `debt-${field}`;
+  // Its own ids: a page you've left can still have one of these open.
+  const form = useId();
+  const id = (field: string) => `${form}-${field}`;
   const update = (next: DebtFormValues, touched = amountTouched) =>
     setValues(withStatementAmount(next, touched));
   const set = <K extends DebtFormField>(field: K, value: DebtFormValues[K]) => {
